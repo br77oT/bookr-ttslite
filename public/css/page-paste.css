@@ -1,0 +1,185 @@
+/* ---------- Paste & Read (paste.html) ----------
+   The page's inline <style>, scoped under body.page-paste. The reader
+   layout classes it relies on (.reader-layout, .side-rail, .transport-bar,
+   .content-viewer) come from styles.css. */
+
+body.page-paste .paste-header {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 0.55rem 1rem;
+    background: var(--ink-900);
+    flex-shrink: 0;
+}
+body.page-paste .paste-header .title {
+    color: #fff;
+    font-weight: 700;
+    font-size: 0.95rem;
+}
+body.page-paste .paste-header .spacer { flex: 1; }
+body.page-paste .paste-header button {
+    padding: 0.45rem 0.9rem;
+    background: var(--ink-700);
+    border: none;
+    border-radius: var(--r-control);
+    color: #fff;
+    font-size: 0.8rem;
+    font-weight: 600;
+    cursor: pointer;
+}
+body.page-paste .paste-header button:hover { background: var(--tx); }
+body.page-paste .paste-header label {
+    color: var(--grey-500);
+    font-size: 0.78rem;
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    cursor: pointer;
+    user-select: none;
+}
+
+body.page-paste .paste-main {
+    flex: 1;
+    overflow-y: auto;
+    background: var(--canvas);
+}
+
+/* --- Paste-in panel --- */
+body.page-paste .paste-panel {
+    max-width: 860px;
+    margin: 2.5rem auto;
+    padding: 0 1.5rem;
+}
+body.page-paste .paste-panel h1 {
+    font-size: 1.6rem;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    margin-bottom: 0.4rem;
+}
+body.page-paste .paste-panel .lede {
+    color: var(--grey-600);
+    font-size: 0.92rem;
+    margin-bottom: 1.25rem;
+}
+body.page-paste .paste-panel textarea {
+    width: 100%;
+    min-height: 320px;
+    padding: 1rem 1.1rem;
+    background: var(--surface);
+    border: 1px solid var(--grey-200);
+    border-radius: var(--r-card);
+    box-shadow: var(--shadow-card);
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 0.82rem;
+    line-height: 1.5;
+    resize: vertical;
+}
+body.page-paste .paste-panel textarea:focus { outline: 2px solid var(--ac); }
+body.page-paste .paste-panel .actions {
+    display: flex;
+    gap: 0.75rem;
+    align-items: center;
+    margin-top: 1rem;
+}
+body.page-paste .paste-panel .read-btn {
+    padding: 0.6rem 1.6rem;
+    background: var(--ink-900);
+    color: #fff;
+    border: none;
+    border-radius: var(--r-control);
+    font-size: 0.9rem;
+    font-weight: 700;
+    cursor: pointer;
+}
+body.page-paste .paste-panel .read-btn:hover { background: var(--ink-700); }
+body.page-paste .paste-panel .hint { color: var(--grey-600); font-size: 0.82rem; }
+
+/* --- Saved pastes --- */
+body.page-paste .saved-list { margin-top: 2.5rem; }
+body.page-paste .saved-list h2 {
+    font-size: 0.8rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--grey-600);
+    margin-bottom: 0.6rem;
+}
+body.page-paste .saved-item {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    background: var(--surface);
+    border-radius: var(--r-card);
+    box-shadow: var(--shadow-card);
+    padding: 0.7rem 1rem;
+    margin-bottom: 0.5rem;
+}
+body.page-paste .saved-item .name {
+    flex: 1;
+    font-size: 0.92rem;
+    font-weight: 600;
+    cursor: pointer;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+body.page-paste .saved-item .name:hover { color: var(--ac-ink); }
+body.page-paste .saved-item .when { color: var(--grey-600); font-size: 0.78rem; flex-shrink: 0; }
+body.page-paste .saved-item .del {
+    border: none;
+    background: none;
+    color: var(--grey-500);
+    font-size: 1rem;
+    cursor: pointer;
+    padding: 0.15rem 0.4rem;
+    border-radius: var(--r-control);
+    flex-shrink: 0;
+}
+body.page-paste .saved-item .del:hover { background: var(--bad-tint); color: var(--bad-ink); }
+body.page-paste .saved-empty { color: var(--grey-600); font-size: 0.85rem; }
+
+/* --- Reading view --- */
+body.page-paste .paste-reader {
+    max-width: 860px;
+    margin: 0 auto;
+    background: var(--surface);
+    min-height: 100%;
+}
+body.page-paste .content-viewer a { color: var(--ac-ink); }
+body.page-paste .content-viewer table { border-collapse: collapse; margin: 1rem 0; max-width: 100%; }
+body.page-paste .content-viewer td, body.page-paste .content-viewer th {
+    border: 1px solid var(--grey-200);
+    padding: 0.35rem 0.6rem;
+    font-size: 0.9em;
+}
+body.page-paste .content-viewer ul, body.page-paste .content-viewer ol { margin: 0 0 1.25rem 1.5rem; }
+body.page-paste .content-viewer blockquote {
+    border-left: 3px solid var(--grey-200);
+    padding-left: 1rem;
+    color: var(--grey-600);
+    margin: 1rem 0;
+}
+body.page-paste .content-viewer .sentence { cursor: pointer; }
+
+/* Subtler sentence highlight than the reader default: a light wash
+   only — the text keeps its own color */
+body.page-paste .content-viewer .sentence.current {
+    background-color: rgba(30, 136, 199, 0.15);
+    color: inherit;
+    border-radius: 3px;
+    animation: paste-fade-in 0.4s ease both;
+}
+@keyframes paste-fade-in {
+    from { background-color: rgba(30, 136, 199, 0.04); }
+    to   { background-color: rgba(30, 136, 199, 0.15); }
+}
+@media (prefers-reduced-motion: reduce) {
+    body.page-paste .content-viewer .sentence.current { animation: none; }
+}
+
+/* Compact voice/speed pickers inside the transport bar */
+body.page-paste .transport-bar .speed-label { flex-shrink: 0; }
+body.page-paste .transport-bar .speed-select { max-width: 170px; }
+body.page-paste .tts-msg { color: var(--bad-ink); font-size: 0.8rem; font-weight: 600; }
+
+body.page-paste .hidden { display: none !important; }

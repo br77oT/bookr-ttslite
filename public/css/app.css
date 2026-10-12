@@ -1,0 +1,309 @@
+/* ==================== ADDITIVE STYLES ====================
+   styles.css is reused verbatim from the vanilla app, so this file holds only
+   what this port adds and nothing that already has a rule there:
+
+     - the multi-file upload queue (the old Upload page was one file at a time)
+     - the multivoice casting rows (previously a standalone page with its own
+       inline <style> block)
+     - the book-info and help description lists (previously alert() and a
+       hand-written help.html)
+
+   Every color goes through a semantic token from theme.css — never a raw hex,
+   or it stays bright when night mode is on. */
+
+/* ---------- Upload queue ---------- */
+
+.upload-options {
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+    margin-top: 1rem;
+    padding: 0.9rem 1rem;
+    border: 1px solid var(--line);
+    border-radius: var(--r-card);
+    background: var(--bg-card, var(--bg));
+}
+
+.upload-queue {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+}
+
+.upload-queue-item {
+    position: relative;
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 0.25rem 0.75rem;
+    align-items: center;
+    padding: 0.7rem 2.2rem 0.7rem 0.9rem;
+    border: 1px solid var(--line);
+    border-radius: var(--r-control);
+    background: var(--bg-card, var(--bg));
+}
+
+.upload-queue-item.status-done {
+    border-color: var(--ok-ink, var(--ac));
+}
+
+.upload-queue-item.status-error {
+    border-color: var(--bad-ink, var(--ac));
+}
+
+.upload-queue-main {
+    display: flex;
+    align-items: baseline;
+    gap: 0.6rem;
+    min-width: 0;
+}
+
+.upload-queue-name {
+    font-weight: 600;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.upload-queue-size {
+    font-size: 0.78rem;
+    color: var(--tx-faint);
+    flex-shrink: 0;
+}
+
+.upload-queue-status {
+    font-size: 0.82rem;
+    color: var(--tx-dim, var(--tx-faint));
+    text-align: right;
+}
+
+.upload-queue-error {
+    color: var(--bad-ink, var(--tx-faint));
+}
+
+.upload-queue-item .progress-bar {
+    grid-column: 1 / -1;
+}
+
+.upload-queue-item .book-delete {
+    position: absolute;
+    top: 0.4rem;
+    right: 0.5rem;
+}
+
+/* ---------- Multivoice casting ---------- */
+
+.mv-rows {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    margin-top: 1rem;
+}
+
+.mv-row {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    flex-wrap: wrap;
+    padding: 0.6rem 0.8rem;
+    border: 1px solid var(--line);
+    border-radius: var(--r-control);
+    background: var(--bg-card, var(--bg));
+}
+
+.mv-avatar {
+    width: 42px;
+    height: 42px;
+    border-radius: 50%;
+    object-fit: cover;
+    flex-shrink: 0;
+    background: var(--bg-hover, transparent);
+}
+
+.mv-identity {
+    display: flex;
+    flex-direction: column;
+    min-width: 9rem;
+    flex: 1 1 9rem;
+}
+
+.mv-name {
+    font-weight: 600;
+}
+
+.mv-meta {
+    font-size: 0.75rem;
+    color: var(--tx-faint);
+}
+
+.mv-voice select {
+    max-width: 16rem;
+}
+
+/* ---------- Book info & help lists ---------- */
+
+.book-info-list {
+    margin: 0.5rem 0 1rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.3rem;
+}
+
+.book-info-list > div {
+    display: grid;
+    grid-template-columns: 7rem 1fr;
+    gap: 0.75rem;
+    align-items: baseline;
+}
+
+.book-info-list dt {
+    color: var(--tx-faint);
+    font-size: 0.82rem;
+}
+
+.book-info-list dd {
+    margin: 0;
+    overflow-wrap: anywhere;
+}
+
+.help-list {
+    display: grid;
+    grid-template-columns: minmax(6rem, 12rem) 1fr;
+    gap: 0.5rem 1.25rem;
+    align-items: baseline;
+    margin: 0.5rem 0 0;
+}
+
+.help-list dt {
+    font-weight: 600;
+}
+
+.help-list dd {
+    margin: 0;
+    color: var(--tx-dim, inherit);
+}
+
+.help-bullets {
+    margin: 0.5rem 0 0;
+    padding-left: 1.2rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+}
+
+@media (max-width: 640px) {
+    .help-list {
+        grid-template-columns: 1fr;
+        gap: 0.15rem;
+    }
+
+    .help-list dd {
+        margin-bottom: 0.6rem;
+    }
+}
+
+/* ---- Import jobs panel (components/common/ImportJobsPanel.tsx) ----------- */
+.impjobs { position: fixed; right: 1rem; bottom: 1rem; width: 320px; z-index: 900;
+    background: var(--bg-panel, #1c2128); border: 1px solid var(--line, #333);
+    border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.35);
+    font-size: 0.85rem; color: var(--tx, #ccc); }
+.impjobs-head { display: flex; align-items: center; gap: 0.5rem; padding: 0.5rem 0.75rem;
+    cursor: pointer; user-select: none; font-weight: 600; color: var(--tx-strong, #eee); }
+.impjobs-head .impjobs-chevron { margin-left: auto; color: var(--tx-faint, #888); }
+.impjobs-spin { display: inline-block; width: 11px; height: 11px; border: 2px solid var(--ac, #4a9eff);
+    border-top-color: transparent; border-radius: 50%; animation: impjobs-spin 0.8s linear infinite; }
+@keyframes impjobs-spin { to { transform: rotate(360deg); } }
+.impjobs-list { max-height: 40vh; overflow-y: auto; border-top: 1px solid var(--line, #333);
+    scrollbar-width: thin; scrollbar-color: var(--line-strong, #555) transparent; }
+.impjobs-list::-webkit-scrollbar { width: 6px; background: transparent; }
+.impjobs-list::-webkit-scrollbar-track { background: transparent; }
+.impjobs-list::-webkit-scrollbar-thumb { background: var(--line-strong, #555); border-radius: 3px; }
+.impjobs-row { display: flex; align-items: center; gap: 0.55rem; padding: 0.45rem 0.75rem; }
+.impjobs-row:nth-child(even) { background: var(--bg-app, rgba(255,255,255,0.03)); }
+.impjobs-num { color: var(--tx-faint, #777); font-size: 0.75rem; min-width: 1.1em; text-align: right; }
+.impjobs-info { flex: 1; min-width: 0; }
+.impjobs-name { color: var(--tx-strong, #eee); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.impjobs-state { font-size: 0.75rem; color: var(--tx-dim, #999); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.impjobs-state.err { color: var(--bad-ink, #e5534b); }
+.impjobs-state.ok { color: var(--ok-ink, #57ab5a); }
+.impjobs-open { border: 1px solid var(--ac, #4a9eff); background: none; color: var(--ac-ink, #6cb6ff);
+    border-radius: 4px; padding: 0.15rem 0.5rem; font: inherit; font-size: 0.75rem; cursor: pointer;
+    white-space: nowrap; text-decoration: none; }
+.impjobs-open:hover { background: var(--ac-tint, rgba(74,158,255,0.15)); }
+.impjobs-x { border: none; background: none; color: var(--tx-faint, #777); cursor: pointer;
+    font-size: 0.95rem; line-height: 1; padding: 0.1rem 0.2rem; }
+.impjobs-x:hover { color: var(--bad-ink, #e5534b); }
+
+/* ---- Upload queue job details ------------------------------------------- */
+.upload-queue-step { font-size: 0.78rem; color: var(--tx-dim, #999); margin-left: 0.4rem; }
+.upload-queue-cancel { margin-left: 0.5rem; }
+
+/* ---- Reader drop-to-import overlay (DropImportOverlay.tsx) -------------- */
+.drop-import-overlay { position: fixed; inset: 0; z-index: 9999; display: grid; place-items: center;
+    background: rgba(30, 136, 199, 0.14); border: 3px dashed #1E88C7; border-radius: 10px;
+    color: #0d3c56; font: 600 1.25rem/1.4 system-ui, sans-serif; pointer-events: none;
+    backdrop-filter: blur(1px); }
+
+/* ---- Multivoice casting page (MultivoicePage.tsx) ----------------------
+   Port of the inline styles in pojo/public/multivoice.html. */
+.mv-page { background: var(--canvas, var(--bg-app)); font-family: var(--font-ui, inherit); min-height: 100vh; }
+.mv-header { display: flex; align-items: center; gap: 12px; padding: 0.7rem 1.2rem;
+    background: var(--blue-900, #0d3c56); border-bottom: 1px solid var(--rail-line, var(--line)); color: #fff; }
+.mv-header h1 { font-size: 1.05rem; font-weight: 700; margin: 0; display: flex; align-items: center; gap: 6px; }
+.mv-header .book-title { color: var(--tx-faint); font-weight: 500; font-size: 0.9rem;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mv-header a.back { margin-left: auto; text-decoration: none; }
+.mv-wrap { max-width: 1060px; margin: 1.2rem auto; padding: 0 1rem; }
+.mv-controls { display: flex; align-items: center; flex-wrap: wrap; gap: 0.75rem; padding: 0.85rem 1rem;
+    background: var(--surface, var(--bg-panel)); border: 1px solid var(--grey-200, var(--line));
+    border-radius: var(--r-card, 10px); box-shadow: var(--shadow-card, none); margin-bottom: 1rem; }
+.mv-enable { display: flex; align-items: center; gap: 8px; font-weight: 700; font-size: 0.9rem; cursor: pointer; }
+.mv-enable input { width: 17px; height: 17px; accent-color: var(--blue-700, #1E88C7); cursor: pointer; }
+.mv-controls .spacer { margin-left: auto; }
+.mv-note { color: var(--grey-500, var(--tx-faint)); font-size: 0.78rem; flex-basis: 100%; }
+.btn-small { padding: 0.45rem 0.8rem; background: var(--blue-700, #1E88C7); border: none;
+    border-radius: var(--r-control, 6px); color: #fff; font-size: 0.8rem; font-weight: 600; cursor: pointer; }
+.btn-small:hover { background: var(--blue-600, #2a9ad8); }
+.btn-small:disabled { opacity: 0.45; cursor: default; }
+.btn-small.secondary { background: var(--surface, var(--bg-panel)); color: var(--ink-700, var(--tx)); border: 1px solid var(--grey-300, var(--line)); }
+.btn-small.secondary:hover { background: var(--bg-panel); }
+.mv-table-card { background: var(--surface, var(--bg-panel)); border: 1px solid var(--grey-200, var(--line));
+    border-radius: var(--r-card, 10px); box-shadow: var(--shadow-card, none); overflow-x: auto; }
+table.mv { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
+table.mv th { text-align: left; padding: 0.6rem 0.75rem; color: var(--grey-600, var(--tx-faint)); font-size: 0.72rem;
+    text-transform: uppercase; letter-spacing: 0.04em; border-bottom: 1px solid var(--grey-300, var(--line)); background: var(--grey-200, var(--bg-hover)); }
+table.mv td { padding: 0.5rem 0.75rem; border-bottom: 1px solid var(--line); vertical-align: middle; }
+table.mv tr:last-child td { border-bottom: none; }
+table.mv tr.disabled-row { opacity: 0.55; }
+.avatar-cell { display: flex; align-items: center; gap: 6px; }
+.avatar-img { width: 44px; height: 44px; border-radius: 50%; object-fit: cover; background: var(--grey-200, var(--bg-hover));
+    border: 1px solid var(--grey-300, var(--line)); display: block; }
+.avatar-regen { border: none; background: none; cursor: pointer; font-size: 0.95rem; opacity: 0.6; padding: 2px; color: inherit; }
+.avatar-regen:hover { opacity: 1; }
+.avatar-regen:disabled { opacity: 0.3; cursor: default; }
+.char-name { font-weight: 700; color: var(--ink-900, var(--tx-strong)); }
+.char-meta { color: var(--grey-500, var(--tx-faint)); font-size: 0.75rem; }
+select.mv-select { background: var(--bg-panel); color: var(--ink-900, var(--tx)); border: 1px solid var(--grey-300, var(--line));
+    border-radius: var(--r-control, 6px); padding: 0.35rem 0.45rem; font-size: 0.8rem; max-width: 240px; }
+select.mv-select.inferred { color: var(--grey-600, var(--tx-faint)); font-style: italic; }
+.preview-btn { width: 30px; height: 30px; border-radius: 50%; border: none; background: var(--brand-700, #1E88C7); color: #fff;
+    cursor: pointer; font-size: 0.75rem; display: inline-flex; align-items: center; justify-content: center; }
+.preview-btn:hover { background: var(--brand-800, #176b9d); }
+.preview-btn:disabled { opacity: 0.4; cursor: default; }
+.mv-empty { padding: 2rem; text-align: center; color: var(--grey-500, var(--tx-faint)); }
+.badge { display: inline-block; padding: 1px 8px; border-radius: var(--r-pill, 999px); font-size: 0.7rem; font-weight: 700; }
+.badge.auto { background: var(--ok-tint, rgba(87,171,90,0.18)); color: var(--ok-ink, #2e7d32); }
+.badge.off { background: var(--bad-tint, rgba(229,83,75,0.18)); color: var(--bad-ink, #c62828); }
+
+/* ---- Upload page: file-type icon and the Import Complete panel ---------
+   Port of the inline styles in pojo/public/upload.html. */
+.upload-queue-icon { display: inline-flex; align-items: center; margin-right: 0.5rem; color: var(--tx-faint); flex-shrink: 0; }
+.upload-queue-item .progress-bar .progress-fill.sized { animation: none; }
+.results-panel { background: var(--bg-panel); border: 1px solid var(--ok-ink, #57ab5a); border-radius: 10px; padding: 1.25rem; margin-top: 1.5rem; }
+.results-panel h3 { margin: 0 0 0.75rem; display: flex; align-items: center; gap: 0.4rem; color: var(--ok-ink, #57ab5a); }
+.result-item { padding: 0.5rem 0; border-bottom: 1px solid var(--line); }
+.result-item:last-child { border-bottom: none; }
+.result-title { font-weight: 600; }
+.result-details { font-size: 0.82rem; color: var(--tx-faint); }
+.btn-success { display: inline-block; padding: 0.5rem 1.1rem; background: var(--ok-ink, #57ab5a); color: #fff; border-radius: 6px;
+    text-decoration: none; font-weight: 600; }
+.btn-success:hover { filter: brightness(1.08); }

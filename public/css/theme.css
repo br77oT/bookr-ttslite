@@ -1,0 +1,488 @@
+/* ==================== BKR2 THEME TOKENS ====================
+   The single source of truth for every color in the app.
+
+   Loaded FIRST on every page — including the ones that carry their own
+   standalone <style> block (browse, upload, status) rather than styles.css —
+   so night mode reaches all of them from one place. Add a color here as a
+   semantic token and reference it; never write a raw hex in a page.
+
+   /js/theme.js sets html[data-theme] before first paint and may override
+   --read-bg / --read-tx inline when the user picks custom reading colors. */
+
+/* ==================== SHAPE, TYPE & MOTION ====================
+   Theme-independent tokens. Everything that carries a *color* lives in the
+   theme blocks below and must be referenced through a semantic token, never
+   as a raw hex — otherwise it stays bright when night mode is on. */
+:root {
+    --r-card: 12px;
+    --r-control: 9px;
+    --r-pill: 999px;
+
+    /* Height of a pane's title bar. The TOC sidebar's header and the slide-show
+       bar sit side by side at the top of the reader, so they are pinned to one
+       number rather than each settling on its own content: a title line in one
+       and a row of 30px buttons in the other do not agree on their own. */
+    --pane-header-h: 59px;
+
+    --font-ui: "Plus Jakarta Sans", "Segoe UI", system-ui, -apple-system, Roboto, "Helvetica Neue", Arial, sans-serif;
+}
+
+/* ==================== THEME TOKENS ====================
+   Two themes, one token vocabulary. `html[data-theme="dark"]` is set by
+   /js/theme.js before first paint, which also drives the Settings ▸
+   Appearance picker. Read the names as: bg-* surfaces, line-* hairlines, tx-* text,
+   ac-* accent, fill-* strong neutral fills, rail-/hd-* reader chrome.
+
+   The legacy Tempo names (--ink-900, --grey-200, --blue-900 …) are kept as
+   aliases so older rules keep working; they are re-pointed per theme.
+   See /design-system.html for the light palette they came from. */
+:root, [data-theme="light"] {
+    color-scheme: light;
+
+    /* surfaces */
+    --bg-app: #EFEFEC;        /* page canvas behind everything */
+    --bg-panel: #FFFFFF;      /* cards, flyouts, dialogs, sidebars */
+    --bg-panel-2: #FAFAF7;    /* quieter panel (sidebar bodies) */
+    --bg-sunken: #ECEEF0;     /* tracks, wells, letterboxing */
+    --bg-hover: #ECEEF0;      /* row / button hover fill */
+    --bg-code: #F2F3F0;       /* code slabs in the book text */
+    --bg-input: #FFFFFF;
+    --bg-track: #DDE1E5;      /* progress-bar troughs — deliberately a step
+                                 darker than --bg-sunken so a barely-started
+                                 book still reads as a bar, not a blank strip */
+
+    /* hairlines */
+    --line: #ECEEF0;
+    --line-strong: #D9DCDA;
+
+    /* text */
+    --tx-strong: #17191C;     /* headings, book text */
+    --tx: #3F444B;            /* body copy */
+    --tx-dim: #6E747D;        /* secondary / meta */
+    --tx-faint: #8B909A;      /* tertiary / placeholder */
+
+    /* accent (the app blue) */
+    --ac: #1E88C7;            /* fills, borders, focus rings */
+    --ac-hover: #15709F;
+    --ac-ink: #1E6FA3;        /* accent used as *text* — must read on --bg-* */
+    --ac-on: #FFFFFF;         /* text sitting on an --ac fill */
+    --ac-tint: #EEF6FB;       /* pale accent wash */
+    --ac-tint-2: #DCEEF9;     /* one step stronger */
+    --ac-line: #D5E8F4;       /* border around a tinted block */
+
+    /* strong neutral fills (toasts, primary buttons, floating chips) */
+    --fill-strong: #262B31;
+    --fill-strong-hi: #3A414A;
+    --fill-strong-tx: #FFFFFF;
+
+    /* reader chrome: navy rail + pale blue header */
+    --rail-bg: #1B2942;
+    --rail-line: #2E4368;
+    --rail-glow: #3E5A8A;
+    --rail-tile: #2A3D60;
+    --rail-tile-hi: #37507E;
+    --rail-icon: #8B909A;
+    --hd-bg: #E9EFF6;
+    --hd-bg-a: rgba(233, 239, 246, 0.92);
+    --hd-line: #D3DEEA;
+    --hd-hover: #DCE7F2;
+    --hd-tx: #111;
+
+    /* status */
+    --ok: #4C9A3F;   --ok-tint: #DCEFD6;  --ok-line: #BEDFC0;  --ok-ink: #1B7A46;
+    --warn: #B45309; --warn-tint: #FEF3C7; --warn-line: #F0C34E;
+    --bad: #C43D21;  --bad-tint: #FDECEC;  --bad-line: #E0A3A3; --bad-ink: #DC2626;
+
+    /* syntax tokens — the Learn panel's code previews (js/reader-learn.js
+       tokenises; nothing else in the app colors code) */
+    --tok-kw: #8250BF;        /* keywords */
+    --tok-str: #1B7A46;       /* strings */
+    --tok-num: #B45309;       /* numbers */
+    --tok-com: #6B7280;       /* comments */
+    --tok-fn: #1F6FA8;        /* call targets */
+    --tok-prompt: #9CA3AF;    /* >>> / $ prompts */
+
+    /* reading highlights */
+    --hl: #F9EDB2;            /* passive / search / attribution highlight */
+    --hl-tx: #17191C;         /* must be a real color: `inherit` in a custom
+                                 property computes to guaranteed-invalid, which
+                                 would silently drop the rule that uses it */
+    --hl-line: #F7C500;
+    --hl-sel: #C9E4F4;        /* manual sentence selection */
+
+    /* The sentence being spoken. --spoken is the opaque hue (the page-image
+       highlights derive their own translucency from it); --spoken-wash is what
+       the sentence is actually painted with — a sky-blue tint the book text
+       reads straight through, rather than a solid block with reversed text. */
+    --spoken: #3EEEFF;
+    --spoken-wash: #3EEEFF2E;        /* the painted tint — chosen, not derived */
+    --spoken-wash-from: #3EEEFF0A;   /* where its fade-in starts */
+    /* The tint is see-through, so the page's own text color is the one that
+       reads on it — including on a custom reading surface, where a fixed ink
+       would be a coin toss. A var(), not `inherit`: see --hl-tx above. */
+    --spoken-tx: var(--read-tx);
+    --spoken-soft: rgba(140, 200, 240, 0.45);
+    --spoken-soft-from: rgba(140, 200, 240, 0.12);
+
+    /* A line on the "do not read" list: a flat grey wash the book's own text
+       still reads through (PDF-derived books draw their glyphs in a layer of
+       their own, so a text color alone would say nothing), and the ink the
+       strike is drawn in. */
+    --noread-wash: rgba(110, 116, 125, 0.16);
+    --noread-line: #6E747D;
+
+    /* reading surface — the two the user can override (see theme.js).
+       --read-bg / --read-tx are what the custom color pickers write to. */
+    --read-bg: var(--bg-panel-2);
+    --read-tx: var(--tx-strong);
+    --read-tx-dim: color-mix(in srgb, var(--read-tx) 62%, var(--read-bg));
+    --read-line: color-mix(in srgb, var(--read-tx) 12%, var(--read-bg));
+
+    /* raster media (page images, cover art) — dimmed in dark themes */
+    --media-filter: none;
+
+    /* elevation & overlays */
+    --shadow-card: 0 1px 2px rgba(23, 25, 28, 0.05);
+    --shadow-pop: 0 8px 24px rgba(23, 25, 28, 0.14);
+    --shadow-lift: 0 4px 14px rgba(0, 0, 0, 0.15);
+    --scrim: rgba(15, 23, 42, 0.38);
+
+    /* scrollbars — see the SCROLLBARS section at the foot of this file */
+    --sb-track: #E4E4E0;
+    --sb-thumb: #BFC4C9;
+    --sb-thumb-hi: #9AA1A9;
+    --veil: rgba(255, 255, 255, 0.95);   /* near-opaque chip / card wash */
+    --groove: rgba(255, 255, 255, 0.55);       /* inner bevel highlight (bars) */
+    --groove-strong: rgba(255, 255, 255, 0.85);/* the same, on sidebar edges */
+    --hairline: rgba(0, 0, 0, 0.07);     /* divider over a tinted surface */
+    --tint-active: rgba(36, 70, 111, 0.13);  /* "you are here" row wash */
+    /* --surface under the pointer: always a shade darker, in either theme —
+       mixed towards black rather than towards the ink, which would lighten a
+       dark theme. The dark theme mixes harder, having less room to fall. */
+    --surface-hover: color-mix(in srgb, #000 10%, var(--surface));
+    --surface-press: color-mix(in srgb, #000 18%, var(--surface));
+    /* Chevron for the borderless <select>s, stroked in the theme's own grey so
+       the caret is drawn by us rather than by the platform. */
+    --caret: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23697079' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'><polyline points='6 9 12 15 18 9'/></svg>");
+
+    /* syntax colors in book code blocks */
+    --syn-kw: #1E88C7;
+    --syn-str: #4C9A3F;
+    --syn-com: #8B909A;
+    --syn-num: #B85C08;
+    --syn-fn: #0C6B5B;
+
+    /* brand teal, used for the follow-scroll toggle's active state */
+    --brand-tint: #E7F3F0;
+
+    /* part-of-speech decoration in the book text */
+    --verb: #6D28D9;
+
+    /* key-term highlight (capitalized-terms scan) in the book text */
+    --term: #0F766E;
+
+    /* deliberately dark surfaces that stay dark in both themes
+       (debug dropdown, the listening-stats strip) */
+    --panel-dark: #0F172A;
+    --panel-dark-tx: #ECEEF0;
+    --debug: #F43F5E;
+
+    /* ---- legacy Tempo aliases ---- */
+    --ink-900: #262B31;
+    --ink-700: #3A414A;
+    --ink-600: #3F444B;
+    --grey-600: #6E747D;
+    --grey-500: #8B909A;
+    --grey-300: #D9DCDA;
+    --grey-200: #ECEEF0;
+    --canvas: #EFEFEC;
+    --surface: #FAFAF7;
+    --brand-700: #0C6B5B;
+    --brand-800: #095548;
+    --logo-yellow: #F7C51E;
+    --blue-900: #24466F;
+    --blue-700: #38608F;
+    --blue-600: #4470A3;
+    --blue-050: #F1F5F9;
+    --time-work: #1E88C7;
+    --time-break: #3EC9A7;
+    --time-over: #F8830D;
+    --time-dayoff: #F7C500;
+    --time-late: #C43D21;
+    --pos-600: #4C9A3F;
+    --pos-100: #DCEFD6;
+    --neg-600: #DD5147;
+}
+
+/* ---- Night ----------------------------------------------------------
+   A soft near-black with a blue-grey cast rather than pure #000: less halo
+   around text at low light, and it leaves room for a true-black OLED preset.
+   Surfaces get *lighter* as they come forward (app < panel < hover), which
+   is the inverse of the light theme — so any rule that fakes elevation with
+   a lighter fill keeps working. */
+[data-theme="dark"] {
+    color-scheme: dark;
+
+    --bg-app: #101317;
+    --bg-panel: #171B21;
+    --bg-panel-2: #1B2027;
+    --bg-sunken: #0C0F12;
+    --bg-hover: #232932;
+    --bg-code: #10141A;
+    --bg-input: #1B2027;
+    --bg-track: #262D36;
+
+    --line: #2A313A;
+    --line-strong: #3A424D;
+
+    --tx-strong: #E3E8EE;
+    --tx: #C3CAD3;
+    --tx-dim: #98A1AC;
+    --tx-faint: #939CA7;
+
+    --ac: #2A76AB;
+    --ac-hover: #3E97D2;
+    --ac-ink: #7CC0EC;
+    --ac-on: #FFFFFF;
+    --ac-tint: #16232D;
+    --ac-tint-2: #1C3243;
+    --ac-line: #2B4657;
+
+    --fill-strong: #2C333C;
+    --fill-strong-hi: #3A424D;
+    --fill-strong-tx: #E3E8EE;
+
+    --rail-bg: #0C1014;
+    --rail-line: #202832;
+    --rail-glow: #2A3542;
+    --rail-tile: #1E2733;
+    --rail-tile-hi: #2A3646;
+    --rail-icon: #939CA7;
+    --hd-bg: #161A20;
+    --hd-bg-a: rgba(22, 26, 32, 0.94);
+    --hd-line: #262D36;
+    --hd-hover: #232932;
+    --hd-tx: #D9DFE6;
+
+    --ok: #5FB06D;   --ok-tint: #16281B;  --ok-line: #2C4A33;  --ok-ink: #6FCF97;
+    --warn: #C98A2E; --warn-tint: #2C2311; --warn-line: #5A4718;
+    --bad: #C24E3A;  --bad-tint: #2C1715;  --bad-line: #56241F; --bad-ink: #F08573;
+
+    --tok-kw: #C792EA;
+    --tok-str: #8CD98C;
+    --tok-num: #E5A458;
+    --tok-com: #7C8794;
+    --tok-fn: #79B8FF;
+    --tok-prompt: #5A646F;
+
+    --hl: #4A3F16;
+    --hl-tx: #F1E4B8;
+    --hl-line: #8A7420;
+    --hl-sel: #1F3D50;
+
+    /* The same tint on a dark page: a shade deeper, and carrying more of itself,
+       since 18% of a bright cyan all but vanishes over near-black.
+       --spoken-tx follows --read-tx (see the light theme). */
+    --spoken: #3E9BD4;
+    --spoken-wash: #3EEEFF3D;
+    --spoken-wash-from: #3EEEFF0F;
+    --spoken-soft: rgba(90, 150, 200, 0.34);
+    --spoken-soft-from: rgba(90, 150, 200, 0.10);
+
+    /* see --noread-wash in the light block */
+    --noread-wash: rgba(150, 160, 175, 0.20);
+    --noread-line: #98A1AC;
+
+    --read-bg: #15191E;
+    --read-tx: #C7CED7;
+
+    --media-filter: brightness(0.78) contrast(1.06);
+
+    --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.4);
+    --shadow-pop: 0 8px 24px rgba(0, 0, 0, 0.55);
+    --shadow-lift: 0 4px 14px rgba(0, 0, 0, 0.5);
+    --scrim: rgba(0, 0, 0, 0.6);
+
+    --sb-track: #14181D;
+    --sb-thumb: #39424D;
+    --sb-thumb-hi: #4C5764;
+    --veil: rgba(23, 27, 33, 0.95);
+    --groove: rgba(255, 255, 255, 0.05);
+    --groove-strong: rgba(255, 255, 255, 0.07);
+    --hairline: rgba(255, 255, 255, 0.07);
+    --tint-active: rgba(124, 176, 224, 0.16);
+    --surface-hover: color-mix(in srgb, #000 26%, var(--surface));
+    --surface-press: color-mix(in srgb, #000 42%, var(--surface));
+    --caret: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2397A1AD' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'><polyline points='6 9 12 15 18 9'/></svg>");
+
+    --syn-kw: #5AA9E0;
+    --syn-str: #7FBE6B;
+    --syn-com: #7B848F;
+    --syn-num: #D08C4A;
+    --syn-fn: #48B8A0;
+
+    --brand-tint: #14302B;
+
+    --verb: #B08CF0;
+
+    --term: #4DD0B5;
+
+    --panel-dark: #0B0E12;
+    --panel-dark-tx: #C3CAD3;
+    --debug: #F0687E;
+
+    /* ---- legacy Tempo aliases, re-pointed for night ----
+       The ink and grey names are text roles here; anything that used one as
+       an opaque fill was moved to --fill-strong when the theme layer went in. */
+    --ink-900: #E3E8EE;
+    --ink-700: #C3CAD3;
+    --ink-600: #C3CAD3;
+    --grey-600: #98A1AC;
+    --grey-500: #939CA7;
+    --grey-300: #3A424D;
+    --grey-200: #2A313A;
+    --canvas: #101317;
+    --surface: #171B21;
+    --brand-700: #2FA48C;
+    --brand-800: #268C77;
+    --logo-yellow: #E8BE2A;
+    --blue-900: #2F6EA8;
+    --blue-700: #3D7CB8;
+    --blue-600: #4A8AC6;
+    --blue-050: #1B2027;
+    --time-work: #2A76AB;
+    --time-break: #35A98C;
+    --time-over: #D2761A;
+    --time-dayoff: #C9A417;
+    --time-late: #C4553B;
+    --pos-600: #5FB06D;
+    --pos-100: #16281B;
+    --neg-600: #C24E3A;
+}
+
+/* ==================== NIGHT-MODE TOGGLE ====================
+   Lives here rather than in styles.css because the standalone-styled
+   pages (browse, upload, status) load only this file — the button would
+   otherwise mount unstyled and fall out of its fixed position. */
+
+/* Rail night-mode toggle + the standalone toggle other pages mount */
+.theme-toggle {
+    display: inline-grid;
+    place-items: center;
+    width: 36px;
+    height: 36px;
+    padding: 0;
+    border: none;
+    border-radius: var(--r-control);
+    background: transparent;
+    color: var(--rail-icon);
+    cursor: pointer;
+}
+
+.theme-toggle:hover {
+    background: var(--rail-tile);
+    color: var(--ac-on);
+}
+
+/* Off the reader there is no navy rail to sit in, so the button takes page
+   colors. Two placements: inside an existing top bar, or — when the page has
+   none — floating bottom-left, which is the one corner none of these pages
+   already use (top-right is headers, right is the tag cart, bottom is the
+   cart's docked bar on narrow screens). */
+.theme-toggle-inline,
+.theme-toggle-float {
+    border: 1px solid var(--line);
+    background: var(--bg-panel);
+    color: var(--tx-dim);
+    box-shadow: var(--shadow-card);
+}
+
+.theme-toggle-inline:hover,
+.theme-toggle-float:hover {
+    background: var(--bg-hover);
+    color: var(--tx-strong);
+    border-color: var(--ac);
+}
+
+.theme-toggle-inline {
+    flex: none;
+    margin-left: 10px;
+}
+
+/* The library/home headers are centered text blocks, not flex rows, so the
+   button is pinned to their top-right corner instead of appended in flow. */
+.header .theme-toggle-inline {
+    position: absolute;
+    top: 0.2rem;
+    right: 0;
+    margin-left: 0;
+}
+
+.theme-toggle-float {
+    position: fixed;
+    bottom: 14px;
+    left: 14px;
+    z-index: 950;
+}
+
+/* ==================== SCROLLBARS ====================
+   Themed so a dark app doesn't get bright system scrollbars, and so the
+   reading area's bar sits against whatever background the reader chose.
+
+   `scrollbar-color` is applied with `*` rather than inherited from :root on
+   purpose. It is an inherited property, so setting it once at the root would
+   bake in the root's --sb-* values; re-declaring it per element lets a
+   scroll container (the reading area, below) re-resolve the same declaration
+   against its own tokens.
+
+   The ::-webkit-* block is a fallback for browsers predating standard
+   scrollbar properties; Chrome 121+, Firefox and Safari 18.2+ use the
+   standard ones above it and ignore the pseudo-elements entirely. */
+* {
+    scrollbar-color: var(--sb-thumb) var(--sb-track);
+}
+
+::-webkit-scrollbar {
+    width: 12px;
+    height: 12px;
+}
+
+::-webkit-scrollbar-track,
+::-webkit-scrollbar-corner {
+    background: var(--sb-track);
+}
+
+::-webkit-scrollbar-thumb {
+    background: var(--sb-thumb);
+    /* Transparent border + padding-box clip insets the thumb without painting
+       a ring, so it looks the same whether or not the track is showing. */
+    border: 3px solid transparent;
+    background-clip: padding-box;
+    border-radius: var(--r-pill);
+}
+
+::-webkit-scrollbar-thumb:hover {
+    background: var(--sb-thumb-hi);
+    background-clip: padding-box;
+}
+
+/* The reading area keeps its scrollbar in the page's own colors, so a sepia
+   or true-black page doesn't get a grey chrome-colored bar down its edge.
+   Skipped when the track is hidden, so the plain `transparent` inherited
+   from <html> is not overridden here. */
+html:not(.no-scrollbar-track) .content-area {
+    --sb-track: color-mix(in srgb, var(--read-tx) 8%, var(--read-bg));
+}
+
+.content-area {
+    --sb-thumb: color-mix(in srgb, var(--read-tx) 26%, var(--read-bg));
+    --sb-thumb-hi: color-mix(in srgb, var(--read-tx) 42%, var(--read-bg));
+}
+
+/* "Scrollbar track" off in Settings ▸ Appearance: the groove disappears and
+   only the thumb floats over the content. Set on <html> so it covers the
+   document's own scrollbar as well as every nested scroll container, which
+   inherit it. */
+html.no-scrollbar-track {
+    --sb-track: transparent;
+}

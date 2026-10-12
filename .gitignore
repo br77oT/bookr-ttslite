@@ -1,0 +1,7 @@
+node_modules
+dist
+.start.pid
+*.tsbuildinfo
+.DS_Store
+e2e/shots/
+startup-ui.log

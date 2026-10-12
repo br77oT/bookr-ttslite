@@ -1,0 +1,710 @@
+/* ==================== FILES PAGE (browse.html) ====================
+   The inline <style> block of pojo's browse.html, scoped under the
+   body.page-browse class that usePageClass('browse') sets for the page's
+   lifetime. Scoped with :where() so every rule keeps the specificity it had
+   on the original page: the page's own rules are meant to outrank
+   collections.css only where they already did (.layout > .coll-rail, the
+   drawer-as-column rules), and the html.embed / html.narrow rules still
+   apply when the page is framed inside the reader's flyouts.
+   The listing, sidebar, tag cart and context menu are React components in
+   src/components/browse/; the markup keeps the original ids and classes. */
+
+:where(:where(body.page-browse)) * { box-sizing: border-box; margin: 0; padding: 0; }
+body.page-browse {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    background: var(--bg-app);
+    color: var(--tx-strong);
+    min-height: 100vh;
+    padding: 2rem;
+}
+/* Framed in the reader's Files flyout: the flyout has its own title
+   bar, so the heading, blurb and footer links go, and the padding
+   shrinks to the flyout's. */
+html.embed body.page-browse { padding: 0.75rem 1rem; min-height: 0; }
+html.embed :where(body.page-browse) h1, html.embed :where(body.page-browse) .subtitle, html.embed :where(body.page-browse) .nav-links { display: none; }
+html.embed :where(body.page-browse) #themeToggleFloat { display: none; }
+/* the reader's rail has one */
+html.embed :where(body.page-browse) .layout { max-width: none; gap: 1rem; }
+html.embed :where(body.page-browse) .side { top: 0.75rem; }
+/* Glass (the flyout's toggle, mirrored in as html.glass by reader.js):
+   the reader shows through — the body goes clear and the panels keep
+   a faint wash so rows stay legible. */
+html.embed.glass body.page-browse { background: transparent; }
+html.embed.glass :where(body.page-browse) .side, html.embed.glass :where(body.page-browse) .listing, html.embed.glass :where(body.page-browse) .breadcrumb { background: color-mix(in srgb, var(--bg-panel) 35%, transparent); }
+/* Narrow (the reader's Books flyout, ?narrow=1): the page as one
+   column two tiles wide. The indexed-folders panel, the collections
+   column and most of the toolbar go; the search box, the Name/Date
+   sorts and the List/Large switch stay. Tag rows under the tiles go
+   too — there is no room for an input under a 150px cover. */
+html.narrow body.page-browse { padding: 0.5rem 0.6rem; }
+html.narrow :where(body.page-browse) .layout { gap: 0; flex-direction: column; }
+html.narrow :where(body.page-browse) .side, html.narrow :where(body.page-browse) .layout > .coll-rail, html.narrow :where(body.page-browse) .layout > .coll-drawer, html.narrow :where(body.page-browse) #sortSizeBtn, html.narrow :where(body.page-browse) #sortTagBtn, html.narrow :where(body.page-browse) #tagFilter, html.narrow :where(body.page-browse) .toolbar .chk, html.narrow :where(body.page-browse) #openFolderBtn, html.narrow :where(body.page-browse) #railBtn { display: none !important; }
+html.narrow :where(body.page-browse) .toolbar { gap: 0.35rem; margin-bottom: 0.6rem; }
+html.narrow :where(body.page-browse) .toolbar input { flex: 1 1 100%; min-width: 0; }
+html.narrow :where(body.page-browse) .toolbar button { padding: 0.35rem 0.55rem; font-size: 0.8rem; }
+html.narrow :where(body.page-browse) .breadcrumb { padding: 0.4rem 0.5rem; margin-bottom: 0.6rem; font-size: 0.8rem; }
+html.narrow :where(body.page-browse) .listing.grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+html.narrow :where(body.page-browse) .listing.grid .entry-tags { display: none; }
+html.narrow :where(body.page-browse) .listing.grid .entry-icon { font-size: 2rem; }
+html.narrow :where(body.page-browse) .listing.grid .entry-name { font-size: 0.68rem; line-height: 1.2; height: 3.6em; }
+html.narrow :where(body.page-browse) .listing.grid .entry-meta { font-size: 0.6rem; }
+html.narrow :where(body.page-browse) .listing.grid .entry { gap: 0.25rem; }
+html.narrow :where(body.page-browse) .toolbar button { padding: 0.25rem 0.4rem; font-size: 0.72rem; }
+/* Left-aligned page: the column hugs the left edge instead of floating
+   in the middle of a wide window. */
+:where(body.page-browse) .container {
+    max-width: 800px;
+    margin: 0;
+}
+:where(body.page-browse) h1 {
+    color: var(--tx-strong);
+    margin-top: 1.5rem;
+    margin-bottom: 0.5rem;
+}
+:where(body.page-browse) .subtitle {
+    color: var(--tx-dim);
+    margin-bottom: 2rem;
+}
+/* Breadcrumb */
+:where(body.page-browse) .breadcrumb {
+    background: var(--bg-panel);
+    padding: 0.75rem 1rem;
+    margin-bottom: 1rem;
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.25rem;
+    font-size: 0.9rem;
+}
+:where(body.page-browse) .breadcrumb a {
+    color: var(--ac-ink);
+    text-decoration: none;
+    padding: 0.15rem 0.35rem;
+    white-space: nowrap;
+}
+:where(body.page-browse) .breadcrumb a:hover { background: var(--ac-tint); }
+:where(body.page-browse) .breadcrumb .crumb-sep { color: var(--line-strong); }
+:where(body.page-browse) .breadcrumb .crumb-current {
+    color: var(--tx-strong);
+    font-weight: 600;
+    padding: 0.15rem 0.35rem;
+    white-space: nowrap;
+}
+/* Toolbar */
+:where(body.page-browse) .toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    margin-bottom: 1rem;
+}
+:where(body.page-browse) .toolbar select {
+    padding: 0.5rem 0.6rem;
+    border: 1px solid var(--line);
+    background: var(--bg-panel);
+    font: inherit;
+    font-size: 0.9rem;
+    color: var(--tx-strong);
+    cursor: pointer;
+    max-width: 12rem;
+}
+:where(body.page-browse) .toolbar select.active {
+    background: var(--ac-tint);
+    border-color: var(--ac);
+    color: var(--ac-ink);
+}
+:where(body.page-browse) .toolbar input {
+    flex: 1;
+    padding: 0.5rem 0.75rem;
+    border: 1px solid var(--line);
+    font-size: 0.9rem;
+}
+:where(body.page-browse) .toolbar input:focus {
+    outline: 2px solid var(--ac);
+    border-color: transparent;
+}
+:where(body.page-browse) .toolbar button {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    padding: 0.5rem 0.9rem;
+    border: 1px solid var(--line);
+    background: var(--bg-panel);
+    font: inherit;
+    font-size: 0.9rem;
+    color: var(--tx-strong);
+    cursor: pointer;
+    white-space: nowrap;
+}
+:where(body.page-browse) .toolbar button svg { flex-shrink: 0; }
+:where(body.page-browse) .toolbar .chk {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    padding: 0.5rem 0.6rem;
+    border: 1px solid var(--line);
+    background: var(--bg-panel);
+    font-size: 0.9rem;
+    cursor: pointer;
+    white-space: nowrap;
+    user-select: none;
+}
+:where(body.page-browse) .toolbar .chk input { flex: 0 0 auto; margin: 0; padding: 0; accent-color: var(--ac); cursor: pointer; }
+:where(body.page-browse) .toolbar .chk.active {
+    background: var(--ac-tint);
+    border-color: var(--ac);
+    color: var(--ac-ink);
+}
+/* Layout: indexed-folders sidebar + main column */
+:where(body.page-browse) .layout {
+    display: flex;
+    align-items: flex-start;
+    gap: 1.5rem;
+    max-width: 1080px;
+    margin: 0;
+}
+/* With a column or two open the gaps close up: the space belongs to
+   the file grid and the collections, not to the gutters. */
+:where(body.page-browse) .layout.rail-open, :where(body.page-browse).coll-drawer-open .layout { gap: 0.9rem; }
+:where(body.page-browse) .layout .container { flex: 1; min-width: 0; margin: 0; max-width: none; }
+:where(body.page-browse) .side {
+    width: 240px;
+    flex-shrink: 0;
+    background: var(--bg-panel);
+    padding: 1rem;
+    position: sticky;
+    top: 1rem;
+}
+:where(body.page-browse) .side-title {
+    font-weight: 600;
+    color: var(--tx-strong);
+    margin-bottom: 0.6rem;
+}
+:where(body.page-browse) .index-list { margin-bottom: 0.8rem; }
+:where(body.page-browse) .index-item {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    padding: 0.35rem 0.4rem;
+    font-size: 0.85rem;
+}
+:where(body.page-browse) .index-item:hover { background: var(--bg-app); }
+:where(body.page-browse) .index-item.current { background: var(--ac-tint); }
+:where(body.page-browse) .index-item-name {
+    flex: 1;
+    border: none;
+    background: none;
+    font: inherit;
+    color: var(--ac-ink);
+    cursor: pointer;
+    text-align: left;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    padding: 0;
+}
+:where(body.page-browse) .index-item-count { font-size: 0.75rem; color: var(--tx-faint); white-space: nowrap; }
+/* Watched flag: a local folder re-indexes itself on changes (filled
+   dot); a Dropbox/peer root cannot be watched (hollow dot). */
+:where(body.page-browse) .index-item-watch {
+    flex: none;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    border: 1px solid var(--ok);
+    background: var(--ok);
+    cursor: help;
+}
+:where(body.page-browse) .index-item-watch.off { background: transparent; border-color: var(--tx-faint); }
+:where(body.page-browse) .index-item-num { color: var(--tx-faint); font-variant-numeric: tabular-nums; margin-right: 0.2rem; }
+:where(body.page-browse) .index-item-name svg { vertical-align: -2px; margin-right: 0.15rem; }
+:where(body.page-browse) .index-item-name:disabled { color: var(--tx-strong); opacity: 1; }
+:where(body.page-browse) .index-item-remove {
+    border: none;
+    background: none;
+    cursor: pointer;
+    color: var(--tx-faint);
+    font-size: 1rem;
+    line-height: 1;
+    padding: 0 0.15rem;
+}
+:where(body.page-browse) .index-item-remove:hover { color: var(--bad-ink); }
+/* Per-row re-index: rebuilds just this folder's index. */
+:where(body.page-browse) .index-item-refresh {
+    border: none;
+    background: none;
+    cursor: pointer;
+    color: var(--tx-faint);
+    font-size: 0.8rem;
+    line-height: 1;
+    padding: 0 0.15rem;
+    display: flex;
+    align-items: center;
+}
+:where(body.page-browse) .index-item-refresh:hover { color: var(--ac-ink); }
+:where(body.page-browse) .index-item-refresh:disabled { cursor: default; }
+:where(body.page-browse) .index-item-refresh.busy { color: var(--warn); }
+:where(body.page-browse) .index-item-refresh.busy svg { animation: spin 0.7s linear infinite; }
+:where(body.page-browse) .index-empty { color: var(--tx-faint); font-size: 0.8rem; line-height: 1.4; margin-bottom: 0.8rem; }
+/* Direct children only: `.side button` outranks the .index-item-name /
+   .index-item-remove class rules (element+class beats class), which
+   blew the row's tiny × button up to a full-width bordered box and
+   squeezed the folder name to a sliver. */
+:where(body.page-browse) .side > button {
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 0.35rem;
+    width: 100%;
+    padding: 0.45rem 0.6rem;
+    border: 1px solid var(--line);
+    background: var(--bg-panel);
+    font: inherit;
+    font-size: 0.83rem;
+    color: var(--tx-strong);
+    cursor: pointer;
+    margin-bottom: 0.4rem;
+}
+:where(body.page-browse) .side > button:hover { background: var(--bg-app); }
+:where(body.page-browse) .side > button:disabled { cursor: default; opacity: 0.6; }
+:where(body.page-browse) .side > button.link-btn {
+    border: none;
+    background: none;
+    color: var(--ac-ink);
+    font-size: 0.78rem;
+    padding: 0.2rem;
+    margin-bottom: 0;
+}
+:where(body.page-browse) .side > button.link-btn:hover { text-decoration: underline; background: none; }
+@media (max-width: 900px) {
+    :where(body.page-browse) .layout { flex-direction: column; }
+    :where(body.page-browse) .side { width: 100%; position: static; }
+}
+:where(body.page-browse) .toolbar button:hover { background: var(--bg-app); }
+:where(body.page-browse) .toolbar button:disabled { cursor: default; opacity: 0.7; }
+:where(body.page-browse) .toolbar button.active {
+    background: var(--ac-tint);
+    border-color: var(--ac);
+    color: var(--ac-ink);
+}
+/* Listing */
+:where(body.page-browse) .listing {
+    background: var(--bg-panel);
+    overflow: hidden;
+}
+:where(body.page-browse) .entry {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.65rem 1rem;
+    border: none;
+    border-bottom: 1px solid var(--line);
+    background: none;
+    text-align: left;
+    font: inherit;
+    cursor: pointer;
+}
+:where(body.page-browse) .entry:last-child { border-bottom: none; }
+:where(body.page-browse) .entry:hover { background: var(--bg-app); }
+:where(body.page-browse) .entry:disabled { cursor: default; opacity: 0.7; }
+:where(body.page-browse) .entry-icon {
+    font-size: 1.3rem;
+    flex-shrink: 0;
+    width: 30px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--tx-dim);
+}
+:where(body.page-browse) .entry-icon.icon-folder { color: var(--ac-ink); }
+:where(body.page-browse) .breadcrumb svg { vertical-align: -2px; margin-right: 0.2rem; }
+:where(body.page-browse) .entry-cover {
+    width: 30px;
+    height: 42px;
+    object-fit: cover;
+    flex-shrink: 0;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
+}
+:where(body.page-browse) .entry-info { flex: 1; min-width: 0; }
+:where(body.page-browse) .entry-name {
+    color: var(--tx-strong);
+    font-weight: 500;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+:where(body.page-browse) .entry-meta {
+    font-size: 0.78rem;
+    color: var(--tx-faint);
+}
+:where(body.page-browse) .entry-badge {
+    font-size: 0.78rem;
+    padding: 0.2rem 0.6rem;
+    white-space: nowrap;
+    flex-shrink: 0;
+}
+:where(body.page-browse) .badge-imported { background: var(--ok-tint); color: var(--ok-ink); }
+:where(body.page-browse) .badge-new { background: var(--ac-tint); color: var(--ac-ink); }
+:where(body.page-browse) .badge-importing { background: var(--warn-tint); color: var(--warn); }
+:where(body.page-browse) .badge-error { background: var(--bad-tint); color: var(--bad-ink); }
+/* Inline tag editor (below each file row) */
+:where(body.page-browse) .entry-row { border-bottom: 1px solid var(--line); }
+:where(body.page-browse) .entry-row:last-child { border-bottom: none; }
+:where(body.page-browse) .entry-row .entry { border-bottom: none; }
+:where(body.page-browse) .entry-tags {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.35rem;
+    padding: 0 1rem 0.6rem calc(1rem + 30px + 0.75rem);
+}
+:where(body.page-browse) .tag-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.15rem;
+    background: var(--ac-tint);
+    color: var(--ac-ink);
+    padding: 0.1rem 0.15rem 0.1rem 0.55rem;
+    font-size: 0.75rem;
+}
+:where(body.page-browse) .tag-x {
+    border: none;
+    background: none;
+    cursor: pointer;
+    color: var(--ac-ink);
+    font-size: 0.95rem;
+    line-height: 1;
+    padding: 0 0.2rem;
+}
+:where(body.page-browse) .tag-x:hover { background: var(--ac-tint-2); }
+:where(body.page-browse) .tag-input {
+    border: 1px dashed var(--line-strong);
+    background: none;
+    padding: 0.1rem 0.5rem;
+    font: inherit;
+    font-size: 0.75rem;
+    color: var(--tx);
+    width: 5rem;
+}
+:where(body.page-browse) .tag-input:focus {
+    outline: none;
+    border-color: var(--ac);
+    border-style: solid;
+    width: 7rem;
+}
+/* Soft delete: moves the file into a "_trash" subfolder of its own
+   directory. Sits at the end of the tag row, so on a tile it lands at
+   the bottom next to "+ add tag". */
+:where(body.page-browse) .tag-del {
+    margin-left: auto;
+    border: none;
+    background: none;
+    cursor: pointer;
+    color: var(--tx-faint);
+    padding: 0.1rem 0.25rem;
+    line-height: 1;
+    display: inline-flex;
+    align-items: center;
+    font-size: 0.9rem;
+}
+:where(body.page-browse) .tag-del:hover { color: var(--bad-ink); background: var(--bad-tint); }
+:where(body.page-browse) .tag-del:disabled { opacity: 0.4; cursor: default; background: none; }
+:where(body.page-browse) .listing.grid .entry-tags {
+    padding: 0.15rem 0.35rem 0.5rem;
+    margin-top: auto;          /* pin the tag row to the tile's bottom */
+    justify-content: flex-start;
+}
+/* Tag cart — drag files in, tag the whole pile at once */
+:where(body.page-browse) .tag-cart {
+    width: 230px;
+    background: var(--bg-panel);
+    border: 1px solid var(--line);
+    box-shadow: 0 6px 24px rgba(0, 0, 0, 0.12);
+    font-size: 0.85rem;
+}
+:where(body.page-browse) .tag-cart-header {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    padding: 0.6rem 0.8rem;
+    cursor: pointer;
+    border-bottom: 1px solid var(--line);
+}
+:where(body.page-browse) .tag-cart.collapsed .tag-cart-header { border-bottom: none; }
+:where(body.page-browse) .tag-cart-title { font-weight: 600; color: var(--tx-strong); flex: 1; }
+:where(body.page-browse) .tag-cart-title svg { vertical-align: -2px; margin-right: 0.25rem; }
+:where(body.page-browse) .tag-cart-count {
+    background: var(--ac-tint);
+    color: var(--ac-ink);
+    padding: 0.05rem 0.5rem;
+    font-size: 0.75rem;
+    font-weight: 600;
+}
+:where(body.page-browse) .tag-cart-chevron { color: var(--tx-faint); }
+:where(body.page-browse) .tag-cart-body { padding: 0.7rem 0.8rem; }
+:where(body.page-browse) .tag-cart.collapsed .tag-cart-body { display: none; }
+:where(body.page-browse) .tag-cart-list { max-height: 40vh; overflow-y: auto; margin-bottom: 0.6rem; }
+:where(body.page-browse) .cart-empty { color: var(--tx-faint); text-align: center; padding: 1rem 0.3rem; line-height: 1.4; }
+:where(body.page-browse) .cart-item {
+    display: flex;
+    align-items: center;
+    gap: 0.3rem;
+    padding: 0.25rem 0.35rem;
+}
+:where(body.page-browse) .cart-item:hover { background: var(--bg-app); }
+:where(body.page-browse) .cart-item-title {
+    flex: 1;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    color: var(--tx-strong);
+}
+:where(body.page-browse) .cart-item-remove {
+    border: none;
+    background: none;
+    cursor: pointer;
+    color: var(--tx-faint);
+    font-size: 1rem;
+    line-height: 1;
+}
+:where(body.page-browse) .cart-item-remove:hover { color: var(--bad-ink); }
+:where(body.page-browse) .tag-cart .bulk-tag-input {
+    width: 100%;
+    padding: 0.4rem 0.5rem;
+    border: 1px solid var(--line);
+    font: inherit;
+    font-size: 0.85rem;
+    margin-bottom: 0.5rem;
+}
+:where(body.page-browse) .tag-cart-actions { display: flex; gap: 0.4rem; margin-bottom: 0.5rem; }
+:where(body.page-browse) .tag-cart-actions .bulk-btn {
+    flex: 1;
+    padding: 0.4rem;
+    border: 1px solid var(--line);
+    background: var(--bg-panel);
+    font: inherit;
+    font-size: 0.8rem;
+    cursor: pointer;
+}
+:where(body.page-browse) .bulk-btn.add:hover { background: var(--ac-tint); border-color: var(--ac); color: var(--ac-ink); }
+:where(body.page-browse) .bulk-btn.remove:hover { background: var(--bad-tint); border-color: var(--bad-line); color: var(--bad-ink); }
+:where(body.page-browse) .bulk-btn:disabled { opacity: 0.5; cursor: default; }
+:where(body.page-browse) .tag-cart-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+}
+:where(body.page-browse) .link-btn {
+    border: none;
+    background: none;
+    color: var(--ac-ink);
+    cursor: pointer;
+    font: inherit;
+    font-size: 0.78rem;
+    padding: 0;
+}
+:where(body.page-browse) .tag-cart-status { font-size: 0.75rem; color: var(--ok-ink); }
+:where(body.page-browse) .tag-cart.drag-over {
+    border-color: var(--ac);
+    box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.25);
+}
+:where(body.page-browse).dragging-file .tag-cart { outline: 2px dashed var(--ac); outline-offset: 2px; }
+/* Third column: collections dock above the tag cart, in the flex layout
+   (collections.css makes .coll-rail a fixed overlay for the library page;
+   the `.layout >` selectors outrank that here) */
+:where(body.page-browse) .layout > .coll-rail {
+    position: sticky;
+    inset: auto;
+    top: 0.5rem;
+    width: 310px;
+    flex-shrink: 0;
+    max-height: calc(100vh - 1rem);
+    z-index: auto;
+}
+:where(body.page-browse) .layout > .coll-rail .coll-dock { max-height: none; }
+:where(body.page-browse) .layout > .coll-rail .coll-dock .coll-list { max-height: none; }
+:where(body.page-browse) .layout > .coll-rail.hidden { display: none; }
+:where(body.page-browse) .layout > .coll-rail .tag-cart { box-shadow: none; }
+:where(body.page-browse) .layout.rail-open { max-width: none; }
+/* The details drawer as a column beside the rail (collections.css makes
+   it a full-screen modal for the library page) */
+:where(body.page-browse) .layout > .coll-drawer {
+    position: sticky;
+    inset: auto;
+    top: 0.5rem;
+    width: 440px;
+    flex-shrink: 0;
+    max-height: calc(100vh - 1rem);
+    background: none;
+    z-index: auto;
+    display: block;
+}
+:where(body.page-browse) .layout > .coll-drawer.hidden { display: none; }
+:where(body.page-browse) .layout > .coll-drawer .coll-drawer-panel {
+    width: 100%;
+    height: auto;
+    max-height: calc(100vh - 1rem);
+    box-sizing: border-box;
+    border: 1px solid var(--line-strong);
+    border-radius: 0;
+    box-shadow: 0 4px 18px rgba(0, 0, 0, 0.10);
+    padding: 0.6rem 0.8rem 1rem;
+    gap: 0.45rem;
+}
+/* The panel is a scrolling flex column; keep the description at its full height */
+:where(body.page-browse) .layout > .coll-drawer .coll-desc-input { flex: none; }
+/* Books, files and tasks as plain rows: hairline dividers, no boxes, no rounding */
+:where(body.page-browse) .layout > .coll-drawer .coll-drawer-panel { border-radius: 0; }
+:where(body.page-browse) .layout > .coll-drawer .coll-items, :where(body.page-browse) .layout > .coll-drawer .coll-tasks { gap: 0; }
+:where(body.page-browse) .layout > .coll-drawer .coll-item, :where(body.page-browse) .layout > .coll-drawer .coll-task { border: 0; border-radius: 0; padding: 0.5rem 0; }
+:where(body.page-browse) .layout > .coll-drawer .coll-item + .coll-item, :where(body.page-browse) .layout > .coll-drawer .coll-task + .coll-task { border-top: 1px solid var(--line); }
+:where(body.page-browse) .layout > .coll-drawer .coll-item-cover, :where(body.page-browse) .layout > .coll-drawer .coll-note, :where(body.page-browse) .layout > .coll-drawer .coll-resume { border-radius: 0; }
+:where(body.page-browse).coll-drawer-open .layout { max-width: none; }
+@media (max-width: 900px) {
+    /* stacked layout: the columns become full-width blocks */
+    :where(body.page-browse) .layout > .coll-rail, :where(body.page-browse) .layout > .coll-drawer { position: static; width: 100%; max-height: none; bottom: auto; left: auto; }
+    :where(body.page-browse) .layout > .coll-drawer .coll-drawer-panel { max-height: none; }
+}
+:where(body.page-browse) .entry.dragging { opacity: 0.5; }
+@media (max-width: 1100px) {
+    :where(body.page-browse) .tag-cart-list { max-height: 25vh; }
+}
+:where(body.page-browse) .listing-empty {
+    padding: 2.5rem 1rem;
+    text-align: left;
+    color: var(--tx-faint);
+}
+/* Grid ("large image") view */
+/* Five tiles across the 800px column; gapless and borderless, so the
+   covers butt up against each other and read as a shelf rather than
+   boxed cards. */
+:where(body.page-browse) .listing.grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+    gap: 0;
+    padding: 0;
+    background: transparent;
+}
+/* Each tile is a full-height column: cover, then the name/meta block,
+   then the tag row pinned to the bottom edge (margin-top: auto), so
+   the "+ add tag" input lines up across a row of tiles. */
+:where(body.page-browse) .listing.grid > .entry-row {
+    border: none;
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+}
+:where(body.page-browse) .listing.grid > .entry-row .entry { border: none; }
+:where(body.page-browse) .listing.grid .entry {
+    flex-direction: column;
+    justify-content: flex-start;
+    gap: 0.4rem;
+    padding: 0;
+    border: none;
+    align-items: flex-start;
+    text-align: left;
+}
+/* The cover bleeds to the tile edges — no inset around it. */
+:where(body.page-browse) .listing.grid .entry-cover {
+    width: 100%;
+    height: auto;
+    aspect-ratio: 104 / 146;
+    box-shadow: none;
+}
+/* Iconless files/folders get a block the same size as a cover, so a
+   row of mixed tiles still lines up. */
+:where(body.page-browse) .listing.grid .entry-icon {
+    font-size: 4.5rem;
+    width: 100%;
+    height: auto;
+    aspect-ratio: 104 / 146;
+}
+/* flex: none, not flex: 0 — a 0 flex-basis collapses the block to zero
+   height inside the column flexbox and the name disappears. */
+:where(body.page-browse) .listing.grid .entry-info { width: 100%; flex: none; min-width: 0; overflow: hidden; padding: 0 0.35rem; }
+/* The title always occupies three lines, whether it needs them or not,
+   so everything below it (badge, tag row) sits at the same height. */
+:where(body.page-browse) .listing.grid .entry-name {
+    white-space: normal;
+    overflow: hidden;
+    overflow-wrap: anywhere;
+    font-size: 0.85rem;
+    line-height: 1.25;
+    height: 3.75em;            /* 3 × line-height */
+    display: -webkit-box;
+    -webkit-line-clamp: 3;
+    -webkit-box-orient: vertical;
+}
+/* Long unbroken names ("SoftShellCrabProductionin…") must wrap inside
+   the tile, not run under the neighbour; the path line is clamped. */
+:where(body.page-browse) .listing.grid .entry-meta {
+    overflow: hidden;
+    overflow-wrap: anywhere;
+    display: -webkit-box;
+    -webkit-line-clamp: 3;
+    -webkit-box-orient: vertical;
+}
+/* Right-click menu on a file tile (localhost only) */
+:where(body.page-browse) .ctx-menu {
+    position: fixed;
+    z-index: 50;
+    min-width: 200px;
+    background: var(--bg-panel);
+    border: 1px solid var(--line);
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.25);
+    padding: 0.25rem 0;
+    font-size: 0.85rem;
+}
+:where(body.page-browse) .ctx-menu button {
+    display: block;
+    width: 100%;
+    border: none;
+    background: none;
+    font: inherit;
+    color: var(--tx-strong);
+    text-align: left;
+    padding: 0.4rem 0.9rem;
+    cursor: pointer;
+}
+:where(body.page-browse) .ctx-menu button:hover { background: var(--ac-tint); }
+:where(body.page-browse) .ctx-menu button:disabled { color: var(--tx-faint); cursor: default; background: none; }
+:where(body.page-browse) .ctx-menu .ctx-title {
+    padding: 0.3rem 0.9rem 0.2rem;
+    color: var(--tx-faint);
+    font-size: 0.75rem;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 320px;
+}
+:where(body.page-browse) .error-banner {
+    background: var(--bad-tint);
+    color: var(--bad-ink);
+    padding: 0.75rem 1rem;
+    margin-bottom: 1rem;
+    display: none;
+}
+/* Navigation */
+:where(body.page-browse) .nav-links {
+    margin-top: 2rem;
+    text-align: left;
+}
+:where(body.page-browse) .nav-links a {
+    color: var(--ac-ink);
+    text-decoration: none;
+    margin: 0 1.5rem 0 0;
+}
+:where(body.page-browse) .nav-links a:hover { text-decoration: underline; }
+@keyframes spin { to { transform: rotate(360deg); } }
+:where(body.page-browse) .spinner {
+    display: inline-block;
+    width: 12px;
+    height: 12px;
+    border: 2px solid var(--warn);
+    border-top-color: transparent;
+    border-radius: 50%;   /* a circle, not a rounded corner */
+    animation: spin 0.7s linear infinite;
+    vertical-align: -1px;
+    margin-right: 0.3rem;
+}
