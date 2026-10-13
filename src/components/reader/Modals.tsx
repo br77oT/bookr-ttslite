@@ -312,6 +312,16 @@ export function CompanionModal({ book, onClose, onSaved }: { book: BookSummary |
     const [status, setStatus] = useState('Loading…');
     const [isErr, setIsErr] = useState(false);
 
+    // Esc closes it, as the original's document-level handler did; the reader's
+    // own Esc handling runs too, which only ever closes more things.
+    useEffect(() => {
+        const onKey = (e: KeyboardEvent) => {
+            if (e.key === 'Escape') onClose();
+        };
+        document.addEventListener('keydown', onKey);
+        return () => document.removeEventListener('keydown', onKey);
+    }, [onClose]);
+
     useEffect(() => {
         void API.getCompanion(book.id)
             .then((c) => {

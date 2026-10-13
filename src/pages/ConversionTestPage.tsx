@@ -16,11 +16,11 @@ function ChapterCell({ chapter }: { chapter: ConversionChapter | null }) {
             {chapter.screenshotUrl && (
                 <>
                     <div className="screenshot-label">PDF Page{pageLabel}:</div>
-                    <img src={lib(chapter.screenshotUrl)} className="chapter-screenshot" alt="Page screenshot" />
+                    <img src={lib(chapter.screenshotUrl)} className="chapter-screenshot" alt="Page screenshot" loading="lazy" />
                 </>
             )}
             <div className="iframe-label">Converted HTML{chapterPagesLabel}:</div>
-            <iframe className="chapter-iframe" src={lib(chapter.iframeSrc)} title={chapter.title} />
+            <iframe className="chapter-iframe" src={lib(chapter.iframeSrc)} title={chapter.title} loading="lazy" />
             <a href={lib(chapter.iframeSrc)} className="file-link" download>
                 Download HTML
             </a>
@@ -29,7 +29,12 @@ function ChapterCell({ chapter }: { chapter: ConversionChapter | null }) {
     );
 }
 
-/** Conversion verification (test.html): one row per book with TOC and chapter samples. */
+/**
+ * Conversion verification (test.html): one row per book with TOC and chapter
+ * samples. With a few hundred books that is ~800 chapter frames and ~1,000
+ * images, so they load lazily as rows scroll into view (the original loaded
+ * them all at once and took the tab down with it).
+ */
 export default function ConversionTestPage() {
     usePageClass('conversion-test');
     const [books, setBooks] = useState<ConversionBook[] | null>(null);
@@ -76,7 +81,7 @@ export default function ConversionTestPage() {
                                 <tr key={book.id}>
                                     <td>
                                         {book.coverUrl ? (
-                                            <img src={lib(book.coverUrl)} className="book-cover" alt="Cover" />
+                                            <img src={lib(book.coverUrl)} className="book-cover" alt="Cover" loading="lazy" />
                                         ) : (
                                             <div className="book-cover-placeholder">{book.type.toUpperCase()}</div>
                                         )}
@@ -162,7 +167,7 @@ export default function ConversionTestPage() {
                                             </Link>
                                         )}
                                         {book.tocScreenshotUrl && (
-                                            <img src={lib(book.tocScreenshotUrl)} className="toc-screenshot" alt="TOC page" />
+                                            <img src={lib(book.tocScreenshotUrl)} className="toc-screenshot" alt="TOC page" loading="lazy" />
                                         )}
                                     </td>
                                     <td>

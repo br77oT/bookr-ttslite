@@ -44,8 +44,8 @@ body.page-conversion-test th {
     position: sticky;
     top: 0;
 }
-tr:nth-child(even) { background: #f9f9f9; }
-tr:hover { background: #f0f0f0; }
+body.page-conversion-test tr:nth-child(even) { background: #f9f9f9; }
+body.page-conversion-test tr:hover { background: #f0f0f0; }
 body.page-conversion-test .book-link {
     color: #0066cc;
     text-decoration: none;
@@ -284,8 +284,8 @@ body.page-pdf-toc-test th {
     position: sticky;
     top: 0;
 }
-tr:nth-child(even) { background: #f9f9f9; }
-tr:hover { background: #f0f0f0; }
+body.page-pdf-toc-test tr:nth-child(even) { background: #f9f9f9; }
+body.page-pdf-toc-test tr:hover { background: #f0f0f0; }
 body.page-pdf-toc-test .page-num {
     font-weight: bold;
     text-align: center;

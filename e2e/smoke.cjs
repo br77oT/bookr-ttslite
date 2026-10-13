@@ -4,11 +4,16 @@
 // Smoke test: visit every route, open the reader on three books, poke panels.
 // Reports console errors / page errors / failed requests per page.
 const { chromium } = require('playwright');
-const BASE = 'http://localhost:4010';
+// :4005 is the live app (pojo serves the React build); BASE= overrides it.
+const BASE = process.env.BASE || 'http://localhost:4005';
 const OUT = process.env.SHOT_DIR || 'e2e/shots';
 require('fs').mkdirSync(OUT, { recursive: true });
 
-const PAGES = ['/', '/library', '/upload', '/arrange', '/bookmarks', '/sharing', '/audition', '/help', '/help/sharing', '/settings', '/fix', '/pdf-pages', '/mobile', '/u/test', '/collection/1', '/multivoice?id=Multivoice_Test_Book_1784517417923'];
+const PAGES = ['/', '/library', '/upload', '/arrange', '/bookmarks', '/sharing', '/audition', '/help', '/help/sharing', '/settings', '/fix', '/pdf-pages', '/mobile', '/u/test', '/collection/1', '/multivoice?id=Multivoice_Test_Book_1784517417923',
+    // Ported at the 2026-10-12 switch-over
+    '/browse', '/browse?embed=1', '/browse?q=python', '/login', '/paste', '/status',
+    '/test', '/design-system', '/tests/sentenceProcessing', '/pdf-toc-test?id=Multivoice_Test_Book_1784517417923',
+    '/import-wait', '/no-such-page'];
 const BOOKS = [
     'Multivoice_Test_Book_1784517417923',
     'Advanced_React_deep_dives-investigations-performance_patterns_and_techniques-Nadia_Mak_1791328824866',
@@ -26,10 +31,24 @@ const BOOKS = [
     page.on('requestfailed', (r) => log.push(`[${cur}] reqfail: ${r.url().slice(0, 160)} ${r.failure()?.errorText}`));
     page.on('response', (r) => { if (r.status() >= 500) log.push(`[${cur}] http${r.status()}: ${r.url().slice(0, 160)}`); });
 
+    // Some reader modals (Generate offline MP3, like the original) do not close
+    // on Escape; a modal left open would swallow every later click, so after
+    // each Escape any visible modal is closed through its own Close button.
+    async function dismiss() {
+        await page.keyboard.press('Escape');
+        await page.waitForTimeout(150);
+        const open = page.locator('.modal:visible');
+        if (await open.count()) {
+            const btn = open.locator('button:has-text("Close"), button:has-text("Cancel"), .modal-close, button[aria-label="Close"]').first();
+            if (await btn.count()) { await btn.click({ timeout: 1500 }).catch(() => {}); await page.waitForTimeout(150); }
+            if (await page.locator('.modal:visible').count()) log.push(`[${cur}] modal stayed open: ${(await open.first().innerText()).slice(0, 60).replace(/\n/g, ' ')}`);
+        }
+    }
+
     for (const p of PAGES) {
         cur = p;
         try {
-            await page.goto(BASE + p, { waitUntil: 'networkidle', timeout: 30000 });
+            await page.goto(BASE + p, { waitUntil: p === '/test' ? 'domcontentloaded' : 'networkidle', timeout: 30000 });
             await page.waitForTimeout(800);
             const text = (await page.locator('#root').innerText().catch(() => '')).length;
             console.log(`PAGE ${p.padEnd(40)} rootText=${text}`);
@@ -53,8 +72,7 @@ const BOOKS = [
             if (!(await el.count())) { log.push(`[${cur}] missing ${sel}`); continue; }
             await el.click({ timeout: 3000 }).catch((e) => log.push(`[${cur}] click ${sel}: ${String(e).slice(0, 120)}`));
             await page.waitForTimeout(400);
-            await page.keyboard.press('Escape');
-            await page.waitForTimeout(150);
+            await dismiss();
         }
         // Header tools row + panels
         const more = page.locator('button[title="Show / hide tools"]').first();
@@ -70,8 +88,7 @@ const BOOKS = [
             const t = (await el.getAttribute('title')) || (await el.getAttribute('id')) || String(i);
             await el.click({ timeout: 3000 }).catch((e) => log.push(`[${cur}] click tools[${t}]: ${String(e).slice(0, 120)}`));
             await page.waitForTimeout(450);
-            await page.keyboard.press('Escape');
-            await page.waitForTimeout(120);
+            await dismiss();
             if (!(await page.locator('.tools-row').first().isVisible())) { await more.click().catch(() => {}); await page.waitForTimeout(200); }
         }
         // Right-edge rail buttons
