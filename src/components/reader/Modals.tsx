@@ -2,6 +2,8 @@ import { useEffect, useRef, useState } from 'react';
 import { API } from '../../lib/api';
 import { VoiceOptions, type VoiceGroups } from '../../hooks/useVoices';
 import type { Book, BookSummary } from '../../lib/types';
+import { useEscape } from '../../hooks/useEscape';
+
 
 /** Pre-render the whole book to MP3 so it plays offline with no TTS server. */
 export function GenerateAudioModal({
@@ -17,6 +19,7 @@ export function GenerateAudioModal({
     onClose: () => void;
     onCompleted: () => void;
 }) {
+    useEscape(onClose);
     const [voice, setVoice] = useState(defaultVoice ?? '');
     const [status, setStatus] = useState('');
     const [busy, setBusy] = useState(false);
@@ -251,6 +254,7 @@ export function ErrorModal({
     onClose: () => void;
     onStarted: () => Promise<boolean>;
 }) {
+    useEscape(onClose);
     const [text, setText] = useState(message);
     const [label, setLabel] = useState('Start TTS Server');
     const [busy, setBusy] = useState(false);
@@ -307,20 +311,11 @@ export function ErrorModal({
  * shell on the machine hosting the library backend.
  */
 export function CompanionModal({ book, onClose, onSaved }: { book: BookSummary | Book; onClose: () => void; onSaved: (has: boolean) => void }) {
+    useEscape(onClose);
     const [script, setScript] = useState('');
     const [autorun, setAutorun] = useState(false);
     const [status, setStatus] = useState('Loading…');
     const [isErr, setIsErr] = useState(false);
-
-    // Esc closes it, as the original's document-level handler did; the reader's
-    // own Esc handling runs too, which only ever closes more things.
-    useEffect(() => {
-        const onKey = (e: KeyboardEvent) => {
-            if (e.key === 'Escape') onClose();
-        };
-        document.addEventListener('keydown', onKey);
-        return () => document.removeEventListener('keydown', onKey);
-    }, [onClose]);
 
     useEffect(() => {
         void API.getCompanion(book.id)
@@ -406,6 +401,7 @@ export function CompanionModal({ book, onClose, onSaved }: { book: BookSummary |
 }
 
 export function BookInfoModal({ book, chapterCount, sentenceCount, onClose }: { book: Book; chapterCount: number; sentenceCount: number; onClose: () => void }) {
+    useEscape(onClose);
     const rows: [string, string][] = [
         ['Title', book.title],
         ...((book.author ? [['Author', book.author]] : []) as [string, string][]),
@@ -440,6 +436,7 @@ export function BookInfoModal({ book, chapterCount, sentenceCount, onClose }: { 
 
 /** Sentence-anchored note composer, opened from the sentence context menu. */
 export function NoteModal({ text, onSave, onClose }: { text: string; onSave: (note: string) => void; onClose: () => void }) {
+    useEscape(onClose);
     const [value, setValue] = useState('');
     const ref = useRef<HTMLTextAreaElement>(null);
     useEffect(() => ref.current?.focus(), []);

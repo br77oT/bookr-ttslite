@@ -4,6 +4,7 @@
  */
 import { useState } from 'react';
 import { useShare } from '../../hooks/useShare';
+import { useEscape } from '../../hooks/useEscape';
 import { PASSWORD_NOTE, SHARE_TABS, coverageText, genLabel, missingFor, type ShareAudioMode } from '../../lib/share';
 
 function CopyButton({ text }: { text: string }) {
@@ -28,6 +29,7 @@ export default function ShareModal({ bookId, bookTitle, onClose }: { bookId: str
     const close = () => {
         if (s.canClose()) onClose();
     };
+    useEscape(close);
     const dis = s.busy;
     const needsVoice = s.mode === 'single' || s.mode === 'quote';
     const { missing } = missingFor(s.mode, s.preview);
