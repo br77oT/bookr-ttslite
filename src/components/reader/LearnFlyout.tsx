@@ -353,7 +353,7 @@ export default function LearnFlyout({ learn, currentChapter, contentAreaRef, vie
             </div>
 
             <LearnRail
-                view={learn.view}
+                view={learn.open ? learn.view : null}
                 onView={(v) => {
                     learn.setView(v);
                     // With the panel closed the rail is the only thing showing,

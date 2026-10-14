@@ -89,7 +89,9 @@ export function LearnRailSeparator() {
 }
 
 interface LearnRailProps {
-    view: 'code' | 'definitions';
+    /** The list showing, or null while the panel is closed so neither
+        button reads as pressed. */
+    view: 'code' | 'definitions' | null;
     onView: (view: 'code' | 'definitions') => void;
     /** Double-click on a view button closes the panel. */
     onViewDoubleClick?: () => void;
