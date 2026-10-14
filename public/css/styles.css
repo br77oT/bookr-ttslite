@@ -5143,6 +5143,13 @@ body.highlight-dragging #contentViewer {
     flex-direction: column;
 }
 
+/* The reading column never gives up its last --read-min-width: the notes and
+   beside columns shrink first (down to their own floors below), so opening
+   both in a narrow window leaves text, not a scrollbar-wide sliver. */
+.content-area { min-width: var(--read-min-width, 16rem); }
+.content-wrap > .margin-notes { flex-shrink: 1; min-width: 9rem; }
+.content-wrap > .glance-pane:not(.glance-float) { flex-shrink: 1; min-width: 11rem; }
+
 /* Never shrink to fit — the pane scrolls instead. Without this, a chapter
    taller than the pane would be squeezed into it by flex's default shrinking. */
 .content-area > * {
