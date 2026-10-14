@@ -1408,24 +1408,6 @@ export default function ReaderPage() {
 
                         {speedFlash && <div className="speed-flash show">{speedFlash}</div>}
 
-                        {jumpTopVisible && (
-                            <button
-                                className="jump-top-btn"
-                                title="Jump to top of section"
-                                onClick={() =>
-                                    reader.contentAreaRef.current?.scrollTo({
-                                        top: 0,
-                                        behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth',
-                                    })
-                                }
-                            >
-                                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                                    <line x1="12" y1="19" x2="12" y2="7" />
-                                    <polyline points="5 12 12 5 19 12" />
-                                    <line x1="5" y1="3" x2="19" y2="3" />
-                                </svg>
-                            </button>
-                        )}
                     </div>
 
                     <ImagesSidebar open={panel === 'images'} bookId={bookId} onNavigate={navigateTo} />
@@ -1577,6 +1559,7 @@ export default function ReaderPage() {
                     listen={listen}
                     onOpenStats={() => setRailPanel((p) => (p === 'stats' ? null : 'stats'))}
                     effectiveSpeed={speed}
+                    jumpTopVisible={jumpTopVisible}
                 />
             </div>
 

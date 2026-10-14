@@ -169,6 +169,8 @@ interface Props {
     listen: { totalSeconds: number; daySeconds: number; hidden: boolean };
     onOpenStats: () => void;
     effectiveSpeed: number;
+    /** Scrolled at least a viewport into the section — show "Jump to top". */
+    jumpTopVisible: boolean;
 }
 
 export default function TransportBar({
@@ -180,6 +182,7 @@ export default function TransportBar({
     listen,
     onOpenStats,
     effectiveSpeed,
+    jumpTopVisible,
 }: Props) {
     const { player, chapters, currentChapterIndex, current, total, totalBookSentences, isPlaying, book } = reader;
 
@@ -300,6 +303,23 @@ export default function TransportBar({
                         <line x1="12" y1="19" x2="12" y2="22" />
                         <circle cx="12" cy="12" r="7" />
                         <circle cx="12" cy="12" r="3" />
+                    </svg>
+                </button>
+                <button
+                    id="jumpTopBtn"
+                    className={`transport-btn jump-top-btn${jumpTopVisible ? '' : ' hidden'}`}
+                    title="Jump to top of section"
+                    onClick={() =>
+                        reader.contentAreaRef.current?.scrollTo({
+                            top: 0,
+                            behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth',
+                        })
+                    }
+                >
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                        <line x1="12" y1="19" x2="12" y2="7" />
+                        <polyline points="5 12 12 5 19 12" />
+                        <line x1="5" y1="3" x2="19" y2="3" />
                     </svg>
                 </button>
                 </span>
