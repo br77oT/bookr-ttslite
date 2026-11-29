@@ -23,3 +23,7 @@ web/dist/
 /server/utils/converters/tests/output/
 /readlater/articles/
 /server/utils/*.AppImage
+
+# Third-party reference artwork for the skins (not ours to publish)
+/web/public/skins/*.jpg
+/web/public/skins/*.png
