@@ -24,6 +24,7 @@ web/dist/
 /readlater/articles/
 /server/utils/*.AppImage
 
-# Third-party reference artwork for the skins (not ours to publish)
-/web/public/skins/*.jpg
-/web/public/skins/*.png
+
+# Sample ebooks for import testing (third-party, not redistributable)
+/examples/
+/examples2/
