@@ -12,7 +12,7 @@ One repo, copied from `~/Dropbox/projects/NewApps/Mini/TTSLite` (the old copy is
 | `extensions/` | `chrome/` Read Aloud extension, `tampermonkey/` userscript twin, `chrome-builds/` (gitignored build output). |
 | `readlater/` | read-later mini app + extension. |
 
-`server/library`, `server/cache`, `server/data` and `server/store/data` are **symlinks into the Dropbox copy** (25 GB of books, user DBs, sessions). They are gitignored. Never commit them, and never commit book text: the repo is public.
+`server/library` (25 GB of books) is a **symlink into the Dropbox copy**. `server/data` (user DBs, logins, Dropbox credentials) and `server/store/data` are local and irreplaceable; `scripts/backup-data.sh` copies them nightly (cron, 03:15) to `~/Dropbox/backups/bookr-ttslite` using SQLite's online backup. `server/cache` (3.3 GB of covers) is local and disposable. All four are gitignored. Never commit them, and never commit book text: the repo is public.
 
 ## Response style
 
