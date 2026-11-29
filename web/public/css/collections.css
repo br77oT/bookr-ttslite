@@ -1,0 +1,903 @@
+/* Collections: the dock of drop targets, the detail drawer, the library's
+   side panel and the right rail. Shared by library.html and browse.html; both
+   load this file after theme.css (and after their own page styles). */
+
+
+/* ==================== Collections ====================
+   A dock of drop targets down the left edge (mirror of the tag cart on the
+   right), a filter over the grid, and a detail drawer per collection. */
+@media (min-width: 901px) {
+    body.has-coll-dock { padding-left: 254px; }
+}
+
+.coll-dock {
+    position: fixed;
+    top: 90px;
+    left: 12px;
+    width: 230px;
+    max-height: calc(100vh - 120px);
+    display: flex;
+    flex-direction: column;
+    background: var(--bg-panel);
+    border: 1px solid var(--line-strong);
+    border-radius: 10px;
+    box-shadow: 0 4px 18px rgba(0, 0, 0, 0.10);
+    z-index: 900;
+    overflow: hidden;
+}
+.coll-dock.hidden { display: none; }
+
+.coll-dock-header {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    padding: 0.5rem 0.65rem;
+    background: var(--bg-panel-2);
+    border-bottom: 1px solid var(--line);
+}
+.coll-dock-title {
+    flex: 1;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    font-size: 0.82rem;
+    font-weight: 700;
+    color: var(--tx-strong);
+}
+.coll-dock-close {
+    background: none;
+    border: none;
+    font-size: 1.1rem;
+    line-height: 1;
+    color: var(--tx-faint);
+    cursor: pointer;
+}
+.coll-dock-close:hover { color: var(--tx-strong); }
+.coll-dock-actions, .coll-dock-footer {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.2rem;
+    padding: 0.3rem 0.4rem;
+}
+.coll-dock-footer { border-top: 1px solid var(--line); }
+.coll-dock-actions .link-btn, .coll-dock-footer .link-btn { font-size: 0.75rem; }
+.coll-dock-actions { align-items: center; flex-wrap: nowrap; }
+.coll-dock-actions > .link-btn { flex: none; white-space: nowrap; }
+.coll-quick { flex: 1; min-width: 0; display: flex; }
+.coll-quick input {
+    flex: 1;
+    min-width: 0;
+    font: inherit;
+    font-size: 0.78rem;
+    color: var(--tx);
+    background: var(--bg-input);
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    padding: 0.25rem 0.45rem;
+}
+.coll-quick input:focus { outline: none; border-color: var(--ac); }
+.coll-quick.drag-over input { border-color: var(--ac); background: var(--ac-tint); }
+.coll-new-plus {
+    flex: none;
+    font-size: 0.95rem;
+    line-height: 1;
+    padding: 0.2rem 0.35rem;
+}
+
+.coll-list {
+    flex: 1;
+    overflow-y: auto;
+    padding: 0 0.35rem 0.3rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+}
+.coll-empty {
+    font-size: 0.75rem;
+    color: var(--tx-faint);
+    padding: 0.6rem 0.4rem;
+    line-height: 1.4;
+}
+
+.coll-row {
+    display: flex;
+    align-items: center;
+    gap: 0.45rem;
+    padding: 0.3rem 0.25rem;
+    border: 0;
+    border-radius: 4px;
+    background: none;
+    cursor: pointer;
+    user-select: none;
+}
+.coll-row + .coll-row { border-top: 1px solid var(--line); border-radius: 0; }
+.coll-row-page {
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    padding: 0.2rem;
+    color: var(--tx-faint);
+    opacity: 0;
+    text-decoration: none;
+}
+.coll-row:hover .coll-row-page, .coll-row-page:focus-visible { opacity: 1; }
+.coll-row-page:hover { color: var(--ac-ink); background: var(--ac-tint); }
+.coll-row:hover { background: var(--bg-hover); }
+.coll-row.active { background: var(--ac-tint); }
+.coll-row.is-hidden { opacity: 0.6; }
+.coll-row.drag-over {
+    background: var(--ac-tint-2);
+    box-shadow: inset 0 0 0 2px var(--ac);
+}
+/* First line of the description, then a strip of the covers inside */
+.coll-row-desc {
+    font-size: 0.7rem;
+    color: var(--tx-dim);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+.coll-row-covers { display: flex; gap: 2px; margin: 0.15rem 0 0.05rem; }
+.coll-row-covers img {
+    width: 18px;
+    height: 25px;
+    object-fit: cover;
+    border-radius: 2px;
+    background: var(--bg-sunken);
+}
+body.dragging-book .coll-dock {
+    border-color: var(--ac);
+    box-shadow: 0 0 0 3px rgba(30, 136, 199, 0.18), 0 4px 18px rgba(0, 0, 0, 0.10);
+}
+body.dragging-book .coll-row:not(.drag-over) { box-shadow: inset 0 0 0 1px var(--line-strong); }
+
+.coll-row-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 0.1rem; }
+.coll-row-name {
+    font-size: 0.82rem;
+    font-weight: 600;
+    color: var(--tx-strong);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+.coll-row-meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.35rem;
+    font-size: 0.68rem;
+    color: var(--tx-faint);
+}
+.coll-tasks-badge { display: inline-flex; align-items: center; gap: 0.15rem; color: var(--tx-dim); }
+.coll-hidden-tag { font-style: italic; }
+.coll-row-edit {
+    background: none;
+    border: none;
+    color: var(--tx-faint);
+    cursor: pointer;
+    padding: 0.15rem;
+    border-radius: 4px;
+    opacity: 0;
+}
+.coll-row:hover .coll-row-edit, .coll-row.active .coll-row-edit { opacity: 1; }
+.coll-row-edit:hover { color: var(--ac-ink); background: var(--ac-tint); }
+
+/* Priority dot: none / low / medium / high */
+.coll-prio {
+    flex: none;
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    border: 1px solid var(--line-strong);
+    background: transparent;
+}
+.coll-prio.p1 { background: var(--ok); border-color: var(--ok); }
+.coll-prio.p2 { background: var(--warn); border-color: var(--warn); }
+.coll-prio.p3 { background: var(--bad); border-color: var(--bad); }
+
+.coll-due {
+    display: inline-block;
+    padding: 0 0.35rem;
+    border-radius: 999px;
+    font-size: 0.66rem;
+    font-weight: 600;
+    background: var(--bg-sunken);
+    color: var(--tx-dim);
+}
+.coll-due.due-today { background: var(--warn-tint); color: var(--warn); }
+.coll-due.overdue { background: var(--bad-tint); color: var(--bad-ink); }
+
+/* Collection pickers in the bulk bar and the cart */
+.coll-select {
+    padding: 0.32rem 0.45rem;
+    border: 1px solid var(--ac-line);
+    border-radius: 6px;
+    font-size: 0.8rem;
+    background: var(--bg-input);
+    color: var(--tx);
+    max-width: 180px;
+}
+.bulk-sep { width: 1px; height: 1.4rem; background: var(--ac-line); margin: 0 0.2rem; }
+.tag-cart-coll {
+    display: flex;
+    gap: 0.35rem;
+    padding: 0 0.65rem 0.5rem;
+    border-top: 1px solid var(--line);
+    padding-top: 0.5rem;
+}
+.tag-cart-coll .coll-select { flex: 1; min-width: 0; }
+.tag-cart-coll .bulk-btn { flex: none; font-size: 0.72rem; padding: 0.3rem 0.5rem; }
+
+/* Detail drawer */
+.coll-drawer {
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.35);
+    z-index: 1200;
+    display: flex;
+    justify-content: flex-end;
+}
+.coll-drawer.hidden { display: none; }
+.coll-drawer-panel.drag-over { box-shadow: inset 0 0 0 2px var(--ac); }
+.coll-drawer-panel {
+    width: min(640px, 100%);
+    height: 100%;
+    overflow-y: auto;
+    background: var(--bg-panel);
+    border-left: 1px solid var(--line-strong);
+    box-shadow: -6px 0 24px rgba(0, 0, 0, 0.18);
+    padding: 1rem 1.2rem 2rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.6rem;
+}
+.coll-drawer-head { display: flex; align-items: center; gap: 0.5rem; }
+.coll-drawer-head .coll-prio { width: 12px; height: 12px; }
+.coll-name-input {
+    flex: 1;
+    min-width: 0;
+    font-size: 1.15rem;
+    font-weight: 700;
+    color: var(--tx-strong);
+    background: transparent;
+    border: 1px solid transparent;
+    border-radius: 6px;
+    padding: 0.2rem 0.4rem;
+}
+.coll-name-input:hover { border-color: var(--line); }
+.coll-name-input:focus { outline: none; border-color: var(--ac); background: var(--bg-input); }
+.coll-drawer-close {
+    background: none;
+    border: none;
+    color: var(--tx-faint);
+    cursor: pointer;
+    padding: 0.2rem;
+    border-radius: 6px;
+}
+.coll-drawer-close:hover { color: var(--tx-strong); background: var(--bg-hover); }
+.coll-desc-input {
+    width: 100%;
+    resize: vertical;
+    font: inherit;
+    font-size: 0.86rem;
+    color: var(--tx);
+    background: var(--bg-input);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 0.5rem 0.6rem;
+}
+.coll-desc-input:focus { outline: none; border-color: var(--ac); }
+.coll-fields {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.9rem;
+    font-size: 0.8rem;
+    color: var(--tx-dim);
+}
+.coll-fields label { display: inline-flex; align-items: center; gap: 0.35rem; }
+.coll-fields select, .coll-fields input[type="date"] {
+    font: inherit;
+    font-size: 0.8rem;
+    padding: 0.25rem 0.4rem;
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    background: var(--bg-input);
+    color: var(--tx);
+}
+.coll-fields .coll-delete { margin-left: auto; color: var(--bad-ink); }
+.coll-fields .coll-delete:hover { background: var(--bad-tint); border-color: var(--bad-line); }
+.coll-h {
+    margin: 0.6rem 0 0;
+    font-size: 0.78rem;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--tx-dim);
+    display: flex;
+    gap: 0.5rem;
+    align-items: baseline;
+}
+.coll-h span { font-weight: 400; text-transform: none; letter-spacing: 0; color: var(--tx-faint); }
+.coll-task-form, .coll-file-form { display: flex; gap: 0.4rem; }
+.coll-task-input, .coll-file-input {
+    flex: 1;
+    min-width: 0;
+    font: inherit;
+    font-size: 0.84rem;
+    padding: 0.35rem 0.55rem;
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    background: var(--bg-input);
+    color: var(--tx);
+}
+.coll-task-input:focus, .coll-file-input:focus { outline: none; border-color: var(--ac); }
+.coll-task-date-new, .coll-task-date {
+    font: inherit;
+    font-size: 0.78rem;
+    padding: 0.25rem 0.35rem;
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    background: var(--bg-input);
+    color: var(--tx);
+}
+.coll-tasks, .coll-items { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.25rem; }
+.coll-task {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.35rem 0.5rem;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    font-size: 0.86rem;
+    color: var(--tx-strong);
+}
+.coll-task.overdue { border-color: var(--bad-line); background: var(--bad-tint); }
+.coll-task.due-today { border-color: var(--warn-line); background: var(--warn-tint); }
+.coll-task.done { opacity: 0.55; }
+.coll-task.done .coll-task-title { text-decoration: line-through; }
+.coll-task-title { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.coll-task .coll-task-date { width: 8.4rem; opacity: 0.5; }
+.coll-task:hover .coll-task-date, .coll-task .coll-task-date:focus { opacity: 1; }
+.coll-x {
+    background: none;
+    border: none;
+    color: var(--tx-faint);
+    font-size: 1.05rem;
+    line-height: 1;
+    cursor: pointer;
+    padding: 0 0.25rem;
+    border-radius: 4px;
+}
+.coll-x:hover { color: var(--bad-ink); background: var(--bad-tint); }
+.coll-item {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    padding: 0.35rem 0.5rem;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+}
+.coll-item.missing { opacity: 0.6; }
+.coll-item-cover {
+    flex: none;
+    width: 34px;
+    height: 48px;
+    border-radius: 3px;
+    background: var(--bg-sunken);
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--tx-faint);
+}
+.coll-item-cover img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.coll-item-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 0.1rem; }
+.coll-item-title {
+    font-size: 0.86rem;
+    font-weight: 600;
+    color: var(--tx-strong);
+    text-decoration: none;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+.coll-item-title:hover { color: var(--ac-ink); }
+.coll-item-meta {
+    font-size: 0.72rem;
+    color: var(--tx-faint);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+.coll-resume {
+    flex: none;
+    font: inherit;
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: var(--ac-on);
+    background: var(--ac);
+    border: 1px solid var(--ac);
+    border-radius: 999px;
+    padding: 0.2rem 0.65rem;
+    text-decoration: none;
+    cursor: pointer;
+}
+.coll-resume:hover { background: var(--ac-hover); }
+.coll-resume.icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0.2rem;
+    color: var(--tx-dim);
+    background: none;
+    border: 0;
+    border-radius: 4px;
+}
+.coll-resume.icon:hover { color: var(--ac-ink); background: var(--ac-tint); }
+.coll-resume:disabled { opacity: 0.5; cursor: wait; }
+
+.coll-toast {
+    position: fixed;
+    bottom: 1.2rem;
+    left: 50%;
+    transform: translate(-50%, 10px);
+    background: var(--fill-strong);
+    color: var(--fill-strong-tx);
+    font-size: 0.82rem;
+    padding: 0.5rem 0.9rem;
+    border-radius: 999px;
+    box-shadow: 0 4px 18px rgba(0, 0, 0, 0.2);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.15s, transform 0.15s;
+    z-index: 1300;
+}
+.coll-toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+/* Narrow screens: the dock becomes an inline panel above the grid */
+@media (max-width: 900px) {
+    body.has-coll-dock { padding-left: 0; }
+    .coll-dock {
+        position: static;
+        width: auto;
+        max-height: 40vh;
+        margin: 0 0 0.6rem;
+    }
+    .coll-row-edit { opacity: 1; }
+}
+
+/* ---- Right rail: collections dock stacked above the tag cart (library page).
+   Named .coll-rail, not .side-rail — the reader's navy icon strip owns that
+   name and this rule block would otherwise fix it to the right edge. ---- */
+.coll-rail {
+    position: fixed;
+    top: 90px;
+    right: 12px;
+    width: 230px;
+    max-height: calc(100vh - 120px);
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    z-index: 900;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+}
+.coll-rail .coll-dock, .coll-rail .tag-cart {
+    position: static;
+    width: 100%;
+    box-sizing: border-box;
+    margin: 0;
+    align-self: stretch;
+    max-height: none;
+    flex: none;
+}
+/* Whichever section holds the most stuff gets the scroll room */
+.coll-rail .coll-dock { max-height: 60vh; }
+.coll-rail .tag-cart { max-height: 50vh; }
+.coll-dock-header { cursor: pointer; }
+.coll-dock-body { display: flex; flex-direction: column; min-height: 0; overflow: hidden; }
+.coll-dock.collapsed .coll-dock-body { display: none; }
+.coll-dock .coll-list { max-height: 40vh; }
+body.has-coll-dock { padding-left: 0; }
+
+/* Create form, inline in the rail */
+.coll-new-form {
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+    margin: 0 0.4rem 0.4rem;
+    padding: 0.5rem;
+    border: 1px solid var(--ac-line);
+    border-radius: 8px;
+    background: var(--ac-tint);
+}
+.coll-new-form.hidden { display: none; }
+.coll-new-form input[type="text"], .coll-new-form textarea, .coll-new-form select, .coll-new-form input[type="date"] {
+    width: 100%;
+    min-width: 0;
+    font: inherit;
+    font-size: 0.8rem;
+    padding: 0.3rem 0.45rem;
+    border: 1px solid var(--ac-line);
+    border-radius: 6px;
+    background: var(--bg-input);
+    color: var(--tx);
+}
+.coll-new-form textarea { resize: vertical; }
+.coll-new-form input:focus, .coll-new-form textarea:focus, .coll-new-form select:focus { outline: 2px solid var(--ac); border-color: transparent; }
+.coll-new-row { display: flex; gap: 0.35rem; align-items: center; }
+.coll-new-row > * { flex: 1; }
+.coll-new-row .link-btn { flex: none; }
+.coll-new-form .coll-check { font-size: 0.78rem; color: var(--tx-dim); display: inline-flex; gap: 0.3rem; align-items: center; }
+.coll-new-pending {
+    font-size: 0.74rem;
+    font-weight: 600;
+    color: var(--ac-ink);
+}
+.coll-new-pending.hidden { display: none; }
+#collNew.drag-over, #collNewForm.drag-over {
+    outline: 2px dashed var(--ac);
+    outline-offset: 2px;
+    background: var(--ac-tint-2);
+}
+
+@media (max-width: 900px) {
+    .coll-rail {
+        position: fixed;
+        top: auto;
+        bottom: 0;
+        left: 0;
+        right: 0;
+        width: auto;
+        max-height: 60vh;
+        gap: 0;
+    }
+    .coll-rail .coll-dock { margin: 0; border-radius: 10px 10px 0 0; }
+    .coll-row-edit { opacity: 1; }
+}
+
+/* ---- Collections side panel: second column beside the library grid ---- */
+.library-cols { display: flex; gap: 1.25rem; align-items: flex-start; }
+.library-main { flex: 1 1 0; min-width: 0; }
+body.coll-panel-open .container { max-width: 1500px; }
+.coll-panel {
+    flex: 0 0 min(46%, 520px);
+    position: sticky;
+    top: 12px;
+    max-height: calc(100vh - 24px);
+    display: flex;
+    flex-direction: column;
+    background: var(--bg-panel);
+    border: 1px solid var(--line-strong);
+    border-radius: 10px;
+    overflow: hidden;
+}
+.coll-panel.hidden { display: none; }
+.coll-panel-bar {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    padding: 0.45rem 0.55rem;
+    border-bottom: 1px solid var(--line);
+    background: var(--bg-sunken);
+}
+.coll-panel-modes { display: inline-flex; border: 1px solid var(--ac-line); border-radius: 6px; overflow: hidden; flex: none; }
+.coll-mode-btn {
+    font: inherit; font-size: 0.75rem; font-weight: 600;
+    padding: 0.25rem 0.5rem;
+    background: transparent; color: var(--tx-dim);
+    border: 0; cursor: pointer;
+    display: inline-flex; align-items: center; gap: 0.25rem;
+}
+.coll-mode-btn + .coll-mode-btn { border-left: 1px solid var(--ac-line); }
+.coll-mode-btn.active { background: var(--ac); color: #fff; }
+.coll-panel-bar .coll-select { flex: 1 1 8rem; min-width: 0; font-size: 0.78rem; }
+.coll-panel-filter {
+    flex: 1 1 7rem; min-width: 0;
+    font: inherit; font-size: 0.78rem;
+    padding: 0.28rem 0.45rem;
+    border: 1px solid var(--ac-line); border-radius: 6px;
+    background: var(--bg-input); color: var(--tx);
+}
+.coll-panel-filter:focus { outline: 2px solid var(--ac); border-color: transparent; }
+.coll-panel-close {
+    flex: none; background: none; border: 0; cursor: pointer;
+    color: var(--tx-faint); padding: 0.2rem; border-radius: 6px; display: inline-flex;
+}
+.coll-panel-close:hover { color: var(--tx-strong); background: var(--bg-hover); }
+.coll-panel-body {
+    overflow-y: auto; overscroll-behavior: contain;
+    padding: 0.5rem 0.55rem 1rem;
+    display: flex; flex-direction: column; gap: 0.6rem;
+}
+.coll-panel-body .coll-empty { padding: 0.6rem 0.2rem; }
+
+.coll-strip {
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 0.4rem 0.5rem 0.5rem;
+}
+.coll-strip.drag-over { outline: 2px dashed var(--ac); outline-offset: 1px; background: var(--ac-tint-2); }
+body.dragging-book .coll-strip { border-style: dashed; }
+.coll-strip-head { display: flex; align-items: center; gap: 0.45rem; min-width: 0; }
+.coll-strip-head .coll-row-meta { flex: 1; min-width: 0; }
+.coll-strip-head .coll-row-edit { opacity: 1; }
+.coll-strip-name {
+    font: inherit; font-size: 0.88rem; font-weight: 700;
+    color: var(--tx-strong); background: none; border: 0; padding: 0; cursor: pointer;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 60%;
+    text-align: left;
+}
+.coll-strip-name:hover { color: var(--ac-ink); }
+.coll-strip-desc { margin: 0.25rem 0 0.4rem; font-size: 0.78rem; color: var(--tx-dim); white-space: pre-wrap; }
+
+/* rows mode: covers side by side, scroll sideways when they overflow */
+.coll-hlist {
+    display: flex; gap: 0.45rem;
+    margin-top: 0.4rem;
+    overflow-x: auto; overscroll-behavior-x: contain;
+    padding-bottom: 0.25rem;
+}
+.coll-hbook {
+    flex: none; width: 72px;
+    display: flex; flex-direction: column; gap: 0.2rem;
+    text-decoration: none; color: var(--tx-dim);
+    position: relative;
+}
+.coll-hcover {
+    width: 72px; height: 104px;
+    border-radius: 3px; background: var(--bg-sunken);
+    overflow: hidden; display: flex; align-items: center; justify-content: center;
+    border: 1px solid var(--line);
+}
+.coll-hbook:hover .coll-hcover { border-color: var(--ac); box-shadow: 0 2px 8px rgba(0,0,0,0.15); }
+.coll-hcover img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.coll-hcover-txt { font-size: 0.62rem; padding: 0.3rem; text-align: center; color: var(--tx-faint); overflow: hidden; }
+.coll-htitle {
+    font-size: 0.68rem; line-height: 1.2;
+    display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+}
+.coll-hnote {
+    position: absolute; top: 3px; right: 3px;
+    background: var(--ac); color: #fff; border-radius: 4px; border: 0; cursor: pointer;
+    padding: 2px; display: inline-flex;
+}
+.coll-hnote.empty { background: var(--bg-panel); color: var(--tx-dim); border: 1px solid var(--line); opacity: 0; }
+.coll-hbook:hover .coll-hnote.empty, .coll-hbook.editing .coll-hnote { opacity: 1; }
+.coll-hbook.editing .coll-hcover { border-color: var(--ac); }
+.coll-hcover { text-decoration: none; }
+.coll-hnote-text {
+    font-size: 0.64rem; line-height: 1.2; color: var(--tx-faint); font-style: italic;
+    display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+}
+.coll-hedit { margin-top: 0.4rem; display: flex; flex-direction: column; gap: 0.15rem; }
+.coll-hedit-for { font-size: 0.7rem; font-weight: 600; color: var(--tx-dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.coll-hedit .coll-note { margin-top: 0; border-color: var(--ac); background: var(--bg-input); }
+.coll-panel-bar { flex-wrap: wrap; }
+
+/* single mode: stacked list with an inline comment per book */
+.coll-vlist { margin-top: 0.4rem; }
+.coll-vitem { align-items: flex-start; }
+.coll-vitem .coll-item-cover { width: 44px; height: 62px; }
+.coll-note {
+    width: 100%; box-sizing: border-box;
+    margin-top: 0.25rem;
+    font: inherit; font-size: 0.78rem; line-height: 1.35;
+    padding: 0.25rem 0.4rem;
+    border: 1px solid transparent; border-radius: 5px;
+    background: var(--bg-sunken); color: var(--tx);
+    resize: none; overflow: hidden; min-height: 1.9em;
+}
+.coll-note:hover { border-color: var(--line); }
+.coll-note:focus { outline: none; border-color: var(--ac); background: var(--bg-input); }
+
+@media (max-width: 900px) {
+    .library-cols { flex-direction: column; }
+    .coll-panel { flex: none; width: 100%; position: static; max-height: 70vh; order: -1; }
+}
+
+/* ---- Collections panel: clean look — no boxes, hairline dividers only ---- */
+.coll-panel { border: 0; background: transparent; border-radius: 0; }
+.coll-panel-bar { background: transparent; border-bottom: 1px solid var(--line); padding: 0.35rem 0; }
+.coll-panel-body { padding: 0.6rem 0 1rem; gap: 1rem; }
+.coll-strip { border: 0; border-radius: 0; padding: 0; }
+.coll-strip + .coll-strip { border-top: 1px solid var(--line); padding-top: 0.8rem; }
+.coll-strip.drag-over { outline: none; background: var(--ac-tint-2); border-radius: 8px; }
+body.dragging-book .coll-strip { border-style: solid; }
+.coll-panel .coll-item { border: 0; border-radius: 0; padding: 0.5rem 0; }
+.coll-panel .coll-vlist { gap: 0; }
+.coll-panel .coll-vitem + .coll-vitem { border-top: 1px solid var(--line); }
+.coll-hcover { border: 0; }
+.coll-hbook:hover .coll-hcover { border: 0; }
+.coll-panel .coll-note {
+    min-height: 2.3em;
+    margin-top: 0.35rem;
+    padding: 0.35rem 0.5rem;
+    background: transparent;
+    border: 1px dashed var(--line);
+    color: var(--tx);
+    cursor: text;
+}
+.coll-panel .coll-note::placeholder { color: var(--tx-faint); font-style: italic; }
+.coll-panel .coll-note:hover { border-color: var(--ac-line); background: var(--bg-sunken); }
+.coll-panel .coll-note:focus { border: 1px solid var(--ac); background: var(--bg-input); }
+.coll-hedit .coll-note { border-style: solid; }
+
+/* ---------- sharing: collections ---------- */
+.coll-share-tag { display: inline-flex; align-items: center; gap: 0.2rem; color: var(--ac-ink); }
+.coll-shared-h {
+    font-size: 0.68rem; text-transform: uppercase; letter-spacing: 0.06em;
+    color: var(--tx-faint); padding: 0.5rem 0.75rem 0.2rem; border-top: 1px solid var(--line);
+    margin-top: 0.3rem;
+}
+.coll-row-shared { cursor: pointer; }
+.coll-row-shared .tag-cart-chevron { font-size: 0.8rem; color: var(--tx-faint); }
+.coll-shared-books { list-style: none; margin: 0; padding: 0 0.5rem 0.4rem 1.6rem; }
+.coll-shared-books li a {
+    display: flex; gap: 0.5rem; align-items: center; padding: 0.25rem 0.3rem;
+    border-radius: 6px; text-decoration: none; color: var(--tx);
+}
+.coll-shared-books li a:hover { background: var(--bg-hover); }
+.coll-shared-books img, .coll-shared-nocover {
+    width: 24px; height: 34px; object-fit: cover; border-radius: 2px; flex: none;
+    background: var(--bg-hover);
+}
+.coll-shared-books li a > span { display: flex; flex-direction: column; min-width: 0; }
+.coll-shared-title { font-size: 0.8rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.coll-shared-author { font-size: 0.7rem; color: var(--tx-faint); }
+
+/* ---- Pieces the browse page lacks (styles.css provides them on the library) ---- */
+.coll-dock .hidden, .coll-rail .hidden, .coll-drawer .hidden { display: none !important; }
+.coll-dock .ico, .coll-drawer .ico { flex: none; vertical-align: -0.145em; }
+.coll-dock .bulk-btn, .coll-drawer .bulk-btn {
+    border: 1px solid var(--ac);
+    background: var(--ac);
+    color: #fff;
+    font: inherit;
+    font-size: 0.78rem;
+    font-weight: 600;
+    padding: 0.35rem 0.7rem;
+    border-radius: 6px;
+    cursor: pointer;
+}
+.coll-dock .bulk-btn:disabled, .coll-drawer .bulk-btn:disabled { opacity: 0.5; cursor: default; }
+
+/* Filter box over the dock's list — hidden while there is nothing to filter */
+.coll-dock-filter { padding: 0 0.4rem 0.25rem; }
+.coll-dock-filter input {
+    width: 100%;
+    box-sizing: border-box;
+    font: inherit;
+    font-size: 0.78rem;
+    padding: 0.3rem 0.45rem;
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    background: var(--bg-input);
+    color: var(--tx);
+}
+.coll-dock-filter input:focus { outline: 2px solid var(--ac); border-color: transparent; }
+
+/* ==================== “+ collection” PILL (Collections.makePill) ====================
+   A chip per collection the item is already in, then a dashed pill that opens
+   the picker. Browse tiles put it in the tag row; library cards in the info
+   block. The picker is one popover for the page, moved under whichever pill
+   was clicked. */
+.coll-pill-wrap { display: contents; }
+.coll-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.15rem;
+    background: var(--ok-tint);
+    color: var(--ok-ink);
+    padding: 0.1rem 0.15rem 0.1rem 0.55rem;
+    font-size: 0.75rem;
+    max-width: 9rem;
+}
+.coll-chip-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; cursor: pointer; }
+.coll-chip-x {
+    border: none;
+    background: none;
+    cursor: pointer;
+    color: var(--ok-ink);
+    font-size: 0.95rem;
+    line-height: 1;
+    padding: 0 0.2rem;
+}
+.coll-chip-x:hover { filter: brightness(0.85); }
+/* The pill is a text input, like the tag input: placeholder until focused */
+.coll-pill {
+    border: 1px dashed var(--line-strong);
+    background: none;
+    padding: 0.1rem 0.5rem;
+    font: inherit;
+    font-size: 0.75rem;
+    color: var(--tx);
+    width: 6.5rem;
+    min-width: 0;
+    cursor: text;
+}
+.coll-pill::placeholder { color: var(--tx); opacity: 0.85; }
+.coll-pill:hover { border-color: var(--ac); }
+/* No size change on focus: a wider pill re-wraps the row and the mouse-up lands elsewhere */
+.coll-pill:focus, .coll-pill.open { outline: none; border-color: var(--ac); border-style: solid; background: var(--bg-panel); }
+.coll-pick-create { color: var(--ac-ink); }
+
+/* “+ book” pill under the Books heading of a collection, and its library list */
+.coll-book-add { display: flex; align-items: center; margin: -0.2rem 0 0.1rem; }
+.coll-book-pill { width: 16rem; max-width: 100%; font-size: 0.85rem; padding: 0.25rem 0.6rem; }
+.coll-book-pick { width: 360px; max-height: min(60vh, 440px); }
+.coll-book-row { align-items: center; }
+.coll-book-row-cover { flex: none; width: 24px; height: 34px; background: var(--bg-app); overflow: hidden; }
+.coll-book-row-cover img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.coll-book-row .coll-pick-name { display: flex; flex-direction: column; white-space: normal; }
+.coll-book-row-title { font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.coll-book-row-author { font-size: 0.75rem; color: var(--tx-faint); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.coll-pick-create .coll-pick-tick { color: var(--ac-ink); font-weight: 600; }
+.coll-pick {
+    position: fixed;
+    z-index: 1200;
+    width: 240px;
+    max-height: min(60vh, 380px);
+    display: flex;
+    flex-direction: column;
+    background: var(--bg-panel);
+    border: 1px solid var(--line);
+    box-shadow: 0 8px 28px rgba(0, 0, 0, 0.18);
+}
+.coll-pick.hidden { display: none; }
+.coll-pick-list { overflow-y: auto; min-height: 0; }
+.coll-pick-row {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    width: 100%;
+    padding: 0.4rem 0.65rem;
+    border: none;
+    border-bottom: 1px solid var(--line);
+    background: none;
+    font: inherit;
+    font-size: 0.85rem;
+    color: var(--tx);
+    text-align: left;
+    cursor: pointer;
+}
+.coll-pick-row:last-child { border-bottom: none; }
+.coll-pick-row:hover { background: var(--bg-hover); }
+.coll-pick-row:disabled { opacity: 0.5; cursor: default; }
+.coll-pick-row .coll-pick-tick { width: 1rem; flex: none; color: var(--ok-ink); text-align: center; }
+.coll-pick-row.in { color: var(--ok-ink); }
+.coll-pick-row .coll-pick-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.coll-pick-row .coll-pick-count { color: var(--tx-faint); font-size: 0.75rem; }
+.coll-pick-empty { padding: 0.6rem 0.65rem; color: var(--tx-faint); font-size: 0.8rem; }
+
+/* Library cards (html.coll-pills): the pill row sits under the tags inside
+   the card's info block; the chips wrap like tag chips do. */
+.book-coll {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.25rem;
+    margin-top: 0.35rem;
+}
+.book-coll .coll-chip, .book-coll .coll-pill { font-size: 0.68rem; padding-top: 0.05rem; padding-bottom: 0.05rem; }
+.book-coll, .book-coll * { text-decoration: none; }   /* inside the card link */
+
+/* ==================== COLLECTION PAGE (collection.html) ====================
+   The drawer is the page: no overlay, no side panel, just the panel as a
+   card in the page column. */
+body.coll-page .coll-drawer {
+    position: static;
+    inset: auto;
+    background: none;
+    z-index: auto;
+    display: block;
+}
+body.coll-page .coll-drawer-panel {
+    width: 100%;
+    height: auto;
+    overflow: visible;
+    border: 1px solid var(--line);
+    box-shadow: none;
+}
+body.coll-page .coll-drawer.hidden { display: none; }

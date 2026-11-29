@@ -1,0 +1,71 @@
+/* ---------- Library status (status.html) ----------
+   Scoped under body.page-status; the original loaded only theme.css, so the
+   bare table/th/td rules are restated here against the page's own wrapper. */
+
+body.page-status {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    background: var(--bg-app); color: var(--tx-strong); padding: 2rem;
+}
+body.page-status .wrap { max-width: 1100px; margin: 0 auto; }
+body.page-status .wrap * { box-sizing: border-box; }
+body.page-status .top {
+    display: flex; align-items: baseline; gap: 1rem; margin: 0 0 1.25rem;
+}
+body.page-status h1 { font-size: 1.5rem; color: var(--tx-strong); margin: 0; padding: 0; }
+body.page-status .top a { color: var(--ac-ink); text-decoration: none; font-size: 0.9rem; }
+body.page-status .top a:hover { text-decoration: underline; }
+body.page-status .summary { color: var(--tx-dim); font-size: 0.9rem; margin-left: auto; }
+body.page-status table {
+    width: 100%; border-collapse: collapse; background: var(--bg-panel);
+    border: 1px solid var(--line); border-radius: 8px; overflow: hidden;
+}
+body.page-status th, body.page-status td { padding: 0.6rem 0.8rem; text-align: left; font-size: 0.875rem; }
+body.page-status th {
+    background: var(--bg-app); color: var(--tx); font-weight: 600;
+    border-bottom: 1px solid var(--line); cursor: pointer; user-select: none;
+    white-space: nowrap;
+}
+body.page-status th .arrow { font-size: 0.7rem; color: var(--tx-faint); }
+body.page-status tr { border-bottom: 1px solid var(--line); }
+body.page-status tbody tr:hover { background: var(--bg-app); }
+body.page-status td.num, body.page-status th.num { text-align: right; font-variant-numeric: tabular-nums; }
+body.page-status .title a { color: var(--tx-strong); font-weight: 600; text-decoration: none; }
+body.page-status .title a:hover { color: var(--ac-ink); }
+body.page-status .author { color: var(--tx-faint); font-size: 0.78rem; }
+body.page-status .book-cell { display: flex; align-items: center; gap: 0.65rem; }
+body.page-status .cover {
+    width: 34px; height: 48px; object-fit: cover; border-radius: 3px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.25); background: var(--bg-hover);
+    flex-shrink: 0;
+}
+body.page-status .badge {
+    display: inline-block; padding: 0.1rem 0.5rem; border-radius: 10px;
+    font-size: 0.72rem; font-weight: 600; white-space: nowrap;
+}
+body.page-status .badge.full    { background: var(--ok-tint); color: var(--ok-ink); }
+body.page-status .badge.partial { background: var(--warn-tint); color: var(--warn); }
+body.page-status .badge.none    { background: var(--bg-hover); color: var(--tx-faint); }
+body.page-status .badge.orphan  { background: var(--bad-tint); color: var(--bad-ink); }
+body.page-status .badge.trashed { background: var(--ac-tint); color: var(--bad-ink); }
+body.page-status .badge.mv      { background: var(--ac-tint); color: var(--verb); margin-left: 0.3rem; }
+body.page-status .bar {
+    height: 6px; border-radius: 3px; background: var(--bg-hover);
+    overflow: hidden; min-width: 90px;
+}
+body.page-status .bar > div { height: 100%; background: var(--ac); }
+body.page-status tfoot td { font-weight: 600; background: var(--bg-app); border-top: 2px solid var(--line); }
+body.page-status .open-btn {
+    border: 1px solid var(--line-strong); background: var(--bg-panel); color: var(--tx);
+    border-radius: 5px; padding: 2px 8px; cursor: pointer; font-size: 0.8rem;
+}
+body.page-status .open-btn:hover { background: var(--bg-hover); }
+body.page-status .danger-btn {
+    border: 1px solid var(--bad-line); background: var(--bad-tint); color: var(--bad-ink);
+    border-radius: 6px; padding: 4px 10px; cursor: pointer; font-size: 0.8rem;
+    white-space: nowrap;
+}
+body.page-status .danger-btn:hover { background: var(--bad-tint); }
+body.page-status .danger-btn:disabled { opacity: 0.6; cursor: wait; }
+body.page-status .muted { color: var(--tx-faint); }
+body.page-status .loading { padding: 3rem; text-align: center; color: var(--tx-dim); }

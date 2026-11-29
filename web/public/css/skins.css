@@ -1,0 +1,1681 @@
+/* ==================== SKINS ====================
+   A skin restyles the whole app on top of the theme: html.skin-<name>, set by
+   the Skin pref (src/lib/prefs.ts) and by the pre-paint snippet in index.html.
+   Loaded last so it wins over every page sheet. `skin-none` is the app as
+   designed and has no rules.
+
+   Most of the work is re-pointing theme.css tokens; the rest is shape (square
+   frames), type (monospace caps) and the CRT finish. Selector weight
+   `html.skin-x[data-theme]` beats both `:root` and `[data-theme="dark"]`. */
+
+@font-face {
+    font-family: 'Share Tech Mono';
+    font-style: normal;
+    font-weight: 400;
+    font-display: swap;
+    src: url('/fonts/ShareTechMono-Regular.woff2') format('woff2');
+}
+
+/* ==================== CONSOLE ====================
+   Amber sci-fi telemetry screen: near-black warm glass, 1px orange frames,
+   letter-spaced monospace caps, amber "selected" bars with dark text, red for
+   alarms, faint scanlines and a vignette over everything. */
+html.skin-console,
+html.skin-console[data-theme] {
+    color-scheme: dark;
+
+    --cs-glass: #0E0805;     /* the screen */
+    --cs-panel: #140B06;     /* framed panels */
+    --cs-panel-2: #180D07;
+    --cs-sunk: #090503;
+    --cs-frame: #B8501E;     /* the 1px frames */
+    --cs-frame-hi: #E2682A;
+    --cs-amber: #F09A3E;     /* body text */
+    --cs-amber-hi: #FFB860;  /* headings */
+    --cs-amber-dim: #A9612E;
+    --cs-fill: #E89A2C;      /* the highlighted bar */
+    --cs-fill-tx: #1A0C04;
+    --cs-red: #FF4B2B;
+    --cs-glow: 0 0 6px rgba(255, 140, 50, 0.35);
+
+    --r-card: 0px;
+    --r-control: 0px;
+    --r-pill: 0px;
+    --font-ui: 'Share Tech Mono', 'DejaVu Sans Mono', ui-monospace, Menlo, Consolas, monospace;
+
+    --bg-app: var(--cs-glass);
+    --bg-panel: var(--cs-panel);
+    --bg-panel-2: var(--cs-panel-2);
+    --bg-sunken: var(--cs-sunk);
+    --bg-hover: #2A1408;
+    --bg-code: #0B0604;
+    --bg-input: #0B0604;
+    --bg-track: #2A1408;
+
+    --line: #5A2A12;
+    --line-strong: var(--cs-frame);
+
+    --tx-strong: var(--cs-amber-hi);
+    --tx: var(--cs-amber);
+    --tx-dim: var(--cs-amber-dim);
+    --tx-faint: #8A4E26;
+
+    --ac: var(--cs-fill);
+    --ac-hover: #FFB050;
+    --ac-ink: #FFB050;
+    --ac-on: var(--cs-fill-tx);
+    --ac-tint: #2A1408;
+    --ac-tint-2: #3A1C0A;
+    --ac-line: var(--cs-frame);
+
+    --fill-strong: var(--cs-fill);
+    --fill-strong-hi: #FFB050;
+    --fill-strong-tx: var(--cs-fill-tx);
+
+    --rail-bg: var(--cs-glass);
+    --rail-line: var(--cs-frame);
+    --rail-glow: #3A1C0A;
+    --rail-tile: #2A1408;
+    --rail-tile-hi: #3A1C0A;
+    --rail-icon: var(--cs-amber);
+    --hd-bg: var(--cs-glass);
+    --hd-bg-a: rgba(14, 8, 5, 0.95);
+    --hd-line: var(--cs-frame);
+    --hd-hover: #2A1408;
+    --hd-tx: var(--cs-amber-hi);
+
+    --ok: #E8B040;   --ok-tint: #2A1E08;  --ok-line: #6A4E18;  --ok-ink: #F0C060;
+    --warn: #FF8A2A; --warn-tint: #2E1406; --warn-line: #7A3A12;
+    --bad: var(--cs-red); --bad-tint: #2E0A06; --bad-line: #7A1E10; --bad-ink: #FF6A4A;
+
+    --tok-kw: #FFB860;  --tok-str: #E8C070;  --tok-num: #FF7A3A;
+    --tok-com: #7A4824; --tok-fn: #FFD08A;   --tok-prompt: #7A4824;
+    --syn-kw: #FFB860;  --syn-str: #E8C070;  --syn-com: #7A4824;
+    --syn-num: #FF7A3A; --syn-fn: #FFD08A;
+
+    --hl: #4A2A08;  --hl-tx: #FFD08A;  --hl-line: var(--cs-fill);  --hl-sel: #3A1C0A;
+
+    /* The sentence being spoken: the amber "selected row" bar, see-through enough to read. */
+    --spoken: var(--cs-fill);
+    --spoken-wash: rgba(232, 154, 44, 0.28);
+    --spoken-wash-from: rgba(232, 154, 44, 0.06);
+    --spoken-soft: rgba(232, 154, 44, 0.30);
+    --spoken-soft-from: rgba(232, 154, 44, 0.08);
+    --noread-wash: rgba(184, 80, 30, 0.18);
+    --noread-line: var(--cs-amber-dim);
+
+    --media-filter: sepia(0.55) saturate(1.3) hue-rotate(-12deg) brightness(0.8) contrast(1.08);
+
+    --shadow-card: none;
+    --shadow-pop: 0 0 0 1px var(--cs-frame), 0 10px 30px rgba(0, 0, 0, 0.7);
+    --shadow-menu: 0 0 0 1px var(--cs-frame);
+    --shadow-lift: 0 0 0 1px var(--cs-frame), 0 4px 14px rgba(0, 0, 0, 0.6);
+    --scrim: rgba(5, 2, 1, 0.72);
+
+    --sb-track: var(--cs-sunk);
+    --sb-thumb: #6A3214;
+    --sb-thumb-hi: var(--cs-frame);
+    --veil: rgba(20, 11, 6, 0.96);
+    --groove: transparent;
+    --groove-strong: transparent;
+    --hairline: rgba(184, 80, 30, 0.35);
+    --tint-active: rgba(232, 154, 44, 0.16);
+    --surface-hover: #2A1408;
+    --surface-press: #3A1C0A;
+    --caret: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23F09A3E' stroke-linecap='square'><polyline points='6 9 12 15 18 9'/></svg>");
+
+    --brand-tint: #2A1408;
+    --verb: #FFB860;
+    --term: #FFD08A;
+    --panel-dark: var(--cs-sunk);
+    --panel-dark-tx: var(--cs-amber);
+    --debug: var(--cs-red);
+
+    --ink-900: var(--cs-amber-hi); --ink-700: var(--cs-amber); --ink-600: var(--cs-amber);
+    --grey-600: var(--cs-amber-dim); --grey-500: #8A4E26; --grey-300: var(--cs-frame); --grey-200: #5A2A12;
+    --canvas: var(--cs-glass); --surface: var(--cs-panel);
+    --brand-700: var(--cs-fill); --brand-800: #C07A20; --logo-yellow: var(--cs-fill);
+    --blue-900: var(--cs-fill); --blue-700: #C07A20; --blue-600: #D08A30; --blue-050: var(--cs-panel-2);
+    --time-work: var(--cs-fill); --time-break: #E8C070; --time-over: #FF7A3A;
+    --time-dayoff: #C07A20; --time-late: var(--cs-red);
+    --pos-600: #E8B040; --pos-100: #2A1E08; --neg-600: var(--cs-red);
+
+    /* The skin owns the page: the reading-colour presets write these inline,
+       so only !important keeps them in the palette. */
+    --read-bg: var(--cs-glass) !important;
+    --read-tx: var(--cs-amber) !important;
+}
+
+/* ---- shape: everything square, framed in 1px orange ---- */
+html.skin-console *,
+html.skin-console *::before,
+html.skin-console *::after {
+    border-radius: 0 !important;
+}
+
+html.skin-console body {
+    background: var(--cs-glass);
+    color: var(--cs-amber);
+    font-family: var(--font-ui);
+    text-shadow: var(--cs-glow);
+}
+
+/* Big type that stays readable: the book column keeps the user's reading font. */
+html.skin-console .content-viewer,
+html.skin-console .reader-column {
+    text-shadow: 0 0 4px rgba(255, 140, 50, 0.22);
+}
+
+/* ---- type: letter-spaced caps for the chrome, never for book text ---- */
+html.skin-console button,
+html.skin-console legend,
+html.skin-console th,
+html.skin-console select,
+html.skin-console .board-flyout-title,
+html.skin-console .reader-header,
+html.skin-console .transport-info,
+html.skin-console .theme-contrast,
+html.skin-console h1,
+html.skin-console h2,
+html.skin-console h3 {
+    font-family: var(--font-ui);
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+}
+html.skin-console .content-viewer h1,
+html.skin-console .content-viewer h2,
+html.skin-console .content-viewer h3,
+html.skin-console .reader-column h1,
+html.skin-console .reader-column h2,
+html.skin-console .reader-column h3 {
+    text-transform: none;
+    letter-spacing: normal;
+}
+
+/* Frames: the panels, flyouts and cards read as boxes on the glass. */
+html.skin-console .library-flyout,
+html.skin-console .reading-log-flyout,
+html.skin-console .rail-more-menu,
+html.skin-console .book-card,
+html.skin-console .settings-group,
+html.skin-console dialog,
+html.skin-console [role='dialog'],
+html.skin-console [role='menu'] {
+    border: 1px solid var(--cs-frame) !important;
+    background-color: var(--cs-panel);
+}
+html.skin-console .reader-header { border-bottom: 1px solid var(--cs-frame); }
+html.skin-console .reader-bottom,
+html.skin-console .transport-bar { border-top: 1px solid var(--cs-frame); }
+
+/* Section titles sit centred in their frame, like SYS DATA / SAT CONTROL. */
+html.skin-console legend,
+html.skin-console .board-flyout-title {
+    color: var(--cs-amber-hi);
+    font-size: 0.9rem;
+}
+html.skin-console .library-flyout-head { border-bottom: 1px solid var(--cs-frame); }
+
+/* Inputs: dark wells, frame on focus. */
+html.skin-console input:not([type='checkbox']):not([type='radio']):not([type='color']):not([type='range']),
+html.skin-console textarea,
+html.skin-console select {
+    background-color: var(--bg-input);
+    color: var(--cs-amber-hi);
+    border: 1px solid var(--line);
+    font-family: var(--font-ui);
+}
+html.skin-console input:focus,
+html.skin-console textarea:focus,
+html.skin-console select:focus {
+    outline: 1px solid var(--cs-frame-hi);
+    outline-offset: 0;
+}
+html.skin-console input[type='checkbox'],
+html.skin-console input[type='radio'],
+html.skin-console input[type='range'] { accent-color: var(--cs-fill); }
+
+/* "Selected" is the solid amber bar with dark text (VERIFY, AD, S-CBK-01). */
+html.skin-console button.active,
+html.skin-console button[aria-pressed='true'],
+html.skin-console [aria-selected='true'],
+html.skin-console .rail-btn.active {
+    background: var(--cs-fill) !important;
+    color: var(--cs-fill-tx) !important;
+    text-shadow: none;
+    border-color: var(--cs-fill) !important;
+}
+html.skin-console button:focus-visible { outline: 1px solid var(--cs-frame-hi); outline-offset: 1px; }
+
+/* The Appearance sample previews what the page really is under the skin. */
+html.skin-console:not(.read-own) .theme-sample { --sample-bg: var(--cs-glass) !important; --sample-tx: var(--cs-amber) !important; border: 1px solid var(--cs-frame); }
+
+/* Selection = the boxed highlight. */
+html.skin-console ::selection { background: var(--cs-fill); color: var(--cs-fill-tx); text-shadow: none; }
+
+
+/* Side rails: full-strength amber icons, monochrome — the per-tool colours of
+   the right rail would read as dim brown once mixed into this palette. */
+html.skin-console .rail-btn,
+html.skin-console .rail-logo,
+html.skin-console .theme-toggle,
+html.skin-console .learn-rail-btn,
+html.skin-console .learn-rail-btn:not(.active) {
+    --rail-c: var(--cs-amber-hi);
+    --rail-c-soft: var(--cs-amber);
+    color: var(--cs-amber-hi);
+    opacity: 1;
+    filter: drop-shadow(0 0 3px rgba(255, 150, 60, 0.45));
+}
+html.skin-console .rail-btn:hover,
+html.skin-console .theme-toggle:hover,
+html.skin-console .learn-rail-btn:not(.active):hover {
+    background: #2A1408;
+    color: var(--cs-amber-hi);
+}
+html.skin-console .learn-rail-btn.active { background: var(--cs-fill); color: var(--cs-fill-tx); }
+html.skin-console .side-rail {
+    border-left: 1px solid #3E1C0C !important;
+    border-right: 1px solid #3E1C0C !important;
+    box-shadow: none !important;
+}
+/* Every rail button sits on an orange rule. */
+html.skin-console .side-rail .rail-btn,
+html.skin-console .side-rail .rail-logo,
+html.skin-console .side-rail .theme-toggle,
+html.skin-console .learn-rail .learn-rail-btn {
+    border-bottom: 1px solid #3E1C0C !important;
+}
+html.skin-console .learn-rail { background: var(--cs-glass); border-left-color: var(--cs-frame); }
+
+/* Rail labels match the header buttons (.toc-toggle: 0.8rem); tighter tracking
+   so "Contents" still fits the 72px rail. */
+html.skin-console .side-rail.with-labels .rail-btn::before,
+html.skin-console .learn-rail.with-labels .learn-rail-label {
+    font-size: 0.8rem;
+    letter-spacing: 0.02em;
+    text-transform: uppercase;
+}
+
+/* Labelled rails: icon and label sit flush left in each tile, not centred. */
+html.skin-console .side-rail.with-labels .rail-btn {
+    justify-items: start;
+    justify-content: start;
+    padding-left: 7px;
+    padding-right: 2px;
+}
+html.skin-console .side-rail.with-labels .rail-btn::before { max-width: 64px; }
+html.skin-console .learn-rail.with-labels .learn-rail-btn {
+    align-items: flex-start;
+    padding-left: 7px;
+    padding-right: 2px;
+}
+
+/* The account avatar (header top-right, rail foot) sits unframed. */
+html.skin-console #headerLoginBtn,
+html.skin-console .rail-user {
+    border: none !important;
+    box-shadow: none !important;
+    outline: none;
+}
+
+/* ---- transport footer: shorter ---- */
+html.skin-console .transport-cover { height: 30px; max-width: 26px; }
+
+/* Play: a small square key with the chapter bar under it (see the square-key rule). */
+html.skin-console .transport-btn.play-btn,
+html.skin-console body.mobile-mode .transport-btn.play-btn {
+    font-size: 1rem;
+    background: var(--cs-fill);
+    color: var(--cs-fill-tx);
+    text-shadow: none;
+}
+/* The round SVG rings can't go square, so they give way to the square frames below. */
+html.skin-console .transport-btn.play-btn .play-rings { display: none; }
+html.skin-console .transport-btn.play-btn:hover { background: #FFB050; opacity: 1; }
+html.skin-console .transport-btn.play-btn.playing { background: var(--cs-red); color: var(--cs-fill-tx); }
+
+/* Alarms in red. */
+html.skin-console .error,
+html.skin-console [role='alert'] { color: var(--cs-red); border-color: var(--cs-red); }
+
+/* Imagery goes amber monochrome with the rest of the screen. */
+html.skin-console img,
+html.skin-console video { filter: var(--media-filter); }
+
+/* ---- CRT finish: scanlines + vignette, above everything, never in the way ---- */
+html.skin-console body::after {
+    content: '';
+    position: fixed;
+    inset: 0;
+    z-index: 2147483646; /* one under .skin-ref, so the reference picture stays clean */
+    pointer-events: none;
+    background:
+        repeating-linear-gradient(to bottom, rgba(0, 0, 0, 0) 0, rgba(0, 0, 0, 0) 2px, rgba(0, 0, 0, 0.22) 3px),
+        radial-gradient(ellipse at center, rgba(0, 0, 0, 0) 75%, rgba(0, 0, 0, 0.22) 100%);
+    mix-blend-mode: multiply;
+}
+@media (prefers-reduced-transparency: reduce) {
+    html.skin-console body::after { display: none; }
+}
+
+/* ==================== ZINE ====================
+   Black-and-white photocopied zine / newsprint collage: off-white paper with a
+   faint grain, heavy black ink frames, black label bars with white caps,
+   chunky geometric display type for the chrome, newspaper serif on the page,
+   halftone dots and scalloped rules as ornament, greyscale pictures. */
+html.skin-zine,
+html.skin-zine[data-theme] {
+    color-scheme: light;
+
+    --zn-paper: #EAEAEA;     /* the sheet */
+    --zn-panel: #F4F4F4;     /* pasted-on panels */
+    --zn-panel-2: #E2E2E2;
+    --zn-sunk: #D9D9D9;
+    --zn-ink: #111111;       /* frames, labels */
+    --zn-ink-2: #2A2A2A;     /* body text */
+    --zn-ink-dim: #5B5B5B;
+    --zn-ink-faint: #8A8A8A;
+    --zn-rule: #B6B6B6;
+    --zn-dot: radial-gradient(circle, rgba(17, 17, 17, 0.55) 1.1px, transparent 1.4px);
+
+    --r-card: 0px;
+    --r-control: 0px;
+    --r-pill: 0px;
+    --font-ui: 'Special Elite', 'Courier New', monospace;
+    --zn-display: 'Special Elite', 'Courier New', monospace;
+    --zn-news: 'Special Elite', 'Courier New', monospace;
+    --zn-hand: 'Special Elite', 'Courier New', monospace;
+
+    --bg-app: var(--zn-paper);
+    --bg-panel: var(--zn-panel);
+    --bg-panel-2: var(--zn-panel-2);
+    --bg-sunken: var(--zn-sunk);
+    --bg-hover: #DCDCDC;
+    --bg-code: #E0E0E0;
+    --bg-input: #FFFFFF;
+    --bg-track: var(--zn-sunk);
+
+    --line: var(--zn-rule);
+    --line-strong: var(--zn-ink);
+
+    --tx-strong: var(--zn-ink);
+    --tx: var(--zn-ink-2);
+    --tx-dim: var(--zn-ink-dim);
+    --tx-faint: var(--zn-ink-faint);
+
+    --ac: var(--zn-ink);
+    --ac-hover: #333333;
+    --ac-ink: var(--zn-ink);
+    --ac-on: #FFFFFF;
+    --ac-tint: #DCDCDC;
+    --ac-tint-2: #CBCBCB;
+    --ac-line: var(--zn-ink);
+
+    --fill-strong: var(--zn-ink);
+    --fill-strong-hi: #333333;
+    --fill-strong-tx: #FFFFFF;
+
+    --rail-bg: var(--zn-paper);
+    --rail-line: var(--zn-ink);
+    --rail-glow: #DCDCDC;
+    --rail-tile: #E0E0E0;
+    --rail-tile-hi: #D0D0D0;
+    --rail-icon: var(--zn-ink);
+    --hd-bg: var(--zn-paper);
+    --hd-bg-a: rgba(234, 234, 234, 0.96);
+    --hd-line: var(--zn-ink);
+    --hd-hover: #DCDCDC;
+    --hd-tx: var(--zn-ink);
+
+    --ok: #2E2E2E;   --ok-tint: #E0E0E0;  --ok-line: #6A6A6A;  --ok-ink: #111111;
+    --warn: #5A5A5A; --warn-tint: #E3E3E3; --warn-line: #8A8A8A;
+    /* The one colour on the sheet: a red-pen correction. */
+    --bad: #C8261B; --bad-tint: #F3DDD8; --bad-line: #D88A80; --bad-ink: #A81E14;
+
+    --tok-kw: #111111;  --tok-str: #4A4A4A;  --tok-num: #333333;
+    --tok-com: #8A8A8A; --tok-fn: #111111;   --tok-prompt: #8A8A8A;
+    --syn-kw: #111111;  --syn-str: #4A4A4A;  --syn-com: #8A8A8A;
+    --syn-num: #333333; --syn-fn: #111111;
+
+    --hl: #D3D3D3;  --hl-tx: #111111;  --hl-line: var(--zn-ink);  --hl-sel: #CBCBCB;
+
+    /* The sentence being spoken: a grey marker swipe under black ink. */
+    --spoken: var(--zn-ink);
+    --spoken-wash: rgba(17, 17, 17, 0.13);
+    --spoken-wash-from: rgba(17, 17, 17, 0.03);
+    --spoken-soft: rgba(17, 17, 17, 0.12);
+    --spoken-soft-from: rgba(17, 17, 17, 0.03);
+    --noread-wash: rgba(17, 17, 17, 0.06);
+    --noread-line: var(--zn-ink-faint);
+
+    --media-filter: grayscale(1) contrast(1.15) brightness(1.02);
+
+    --shadow-card: 3px 3px 0 var(--zn-ink);
+    --shadow-pop: 0 0 0 2px var(--zn-ink), 6px 6px 0 var(--zn-ink);
+    --shadow-menu: 0 0 0 2px var(--zn-ink), 4px 4px 0 var(--zn-ink);
+    --shadow-lift: 0 0 0 2px var(--zn-ink), 4px 4px 0 var(--zn-ink);
+    --scrim: rgba(234, 234, 234, 0.78);
+
+    --sb-track: var(--zn-sunk);
+    --sb-thumb: #8A8A8A;
+    --sb-thumb-hi: var(--zn-ink);
+    --veil: rgba(244, 244, 244, 0.97);
+    --groove: transparent;
+    --groove-strong: transparent;
+    --hairline: rgba(17, 17, 17, 0.25);
+    --tint-active: rgba(17, 17, 17, 0.08);
+    --surface-hover: #DCDCDC;
+    --surface-press: #CBCBCB;
+    --caret: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23111111' stroke-linecap='square'><polyline points='6 9 12 15 18 9'/></svg>");
+
+    --brand-tint: #DCDCDC;
+    --verb: #111111;
+    --term: #111111;
+    --panel-dark: var(--zn-ink);
+    --panel-dark-tx: #F4F4F4;
+    --debug: var(--bad);
+
+    --ink-900: var(--zn-ink); --ink-700: var(--zn-ink-2); --ink-600: var(--zn-ink-2);
+    --grey-600: var(--zn-ink-dim); --grey-500: var(--zn-ink-faint); --grey-300: var(--zn-rule); --grey-200: #CBCBCB;
+    --canvas: var(--zn-paper); --surface: var(--zn-panel);
+    --brand-700: var(--zn-ink); --brand-800: #000000; --logo-yellow: var(--zn-ink);
+    --blue-900: var(--zn-ink); --blue-700: #333333; --blue-600: #444444; --blue-050: var(--zn-panel-2);
+    --time-work: var(--zn-ink); --time-break: #8A8A8A; --time-over: #444444;
+    --time-dayoff: #B6B6B6; --time-late: var(--bad);
+    --pos-600: #111111; --pos-100: #E0E0E0; --neg-600: var(--bad);
+
+    /* The skin owns the page: the reading-colour presets write these inline,
+       so only !important keeps them on the paper. */
+    --read-bg: var(--zn-panel) !important;
+    --read-tx: var(--zn-ink-2) !important;
+}
+
+/* ---- shape: square cut-outs ---- */
+html.skin-zine *,
+html.skin-zine *::before,
+html.skin-zine *::after {
+    border-radius: 0 !important;
+}
+
+/* The sheet: paper with a faint halftone and photocopier grain. */
+html.skin-zine body {
+    background-color: var(--zn-paper);
+    background-image:
+        url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 0.06 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+    color: var(--zn-ink-2);
+    font-family: var(--font-ui);
+}
+
+/* The book page: newspaper serif unless the user picked a reading font. */
+html.skin-zine:is(.read-font-book, .skin-font) .content-viewer,
+html.skin-zine:is(.read-font-book, .skin-font) .reader-column { font-family: var(--zn-news); }
+
+/* ---- type: chunky display caps for the chrome, never for book text ---- */
+html.skin-zine legend,
+html.skin-zine th,
+html.skin-zine .board-flyout-title,
+html.skin-zine .transport-info,
+html.skin-zine .theme-contrast,
+html.skin-zine h1,
+html.skin-zine h2,
+html.skin-zine h3 {
+    font-family: var(--zn-display);
+    color: var(--zn-ink);
+    text-transform: uppercase;
+    letter-spacing: 0.02em;
+}
+html.skin-zine button,
+html.skin-zine select { font-weight: 700; }
+html.skin-zine .content-viewer h1,
+html.skin-zine .content-viewer h2,
+html.skin-zine .content-viewer h3,
+html.skin-zine .reader-column h1,
+html.skin-zine .reader-column h2,
+html.skin-zine .reader-column h3 {
+    font-family: var(--zn-display);
+    text-transform: none;
+    letter-spacing: -0.01em;
+    color: var(--zn-ink);
+}
+/* Chapter heads get the thick underscore bar from the collage. */
+html.skin-zine .content-viewer h1::after,
+html.skin-zine .reader-column h1::after {
+    content: '';
+    display: block;
+    width: 3.2em;
+    height: 0.22em;
+    margin-top: 0.25em;
+    background: var(--zn-ink);
+}
+
+/* …but not the book title in the header: the bar sat right above the header's
+   own 3px rule and read as a double line. The title also drops the heavy
+   display face for the plain UI sans at a normal weight. */
+html.skin-zine .reader-header .book-title::after { content: none; }
+html.skin-zine .reader-header .book-title {
+    font-family: var(--font-ui);
+    font-weight: 500;
+    letter-spacing: 0;
+}
+
+/* Section titles are the black label bars: white caps on solid ink. */
+html.skin-zine legend,
+html.skin-zine .board-flyout-title {
+    display: inline-block;
+    background: var(--zn-ink);
+    color: #FFFFFF;
+    padding: 2px 10px;
+    font-size: 0.86rem;
+}
+
+/* Frames: panels are pasted-on boxes with a hard offset shadow. */
+html.skin-zine .library-flyout,
+html.skin-zine .reading-log-flyout,
+html.skin-zine .rail-more-menu,
+html.skin-zine .book-card,
+html.skin-zine .settings-group,
+html.skin-zine dialog,
+html.skin-zine [role='dialog'],
+html.skin-zine [role='menu'] {
+    border: 2px solid var(--zn-ink) !important;
+    background-color: var(--zn-panel);
+}
+html.skin-zine .book-card { box-shadow: 3px 3px 0 var(--zn-ink); }
+html.skin-zine .reader-header { border-bottom: 1px solid var(--zn-ink); }
+/* Header buttons sit straight on the paper: no tile fill until hovered or lit. */
+html.skin-zine .reader-header .toc-toggle { background-color: transparent; }
+html.skin-zine .reader-header .toc-toggle:hover { background-color: var(--hd-hover); }
+/* Zoom − 100% +: no hairlines between the three, and bigger − / + glyphs. */
+html.skin-zine :is(#zoomLevelBtn, #hdrZoomLevelBtn) { box-shadow: none !important; }
+html.skin-zine :is(#zoomOutBtn, #hdrZoomOutBtn, #zoomInBtn, #hdrZoomInBtn) { font-size: 1.35rem; line-height: 1; }
+/* Lit header buttons skip the black label bar: ink text with a thick ink
+   underline instead, so a mode that is on still shows. */
+html.skin-zine .reader-header :is(button, a):is(.active, [aria-pressed='true'], [aria-expanded='true']) {
+    background: transparent !important;
+    color: var(--zn-ink) !important;
+    border-color: transparent !important;
+    box-shadow: inset 0 -2px 0 var(--zn-ink);
+}
+html.skin-zine .reader-header :is(button, a):is(.active, [aria-pressed='true'], [aria-expanded='true']):hover {
+    background: var(--hd-hover) !important;
+}
+html.skin-zine .reader-bottom,
+html.skin-zine .transport-bar { border-top: 2px solid var(--zn-ink); }
+/* The scalloped rule under flyout heads. */
+html.skin-zine .library-flyout-head {
+    border-bottom: none;
+    background-image: radial-gradient(circle at 6px 0, transparent 5px, var(--zn-ink) 5px 6.5px, transparent 7px);
+    background-size: 12px 7px;
+    background-repeat: repeat-x;
+    background-position: bottom left;
+    padding-bottom: 9px;
+}
+
+/* Inputs: white slips with an ink outline. */
+html.skin-zine input:not([type='checkbox']):not([type='radio']):not([type='color']):not([type='range']),
+html.skin-zine textarea,
+html.skin-zine select {
+    background-color: #FFFFFF;
+    color: var(--zn-ink);
+    border: 2px solid var(--zn-ink);
+}
+html.skin-zine input:focus,
+html.skin-zine textarea:focus,
+html.skin-zine select:focus {
+    outline: 2px dashed var(--zn-ink);
+    outline-offset: 2px;
+}
+/* The "Ask or Comment" box keeps a hairline ink edge, not the 2px slip. */
+html.skin-zine input.reader-ask-input:not([type='checkbox']):not([type='radio']):not([type='color']):not([type='range']) {
+    border-width: 1px;
+}
+html.skin-zine input.reader-ask-input:focus { outline-width: 1px; }
+html.skin-zine input[type='checkbox'],
+html.skin-zine input[type='radio'],
+html.skin-zine input[type='range'] { accent-color: var(--zn-ink); }
+
+/* "Selected" is a black label bar. */
+html.skin-zine button.active,
+html.skin-zine button[aria-pressed='true'],
+html.skin-zine [aria-selected='true'],
+html.skin-zine .rail-btn.active {
+    background: var(--zn-ink) !important;
+    color: #FFFFFF !important;
+    border-color: var(--zn-ink) !important;
+}
+html.skin-zine button:focus-visible { outline: 2px dashed var(--zn-ink); outline-offset: 2px; }
+
+html.skin-zine:not(.read-own) .theme-sample { --sample-bg: var(--zn-panel) !important; --sample-tx: var(--zn-ink-2) !important; border: 2px solid var(--zn-ink); }
+
+html.skin-zine ::selection { background: var(--zn-ink); color: #FFFFFF; }
+
+/* Side rails: solid black icons on paper, each tile ruled off. */
+html.skin-zine .rail-btn,
+html.skin-zine .rail-logo,
+html.skin-zine .theme-toggle,
+html.skin-zine .learn-rail-btn,
+html.skin-zine .learn-rail-btn:not(.active) {
+    --rail-c: var(--zn-ink);
+    --rail-c-soft: var(--zn-ink-2);
+    color: var(--zn-ink);
+    opacity: 1;
+}
+html.skin-zine .rail-btn:hover,
+html.skin-zine .theme-toggle:hover,
+html.skin-zine .learn-rail-btn:not(.active):hover {
+    background-color: #DCDCDC;
+    background-image: var(--zn-dot);
+    background-size: 5px 5px;
+    color: var(--zn-ink);
+}
+html.skin-zine .learn-rail-btn.active { background: var(--zn-ink); color: #FFFFFF; }
+html.skin-zine .side-rail {
+    border-left: none !important;   /* no rule down the outside edge */
+    border-right: 3px solid var(--zn-ink) !important;
+    box-shadow: none !important;
+}
+html.skin-zine .side-rail .rail-btn,
+html.skin-zine .side-rail .rail-logo,
+html.skin-zine .side-rail .theme-toggle,
+html.skin-zine .learn-rail .learn-rail-btn {
+    border-bottom: 1px solid var(--zn-ink) !important;
+}
+html.skin-zine .learn-rail { background: var(--zn-paper); border-left: 3px solid var(--zn-ink); }
+/* The right rail's rules are a soft grey, not ink. */
+html.skin-zine .learn-rail .learn-rail-btn { border-bottom-color: var(--zn-rule) !important; }
+/* Rail icons sit at the left of their tile, not centred. */
+html.skin-zine .side-rail:not(.with-labels) :is(.rail-btn, .rail-logo, .theme-toggle) {
+    justify-items: start;
+    justify-content: start;
+    padding-left: 12px;
+}
+html.skin-zine .learn-rail:not(.with-labels) .learn-rail-btn {
+    justify-content: flex-start;
+    padding-left: 12px;
+}
+/* Labelled rails: icon and name sit flush left in each tile, not centred. */
+html.skin-zine .side-rail.with-labels .rail-btn {
+    justify-items: start;
+    justify-content: start;
+    padding-left: 7px;
+    padding-right: 2px;
+}
+html.skin-zine .side-rail.with-labels .rail-btn::before { max-width: 64px; text-align: left; }
+html.skin-zine .learn-rail.with-labels .learn-rail-btn {
+    align-items: flex-start;
+    padding-left: 7px;
+    padding-right: 2px;
+}
+html.skin-zine .learn-rail.with-labels .learn-rail-label { text-align: left; }
+/* The rails' "names" switch: no black fill when on, no ink frame. */
+html.skin-zine .learn-rail-names-toggle,
+html.skin-zine .learn-rail-names-toggle:is(.active, [aria-pressed='true']) {
+    background: transparent !important;
+    color: var(--zn-ink) !important;
+    border-color: transparent !important;
+}
+html.skin-zine .learn-rail-names-toggle:hover { background: var(--bg-hover) !important; }
+/* No hairline along the top of the progress rows. */
+html.skin-zine .progress-bars { border-top: none; }
+/* TOC header chips (pin, 1, 2, All, #, …): no fill; the lit one gets the
+   thin ink underline the header and footer use. */
+html.skin-zine .toc-depth-controls button { background: transparent !important; }
+html.skin-zine .toc-depth-controls button:hover { background: var(--bg-hover) !important; }
+html.skin-zine .toc-depth-controls button:is(.active, [aria-pressed='true'], [aria-expanded='true']) {
+    color: var(--zn-ink) !important;
+    border-color: transparent !important;
+    box-shadow: inset 0 -2px 0 var(--zn-ink);
+}
+html.skin-zine .side-rail.with-labels .rail-btn::before,
+html.skin-zine .learn-rail.with-labels .learn-rail-label {
+    /* Plain UI sans, not the one-weight display face: bold caps at this size
+       looked blurry. */
+    font-family: var(--font-ui);
+    font-weight: 500;
+    font-size: 0.78rem;
+    letter-spacing: 0.01em;
+    text-transform: uppercase;
+}
+
+html.skin-zine #headerLoginBtn,
+html.skin-zine .rail-user {
+    border: none !important;
+    box-shadow: none !important;
+    outline: none;
+}
+
+/* Play: a black square key with the chapter bar under it (see the square-key rule). */
+html.skin-zine .transport-btn.play-btn,
+html.skin-zine body.mobile-mode .transport-btn.play-btn {
+    background: var(--zn-ink);
+    color: #FFFFFF;
+    box-shadow: 3px 3px 0 #8A8A8A;
+}
+html.skin-zine .transport-btn.play-btn .play-rings { display: none; }
+html.skin-zine .transport-btn.play-btn:hover { background: #333333; opacity: 1; }
+/* Footer buttons sit straight on the paper (the play key keeps its ink fill),
+   and every transport key is the same 44px — the minor ones too. */
+html.skin-zine .transport-bar { --surface: transparent; }
+html.skin-zine .transport-bar :is(button, .listen-clock):not(.play-btn):not(.active):not([aria-pressed='true']) { background-color: transparent; }
+html.skin-zine .transport-bar :is(button, .listen-clock):not(.play-btn):not(.active):not([aria-pressed='true']):hover { background-color: var(--bg-hover); }
+/* Lit footer buttons (follow/locate) match the header: no black bar, a thin
+   ink underline instead. */
+html.skin-zine .transport-bar button:not(.play-btn):is(.active, [aria-pressed='true']) {
+    background: transparent !important;
+    color: var(--zn-ink) !important;
+    border-color: transparent !important;
+    box-shadow: inset 0 -2px 0 var(--zn-ink);
+}
+html.skin-zine .transport-bar button:not(.play-btn):is(.active, [aria-pressed='true']):hover { background: var(--bg-hover) !important; }
+html.skin-zine .transport-controls .transport-minor .transport-btn,
+html.skin-zine body.mobile-mode .transport-controls .transport-minor .transport-btn,
+html.skin-zine .transport-controls .transport-minor .transport-btn.mini-play-btn {
+    width: 44px;
+    height: 44px;
+}
+
+html.skin-zine .error,
+html.skin-zine [role='alert'] { color: var(--bad); border-color: var(--bad); }
+
+/* Pictures go photocopy greyscale. */
+html.skin-zine img,
+html.skin-zine video { filter: var(--media-filter); }
+
+/* ---- ornament: halftone dot patches in two corners, never in the way ---- */
+html.skin-zine body::after {
+    content: '';
+    position: fixed;
+    inset: 0;
+    z-index: 2147483646;
+    pointer-events: none;
+    background:
+        var(--zn-dot) 0 0 / 7px 7px;
+    -webkit-mask: radial-gradient(circle at 100% 0, #000 0, transparent 150px),
+        radial-gradient(circle at 0 100%, #000 0, transparent 130px);
+    mask: radial-gradient(circle at 100% 0, #000 0, transparent 150px),
+        radial-gradient(circle at 0 100%, #000 0, transparent 130px);
+    opacity: 0.35;
+}
+@media (prefers-reduced-transparency: reduce) {
+    html.skin-zine body::after { display: none; }
+}
+
+/* ==================== RICE ====================
+   A tiling-WM terminal "rice" (Gruvbox Material on Sway): warm charcoal
+   panes, thin tan frames with soft corners, cream monospace text, pastel
+   powerline chips (green / aqua / yellow / purple) with dark text for
+   section labels and "selected", aqua for the cursor row. Night-only
+   (theme.ts effectiveBase). Lower-case chrome, no glow, no scanlines. */
+html.skin-rice,
+html.skin-rice[data-theme] {
+    color-scheme: dark;
+
+    --rc-bg: #1D2021;        /* the desktop behind the panes */
+    --rc-pane: #282828;      /* a terminal pane */
+    --rc-pane-2: #32302F;
+    --rc-sunk: #1D2021;
+    --rc-hover: #3C3836;
+    --rc-press: #45403D;
+    --rc-frame: #C9A26B;     /* the tan pane border */
+    --rc-frame-dim: #5A524C;
+    --rc-fg: #D4BE98;        /* cream text */
+    --rc-fg-hi: #DDC7A1;
+    --rc-dim: #A89984;
+    --rc-faint: #7C6F64;
+    --rc-red: #EA6962;
+    --rc-orange: #E78A4E;
+    --rc-yellow: #D8A657;
+    --rc-green: #A9B665;
+    --rc-aqua: #89B482;
+    --rc-blue: #7DAEA3;
+    --rc-purple: #D3869B;
+    --rc-chip-tx: #1D2021;   /* dark text on a pastel chip */
+
+    --r-card: 6px;
+    --r-control: 3px;
+    --r-pill: 999px;
+    --font-ui: 'JetBrains Mono', 'Iosevka', 'Fira Code', 'DejaVu Sans Mono', ui-monospace, Menlo, Consolas, monospace;
+
+    --bg-app: var(--rc-bg);
+    --bg-panel: var(--rc-pane);
+    --bg-panel-2: var(--rc-pane-2);
+    --bg-sunken: var(--rc-sunk);
+    --bg-hover: var(--rc-hover);
+    --bg-code: #1D2021;
+    --bg-input: #1D2021;
+    --bg-track: var(--rc-hover);
+
+    --line: #45403D;
+    --line-strong: var(--rc-frame);
+
+    --tx-strong: var(--rc-fg-hi);
+    --tx: var(--rc-fg);
+    --tx-dim: var(--rc-dim);
+    --tx-faint: var(--rc-faint);
+
+    --ac: var(--rc-yellow);
+    --ac-hover: #E5B56A;
+    --ac-ink: var(--rc-yellow);
+    --ac-on: var(--rc-chip-tx);
+    --ac-tint: #3A3226;
+    --ac-tint-2: #4A3F2C;
+    --ac-line: var(--rc-frame);
+
+    --fill-strong: var(--rc-aqua);
+    --fill-strong-hi: #9CC495;
+    --fill-strong-tx: var(--rc-chip-tx);
+
+    --rail-bg: var(--rc-bg);
+    --rail-line: var(--rc-frame-dim);
+    --rail-glow: var(--rc-hover);
+    --rail-tile: var(--rc-pane);
+    --rail-tile-hi: var(--rc-hover);
+    --rail-icon: var(--rc-fg);
+    --hd-bg: var(--rc-pane);
+    --hd-bg-a: rgba(40, 40, 40, 0.96);
+    --hd-line: var(--rc-frame);
+    --hd-hover: var(--rc-hover);
+    --hd-tx: var(--rc-fg-hi);
+
+    --ok: var(--rc-green);   --ok-tint: #2E3324; --ok-line: #5C6A38; --ok-ink: #B8C67A;
+    --warn: var(--rc-orange); --warn-tint: #3A2A1E; --warn-line: #7A4A2A;
+    --bad: var(--rc-red);    --bad-tint: #3A2222; --bad-line: #7A3A36; --bad-ink: #F07D76;
+
+    /* The editor's own syntax colours. */
+    --tok-kw: var(--rc-red);    --tok-str: var(--rc-green); --tok-num: var(--rc-purple);
+    --tok-com: #928374;         --tok-fn: var(--rc-yellow); --tok-prompt: #928374;
+    --syn-kw: var(--rc-red);    --syn-str: var(--rc-green); --syn-com: #928374;
+    --syn-num: var(--rc-purple); --syn-fn: var(--rc-yellow);
+
+    --hl: #4A3F2C;  --hl-tx: var(--rc-fg-hi);  --hl-line: var(--rc-yellow);  --hl-sel: #3A3226;
+
+    /* The sentence being spoken: the aqua cursor row from the process list. */
+    --spoken: var(--rc-aqua);
+    --spoken-wash: rgba(137, 180, 130, 0.24);
+    --spoken-wash-from: rgba(137, 180, 130, 0.06);
+    --spoken-soft: rgba(137, 180, 130, 0.26);
+    --spoken-soft-from: rgba(137, 180, 130, 0.07);
+    --noread-wash: rgba(124, 111, 100, 0.18);
+    --noread-line: var(--rc-faint);
+
+    --media-filter: saturate(0.85) sepia(0.12) brightness(0.92);
+
+    --shadow-card: none;
+    --shadow-pop: 0 0 0 1px var(--rc-frame), 0 10px 28px rgba(0, 0, 0, 0.55);
+    --shadow-menu: 0 0 0 1px var(--rc-frame);
+    --shadow-lift: 0 0 0 1px var(--rc-frame), 0 4px 14px rgba(0, 0, 0, 0.5);
+    --scrim: rgba(15, 16, 17, 0.7);
+
+    --sb-track: var(--rc-sunk);
+    --sb-thumb: #504945;
+    --sb-thumb-hi: var(--rc-frame);
+    --veil: rgba(40, 40, 40, 0.97);
+    --groove: transparent;
+    --groove-strong: transparent;
+    --hairline: rgba(201, 162, 107, 0.3);
+    --tint-active: rgba(216, 166, 87, 0.14);
+    --surface-hover: var(--rc-hover);
+    --surface-press: var(--rc-press);
+    --caret: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23D4BE98' stroke-linecap='round'><polyline points='6 9 12 15 18 9'/></svg>");
+
+    --brand-tint: #3A3226;
+    --verb: var(--rc-orange);
+    --term: var(--rc-aqua);
+    --panel-dark: var(--rc-sunk);
+    --panel-dark-tx: var(--rc-fg);
+    --debug: var(--rc-red);
+
+    --ink-900: var(--rc-fg-hi); --ink-700: var(--rc-fg); --ink-600: var(--rc-fg);
+    --grey-600: var(--rc-dim); --grey-500: var(--rc-faint); --grey-300: var(--rc-frame-dim); --grey-200: #45403D;
+    --canvas: var(--rc-bg); --surface: var(--rc-pane);
+    --brand-700: var(--rc-yellow); --brand-800: #B88A40; --logo-yellow: var(--rc-yellow);
+    --blue-900: var(--rc-blue); --blue-700: var(--rc-blue); --blue-600: var(--rc-aqua); --blue-050: var(--rc-pane-2);
+    --time-work: var(--rc-green); --time-break: var(--rc-aqua); --time-over: var(--rc-orange);
+    --time-dayoff: var(--rc-purple); --time-late: var(--rc-red);
+    --pos-600: var(--rc-green); --pos-100: #2E3324; --neg-600: var(--rc-red);
+
+    /* The skin owns the page: the reading-colour presets write these inline,
+       so only !important keeps them in the palette. */
+    --read-bg: var(--rc-pane) !important;
+    --read-tx: var(--rc-fg) !important;
+}
+
+html.skin-rice body {
+    background: var(--rc-bg);
+    color: var(--rc-fg);
+    font-family: var(--font-ui);
+}
+
+/* Chrome in monospace; the book column keeps the user's reading font. */
+html.skin-rice button,
+html.skin-rice legend,
+html.skin-rice th,
+html.skin-rice select,
+html.skin-rice input,
+html.skin-rice textarea,
+html.skin-rice .board-flyout-title,
+html.skin-rice .reader-header,
+html.skin-rice .transport-info,
+html.skin-rice .theme-contrast,
+html.skin-rice h1,
+html.skin-rice h2,
+html.skin-rice h3 { font-family: var(--font-ui); }
+html.skin-rice .content-viewer h1,
+html.skin-rice .content-viewer h2,
+html.skin-rice .content-viewer h3,
+html.skin-rice .reader-column h1,
+html.skin-rice .reader-column h2,
+html.skin-rice .reader-column h3 { color: var(--rc-yellow); }
+
+/* Section titles are powerline chips: dark text on a pastel block. */
+html.skin-rice legend,
+html.skin-rice .board-flyout-title {
+    display: inline-block;
+    background: var(--rc-green);
+    color: var(--rc-chip-tx);
+    padding: 1px 10px;
+    border-radius: 3px;
+    font-size: 0.86rem;
+    font-weight: 700;
+}
+
+/* Panes: tan 1px frame, soft corners, a gap of desktop between them. */
+html.skin-rice .library-flyout,
+html.skin-rice .reading-log-flyout,
+html.skin-rice .rail-more-menu,
+html.skin-rice .book-card,
+html.skin-rice .settings-group,
+html.skin-rice dialog,
+html.skin-rice [role='dialog'],
+html.skin-rice [role='menu'] {
+    border: 1px solid var(--rc-frame) !important;
+    background-color: var(--rc-pane);
+}
+html.skin-rice .reader-header { border-bottom: 1px solid var(--rc-frame); }
+html.skin-rice .reader-bottom,
+html.skin-rice .transport-bar { border-top: 1px solid var(--rc-frame); }
+html.skin-rice .library-flyout-head { border-bottom: 1px solid var(--rc-frame-dim); }
+
+/* Inputs: the darker well of a prompt. */
+html.skin-rice input:not([type='checkbox']):not([type='radio']):not([type='color']):not([type='range']),
+html.skin-rice textarea,
+html.skin-rice select {
+    background-color: var(--bg-input);
+    color: var(--rc-fg-hi);
+    border: 1px solid var(--rc-frame-dim);
+}
+html.skin-rice input:focus,
+html.skin-rice textarea:focus,
+html.skin-rice select:focus {
+    outline: 1px solid var(--rc-yellow);
+    outline-offset: 0;
+}
+html.skin-rice input[type='checkbox'],
+html.skin-rice input[type='radio'],
+html.skin-rice input[type='range'] { accent-color: var(--rc-aqua); }
+
+/* "Selected" is the yellow highlighted file in the picker. */
+html.skin-rice button.active,
+html.skin-rice button[aria-pressed='true'],
+html.skin-rice [aria-selected='true'],
+html.skin-rice .rail-btn.active {
+    background: var(--rc-yellow) !important;
+    color: var(--rc-chip-tx) !important;
+    border-color: var(--rc-yellow) !important;
+}
+html.skin-rice button:focus-visible { outline: 1px solid var(--rc-yellow); outline-offset: 1px; }
+
+html.skin-rice:not(.read-own) .theme-sample { --sample-bg: var(--rc-pane) !important; --sample-tx: var(--rc-fg) !important; border: 1px solid var(--rc-frame); }
+
+html.skin-rice ::selection { background: var(--rc-aqua); color: var(--rc-chip-tx); }
+
+/* Rails: the waybar strip. Each tool keeps its own colour (--rail-c), which
+   fits a palette of pastels. */
+html.skin-rice .rail-btn,
+html.skin-rice .rail-logo,
+html.skin-rice .theme-toggle,
+html.skin-rice .learn-rail-btn:not(.active) { opacity: 1; }
+html.skin-rice .rail-btn:hover,
+html.skin-rice .theme-toggle:hover,
+html.skin-rice .learn-rail-btn:not(.active):hover { background: var(--rc-hover); }
+html.skin-rice .learn-rail-btn.active { background: var(--rc-yellow); color: var(--rc-chip-tx); }
+html.skin-rice .side-rail {
+    border-left: none !important;
+    border-right: 1px solid var(--rc-frame-dim) !important;
+    box-shadow: none !important;
+}
+html.skin-rice .learn-rail { background: var(--rc-bg); border-left: 1px solid var(--rc-frame-dim); }
+html.skin-rice .side-rail.with-labels .rail-btn::before,
+html.skin-rice .learn-rail.with-labels .learn-rail-label {
+    font-family: var(--font-ui);
+    font-size: 0.72rem;
+    letter-spacing: -0.01em;
+}
+
+html.skin-rice #headerLoginBtn,
+html.skin-rice .rail-user {
+    border: none !important;
+    box-shadow: none !important;
+    outline: none;
+}
+
+/* Play: the aqua "NOR" mode pill; the round progress rings stay round. */
+html.skin-rice .transport-btn.play-btn,
+html.skin-rice body.mobile-mode .transport-btn.play-btn {
+    background: var(--rc-aqua);
+    color: var(--rc-chip-tx);
+}
+html.skin-rice .transport-btn.play-btn:hover { background: #9CC495; opacity: 1; }
+html.skin-rice .transport-btn.play-btn.playing { background: var(--rc-orange); color: var(--rc-chip-tx); }
+
+html.skin-rice .error,
+html.skin-rice [role='alert'] { color: var(--rc-red); border-color: var(--rc-red); }
+
+html.skin-rice img,
+html.skin-rice video { filter: var(--media-filter); }
+
+/* Rice has no day mode: hide the day/night toggle (theme.ts forces dark). */
+html.skin-rice .theme-toggle,
+html.skin-rice #railThemeBtn { display: none !important; }
+
+/* ==================== SPEC SHEET ====================
+   Industrial product spec sheet: grainy off-white paper ruled into panels by
+   thin black lines, a grey header band, letter-spaced monospace caps for
+   every label, tight heavy grotesk for headlines, black table-header bars
+   with white caps, and a safety-orange left rail inked in dark factory green.
+   Day-only (theme.ts). */
+html.skin-spec-sheet,
+html.skin-spec-sheet[data-theme] {
+    color-scheme: light;
+
+    --ss-paper: #F3F3F1;     /* the sheet */
+    --ss-band: #E3E3E1;      /* the grey header band */
+    --ss-panel: #F7F7F5;
+    --ss-sunk: #EAEAE8;
+    --ss-ink: #141414;       /* type, rules, table heads */
+    --ss-ink-2: #262626;
+    --ss-dim: #5E5E5C;
+    --ss-faint: #8E8E8A;
+    --ss-rule: #1A1A1A;
+    --ss-rule-soft: #C8C8C4;
+    --ss-orange: #FF5A1F;    /* the safety-orange rail */
+    --ss-orange-hi: #FF7340;
+    --ss-orange-rule: #C8400F; /* rules drawn on the orange rail */
+    --ss-green: #12351F;     /* the ink printed on the orange */
+    --ss-mono: 'JetBrains Mono', 'DejaVu Sans Mono', ui-monospace, monospace;
+    --ss-grotesk: 'Plus Jakarta Sans', 'Helvetica Neue', Arial, sans-serif;
+
+    --r-card: 0px;
+    --r-control: 0px;
+    --r-pill: 0px;
+    --font-ui: var(--ss-mono);
+
+    --bg-app: var(--ss-paper);
+    --bg-panel: var(--ss-panel);
+    --bg-panel-2: var(--ss-band);
+    --bg-sunken: var(--ss-sunk);
+    --bg-hover: var(--ss-band);
+    --bg-code: var(--ss-sunk);
+    --bg-input: #FFFFFF;
+    --bg-track: var(--ss-rule-soft);
+
+    --line: var(--ss-rule-soft);
+    --line-strong: var(--ss-rule);
+
+    --tx-strong: var(--ss-ink);
+    --tx: var(--ss-ink-2);
+    --tx-dim: var(--ss-dim);
+    --tx-faint: var(--ss-faint);
+
+    --ac: var(--ss-ink);
+    --ac-hover: #333333;
+    --ac-ink: var(--ss-ink);
+    --ac-on: #FFFFFF;
+    --ac-tint: var(--ss-band);
+    --ac-tint-2: #D6D6D3;
+    --ac-line: var(--ss-rule);
+
+    --fill-strong: var(--ss-orange);
+    --fill-strong-hi: var(--ss-orange-hi);
+    --fill-strong-tx: var(--ss-green);
+
+    --rail-bg: var(--ss-orange);
+    --rail-line: var(--ss-green);
+    --rail-glow: var(--ss-orange-hi);
+    --rail-tile: var(--ss-orange-hi);
+    --rail-tile-hi: #FF8A5C;
+    --rail-icon: var(--ss-green);
+    --hd-bg: var(--ss-band);
+    --hd-bg-a: rgba(227, 227, 225, 0.96);
+    --hd-line: var(--ss-rule);
+    --hd-hover: #D6D6D3;
+    --hd-tx: var(--ss-ink);
+
+    --ok: #1E6B3A;  --ok-tint: #DDEBE0; --ok-line: #8DB89A; --ok-ink: var(--ss-green);
+    --warn: var(--ss-orange); --warn-tint: #FFE3D7; --warn-line: #FFAA88;
+    --bad: #C8261B; --bad-tint: #F6DDD9; --bad-line: #E29A92; --bad-ink: #A81E14;
+
+    --tok-kw: var(--ss-ink);  --tok-str: #1E6B3A;  --tok-num: #D9461A;
+    --tok-com: var(--ss-faint); --tok-fn: var(--ss-ink); --tok-prompt: var(--ss-faint);
+    --syn-kw: var(--ss-ink);  --syn-str: #1E6B3A;  --syn-com: var(--ss-faint);
+    --syn-num: #D9461A; --syn-fn: var(--ss-ink);
+
+    --hl: #FFE3D7;  --hl-tx: var(--ss-ink);  --hl-line: var(--ss-orange);  --hl-sel: #FFD3C0;
+
+    /* The sentence being spoken: a safety-orange wash. */
+    --spoken: var(--ss-orange);
+    --spoken-wash: rgba(255, 90, 31, 0.20);
+    --spoken-wash-from: rgba(255, 90, 31, 0.05);
+    --spoken-soft: rgba(255, 90, 31, 0.18);
+    --spoken-soft-from: rgba(255, 90, 31, 0.05);
+    --noread-wash: rgba(20, 20, 20, 0.05);
+    --noread-line: var(--ss-faint);
+
+    --media-filter: none;
+
+    --shadow-card: none;
+    --shadow-pop: 0 0 0 1px var(--ss-rule), 0 10px 30px rgba(0, 0, 0, 0.12);
+    --shadow-menu: 0 0 0 1px var(--ss-rule);
+    --shadow-lift: 0 0 0 1px var(--ss-rule), 0 4px 14px rgba(0, 0, 0, 0.1);
+    --scrim: rgba(243, 243, 241, 0.75);
+
+    --sb-track: transparent;
+    --sb-thumb: #B5B5B1;
+    --sb-thumb-hi: var(--ss-ink);
+    --veil: rgba(247, 247, 245, 0.97);
+    --groove: transparent;
+    --groove-strong: transparent;
+    --hairline: rgba(20, 20, 20, 0.22);
+    --tint-active: rgba(255, 90, 31, 0.12);
+    --surface-hover: var(--ss-band);
+    --surface-press: #D6D6D3;
+    --caret: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23141414' stroke-linecap='square'><polyline points='6 9 12 15 18 9'/></svg>");
+
+    --brand-tint: #FFE3D7;
+    --verb: #D9461A;
+    --term: var(--ss-green);
+    --panel-dark: var(--ss-ink);
+    --panel-dark-tx: #FFFFFF;
+    --debug: var(--bad);
+
+    --ink-900: var(--ss-ink); --ink-700: var(--ss-ink-2); --ink-600: var(--ss-ink-2);
+    --grey-600: var(--ss-dim); --grey-500: var(--ss-faint); --grey-300: var(--ss-rule-soft); --grey-200: #D6D6D3;
+    --canvas: var(--ss-paper); --surface: var(--ss-panel);
+    --brand-700: var(--ss-orange); --brand-800: #D9461A; --logo-yellow: var(--ss-orange);
+    --blue-900: var(--ss-ink); --blue-700: #333333; --blue-600: #444444; --blue-050: var(--ss-band);
+    --time-work: var(--ss-orange); --time-break: var(--ss-green); --time-over: #D9461A;
+    --time-dayoff: var(--ss-rule-soft); --time-late: var(--bad);
+    --pos-600: #1E6B3A; --pos-100: #DDEBE0; --neg-600: var(--bad);
+
+    --read-bg: var(--ss-paper) !important;
+    --read-tx: var(--ss-ink) !important;
+}
+
+html.skin-spec-sheet *,
+html.skin-spec-sheet *::before,
+html.skin-spec-sheet *::after {
+    border-radius: 0 !important;
+}
+
+/* The sheet: off-white paper with a fine print grain. */
+html.skin-spec-sheet body {
+    background-color: var(--ss-paper);
+    background-image:
+        url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='1.1' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 0.05 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+    color: var(--ss-ink-2);
+    font-family: var(--ss-mono);
+}
+
+/* Labels: letter-spaced monospace caps (P1 INDUSTRIAL ROBOT, WRIST UNIT). */
+html.skin-spec-sheet button,
+html.skin-spec-sheet legend,
+html.skin-spec-sheet th,
+html.skin-spec-sheet select,
+html.skin-spec-sheet .board-flyout-title,
+html.skin-spec-sheet .transport-info,
+html.skin-spec-sheet .theme-contrast,
+html.skin-spec-sheet .reader-header {
+    font-family: var(--ss-mono);
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+}
+
+/* Headlines: tight heavy grotesk (An American Industrial Revival). */
+html.skin-spec-sheet h1,
+html.skin-spec-sheet h2,
+html.skin-spec-sheet h3,
+html.skin-spec-sheet .content-viewer :is(h1, h2, h3),
+html.skin-spec-sheet .reader-column :is(h1, h2, h3) {
+    font-family: var(--ss-grotesk);
+    font-weight: 700;
+    letter-spacing: -0.035em;
+    text-transform: none;
+    color: var(--ss-ink);
+}
+html.skin-spec-sheet .content-viewer h1,
+html.skin-spec-sheet .reader-column h1 { line-height: 1.02; }
+
+/* The book title sits in the grey header band like "P1 INDUSTRIAL ROBOT":
+   monospace caps, not the headline grotesk. */
+html.skin-spec-sheet .reader-header .book-title {
+    font-family: var(--ss-mono);
+    font-weight: 500;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+}
+
+/* Section titles are the black table-header bar: white mono caps. */
+html.skin-spec-sheet legend,
+html.skin-spec-sheet .board-flyout-title {
+    display: inline-block;
+    background: var(--ss-ink);
+    color: #FFFFFF;
+    padding: 3px 12px;
+    font-size: 0.78rem;
+    font-weight: 500;
+}
+
+/* Panels are ruled off by thin black lines, no shadows. */
+html.skin-spec-sheet .library-flyout,
+html.skin-spec-sheet .reading-log-flyout,
+html.skin-spec-sheet .rail-more-menu,
+html.skin-spec-sheet .book-card,
+html.skin-spec-sheet .settings-group,
+html.skin-spec-sheet dialog,
+html.skin-spec-sheet [role='dialog'],
+html.skin-spec-sheet [role='menu'] {
+    border: 1px solid var(--ss-rule) !important;
+    background-color: var(--ss-panel);
+}
+html.skin-spec-sheet .reader-header {
+    background: var(--ss-band);
+    border-bottom: 1px solid var(--ss-rule);
+}
+html.skin-spec-sheet .reader-bottom,
+html.skin-spec-sheet .transport-bar { border-top: 1px solid var(--ss-rule); }
+html.skin-spec-sheet .library-flyout-head {
+    background: var(--ss-band);
+    border-bottom: 1px solid var(--ss-rule-soft);
+}
+/* The rule under the contents panel's header: soft grey, like the rails. */
+html.skin-spec-sheet .toc-header { border-bottom-color: var(--ss-rule-soft); }
+
+/* Spec-table rows: a ruled line under every row. */
+html.skin-spec-sheet .content-viewer table :is(td, th) { border-bottom: 1px solid var(--ss-rule); }
+html.skin-spec-sheet .content-viewer table th { background: var(--ss-ink); color: #FFFFFF; }
+
+/* Inputs: white slips with a black rule. */
+html.skin-spec-sheet input:not([type='checkbox']):not([type='radio']):not([type='color']):not([type='range']),
+html.skin-spec-sheet textarea,
+html.skin-spec-sheet select {
+    background-color: #FFFFFF;
+    color: var(--ss-ink);
+    border: 1px solid var(--ss-rule);
+    font-family: var(--ss-mono);
+}
+html.skin-spec-sheet input:focus,
+html.skin-spec-sheet textarea:focus,
+html.skin-spec-sheet select:focus {
+    outline: 2px solid var(--ss-orange);
+    outline-offset: 0;
+}
+html.skin-spec-sheet input[type='checkbox'],
+html.skin-spec-sheet input[type='radio'],
+html.skin-spec-sheet input[type='range'] { accent-color: var(--ss-orange); }
+
+/* "Selected" is a black bar with white caps. */
+html.skin-spec-sheet button.active,
+html.skin-spec-sheet button[aria-pressed='true'],
+html.skin-spec-sheet [aria-selected='true'] {
+    background: var(--ss-ink) !important;
+    color: #FFFFFF !important;
+    border-color: var(--ss-ink) !important;
+}
+html.skin-spec-sheet button:focus-visible { outline: 2px solid var(--ss-orange); outline-offset: 1px; }
+
+html.skin-spec-sheet:not(.read-own) .theme-sample { --sample-bg: var(--ss-paper) !important; --sample-tx: var(--ss-ink) !important; border: 1px solid var(--ss-rule); }
+
+html.skin-spec-sheet ::selection { background: var(--ss-orange); color: var(--ss-ink); }
+
+/* The left rail is the safety-orange strip, inked in factory green. */
+html.skin-spec-sheet .side-rail {
+    background: var(--ss-orange) !important;
+    border-left: none !important;
+    border-right: 1px solid var(--ss-orange-rule) !important;
+    box-shadow: none !important;
+}
+html.skin-spec-sheet .side-rail .rail-btn,
+html.skin-spec-sheet .side-rail .rail-logo,
+html.skin-spec-sheet .side-rail .theme-toggle,
+html.skin-spec-sheet .side-rail .rail-user {
+    --rail-c: var(--ss-green);
+    --rail-c-soft: var(--ss-green);
+    color: var(--ss-green);
+    opacity: 1;
+}
+/* Both rails are columns of square tiles, ruled like a spec table: each tile
+   spans the rail edge to edge (no 36px button floating in the middle), is as
+   tall as it is wide, and tiles touch (gap 0) so neighbours share one rule —
+   each tile draws only its bottom line, and the rail's top edge has its own.
+   Labelled rails keep their natural height so the label fits under the icon. */
+html.skin-spec-sheet .side-rail,
+html.skin-spec-sheet .learn-rail {
+    gap: 0 !important;
+    padding-top: 0 !important;
+}
+html.skin-spec-sheet .side-rail :is(.rail-btn, .rail-logo, .theme-toggle),
+html.skin-spec-sheet .learn-rail .learn-rail-btn {
+    width: 100% !important;
+    align-self: stretch;
+    margin: 0 !important;
+    border: none !important;
+}
+html.skin-spec-sheet .side-rail:not(.with-labels) :is(.rail-btn, .rail-logo, .theme-toggle),
+html.skin-spec-sheet .learn-rail:not(.with-labels) .learn-rail-btn {
+    height: auto !important;
+    aspect-ratio: 1;
+}
+/* Rules on the orange rail: a darker burnt orange (grey looked washed out, green/black too harsh). */
+html.skin-spec-sheet .side-rail :is(.rail-btn, .rail-logo, .theme-toggle) { border-bottom: 1px solid var(--ss-orange-rule) !important; }
+/* Soft grey, the same as the rail's vertical edge: black read too harsh. */
+html.skin-spec-sheet .learn-rail .learn-rail-btn { border-bottom: 1px solid var(--ss-rule-soft) !important; }
+/* The right rail's thin separators would sit right on a tile's rule. */
+html.skin-spec-sheet .learn-rail .learn-rail-sep { display: none; }
+html.skin-spec-sheet .side-rail .rail-btn:hover { background: var(--ss-orange-hi); color: var(--ss-green); }
+html.skin-spec-sheet .side-rail .rail-btn.active {
+    background: var(--ss-green) !important;
+    color: var(--ss-orange) !important;
+    border-color: var(--ss-green) !important;
+}
+html.skin-spec-sheet .side-rail.with-labels .rail-btn::before {
+    font-family: var(--ss-mono);
+    font-size: 0.66rem;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--ss-green);
+}
+
+/* The right rail stays paper: black line icons, ruled tiles. */
+html.skin-spec-sheet .learn-rail {
+    background: var(--ss-paper);
+    border-left: 1px solid var(--ss-rule-soft);
+}
+html.skin-spec-sheet .learn-rail-btn,
+html.skin-spec-sheet .learn-rail-btn:not(.active) {
+    --rail-c: var(--ss-ink);
+    --rail-c-soft: var(--ss-ink-2);
+    color: var(--ss-ink);
+    opacity: 1;
+}
+html.skin-spec-sheet .learn-rail-btn:not(.active):hover { background: var(--ss-band); }
+html.skin-spec-sheet .learn-rail-btn.active { background: var(--ss-ink); color: #FFFFFF; }
+html.skin-spec-sheet .learn-rail.with-labels .learn-rail-label {
+    font-family: var(--ss-mono);
+    font-size: 0.66rem;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+}
+
+html.skin-spec-sheet #headerLoginBtn,
+html.skin-spec-sheet .rail-user {
+    border: none !important;
+    box-shadow: none !important;
+    outline: none;
+}
+
+/* Play: an orange square key with the chapter bar under it (see the square-key rule). */
+html.skin-spec-sheet .transport-btn.play-btn,
+html.skin-spec-sheet body.mobile-mode .transport-btn.play-btn {
+    background: var(--ss-orange);
+    color: var(--ss-green);
+}
+html.skin-spec-sheet .transport-btn.play-btn .play-rings { display: none; }
+html.skin-spec-sheet .transport-btn.play-btn:hover { background: var(--ss-orange-hi); opacity: 1; }
+html.skin-spec-sheet .transport-btn.play-btn.playing { background: var(--ss-ink); color: var(--ss-orange); }
+html.skin-spec-sheet .transport-btn.mini-play-btn { background: var(--ss-band); color: var(--ss-ink); }
+html.skin-spec-sheet .transport-btn.mini-play-btn:hover { background: #D6D6D3; }
+
+/* Progress: black rule track, orange fill. */
+html.skin-spec-sheet .progress-track { background: var(--ss-rule-soft); }
+html.skin-spec-sheet .progress-fill { background: var(--ss-orange); }
+
+html.skin-spec-sheet .error,
+html.skin-spec-sheet [role='alert'] { color: var(--bad); border-color: var(--bad); }
+
+/* Spec Sheet is day-only: hide the day/night toggle (theme.ts forces light). */
+html.skin-spec-sheet .theme-toggle,
+html.skin-spec-sheet #railThemeBtn { display: none !important; }
+
+/* "Search all settings": the pill is the box. Every skin restyles text inputs
+   (own border, fill and focus outline), which drew a second box inside the
+   pill; keep the inner field bare, as the app's own look does. */
+html[class*="skin-"] .settings-search-open input {
+    background: transparent !important;
+    border: 0 !important;
+    outline: none !important;
+    box-shadow: none !important;
+}
+/* Monospace skins set wider letters: 9.5em clipped the placeholder. */
+html:is(.skin-console, .skin-rice, .skin-spec-sheet) .settings-search-open input { width: 19.5ch; }
+
+/* ---- square play keys: a straight chapter bar under the key ----
+   Console, Zine and Spec Sheet square the play button, and rings wrapped round
+   a square read badly. The round SVG rings are already hidden there; ::before
+   becomes one flat bar under the key showing the chapter's progress, and the
+   book ring (::after) goes. Each skin sets --sq-bar / --sq-track. */
+html.skin-console { --sq-bar: var(--cs-fill-tx); --sq-bar-2: #FFF3E0; --sq-track: rgba(0, 0, 0, 0.25); }
+html.skin-zine { --sq-bar: #FFFFFF; --sq-bar-2: #9A9A9A; --sq-track: rgba(255, 255, 255, 0.22); }
+html.skin-spec-sheet { --sq-bar: var(--ss-green); --sq-bar-2: var(--ss-ink); --sq-track: rgba(255, 255, 255, 0.45); }
+/* The key is the same 44px as its neighbours. Two bars float inside it along
+   the bottom edge: chapter above, book at the very bottom. Their colours are
+   picked to read on the key's own fill (--sq-bar / --sq-bar-2 / --sq-track). */
+html:is(.skin-console, .skin-zine, .skin-spec-sheet) .transport-btn.play-btn,
+html:is(.skin-console, .skin-zine, .skin-spec-sheet) body.mobile-mode .transport-btn.play-btn {
+    width: 44px;
+    height: 44px;
+}
+html:is(.skin-console, .skin-zine, .skin-spec-sheet) .transport-btn.play-btn::before,
+html:is(.skin-console, .skin-zine, .skin-spec-sheet) .transport-btn.play-btn::after {
+    display: block;
+    left: 0;
+    right: 0;
+    top: auto;
+    height: 4px;
+    padding: 0;
+    border-radius: 0;
+    -webkit-mask: none;
+    mask: none;
+}
+html:is(.skin-console, .skin-zine, .skin-spec-sheet) .transport-btn.play-btn::before {
+    bottom: 4px;
+    background: linear-gradient(to right, var(--sq-bar) calc(var(--chapter-ring, 0) * 1%), var(--sq-track) 0);
+}
+html:is(.skin-console, .skin-zine, .skin-spec-sheet) .transport-btn.play-btn::after {
+    bottom: 0;
+    background: linear-gradient(to right, var(--sq-bar-2) calc(var(--book-ring, 0) * 1%), var(--sq-track) 0);
+}
+/* A big glyph filling most of the square key, nudged up off the bars. */
+html:is(.skin-console, .skin-zine, .skin-spec-sheet) .transport-controls .transport-btn.play-btn > svg:not(.play-rings) { width: 34px; height: 34px; margin-bottom: 6px; }
+
+/* Square-key skins: exactly one 1px rule on top of the bottom band, and one
+   between the progress bars and the transport bar — the stacked borders and
+   inset grooves of .reader-bottom / .progress-bars / .transport-bar used to
+   double up. With the progress bars hidden only the band's own rule is left. */
+html:is(.skin-console, .skin-zine, .skin-spec-sheet) .reader-bottom { border-top: 1px solid var(--line-strong) !important; box-shadow: none !important; }
+html:is(.skin-console, .skin-zine, .skin-spec-sheet) .progress-bars { border-top: none !important; box-shadow: none !important; }
+html:is(.skin-console, .skin-zine, .skin-spec-sheet) .transport-bar {
+    border-top: none !important;
+    box-shadow: none !important;
+    padding-top: 0.45rem;
+    padding-bottom: 0.45rem;
+}
+html:is(.skin-console, .skin-zine, .skin-spec-sheet) body:not(.progress-hidden) .transport-bar {
+    box-shadow: inset 0 1px 0 var(--line-strong) !important;
+}
+
+/* Spec Sheet: buttons in the header, the bottom band and the panel/flyout
+   header rows print straight on the sheet — no white (--surface) or black fill; play stays orange and hover
+   shades them with the header band's grey. */
+html.skin-spec-sheet :is(.reader-header, .reader-bottom, .toc-header, .sidebar-header, .library-flyout-head) :is(button, .transport-btn):not(.play-btn) {
+    background: transparent !important;
+}
+html.skin-spec-sheet :is(.reader-header, .reader-bottom, .toc-header, .sidebar-header, .library-flyout-head) :is(button, .transport-btn):not(.play-btn):hover {
+    background: var(--ss-band) !important;
+}
+/* Selected keys lose the black fill too: black ink with an orange-over-black
+   double rule along the bottom, and no frame on the other three sides. */
+html.skin-spec-sheet :is(.reader-header, .reader-bottom, .toc-header, .sidebar-header, .library-flyout-head) :is(button, .transport-btn):not(.play-btn):is(.active, [aria-pressed='true']) {
+    color: var(--ss-ink) !important;
+    border-color: transparent !important;
+    box-shadow: inset 0 -2px 0 var(--ss-ink), inset 0 -5px 0 var(--ss-orange) !important;
+}
+/* …and every button inside the side panels and flyouts. Exceptions keep their
+   fill because it carries meaning: contents rows (the black "you are here"
+   bar), skin chips and colour presets (each previews itself), font samples. */
+html.skin-spec-sheet :is(aside[class*="sidebar"], aside[id$="Sidebar"], .library-flyout, .learn-flyout, .glance-pane, .reading-log-flyout) button:not(.toc-item):not(.skin-chip):not(.theme-preset):not(.font-pick-opt) {
+    background: transparent !important;
+}
+html.skin-spec-sheet :is(aside[class*="sidebar"], aside[id$="Sidebar"], .library-flyout, .learn-flyout, .glance-pane, .reading-log-flyout) button:not(.toc-item):not(.skin-chip):not(.theme-preset):not(.font-pick-opt):hover {
+    background: var(--ss-band) !important;
+}
+html.skin-spec-sheet :is(aside[class*="sidebar"], aside[id$="Sidebar"], .library-flyout, .learn-flyout, .glance-pane, .reading-log-flyout) button:not(.toc-item):not(.skin-chip):not(.theme-preset):not(.font-pick-opt):is(.active, [aria-pressed='true']) {
+    color: var(--ss-ink) !important;
+    border-color: transparent !important;
+    box-shadow: inset 0 -2px 0 var(--ss-ink), inset 0 -5px 0 var(--ss-orange) !important;
+}
+
+
+/* Every skin paints its own "selected" fill; the reading-colour preset chips
+   keep theirs instead, since each chip previews the colours it applies. */
+html[class*="skin-"] .theme-preset.active {
+    background: var(--preset-bg) !important;
+    color: var(--preset-tx) !important;
+    border-color: var(--ac) !important;
+    box-shadow: 0 0 0 2px var(--ac);
+}
+
+/* ---- the picker itself (Settings ▸ Appearance) ---- */
+.skin-picker { display: grid; gap: 6px; margin: 0 0 10px; }
+.skin-picker-label {
+    font-size: 0.66rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; color: var(--tx-faint);
+}
+.skin-picker-chips { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 6px; }
+.skin-chip {
+    padding: 8px 6px;
+    border: 1px solid var(--line-strong);
+    border-radius: var(--r-control);
+    background: var(--bg-panel);
+    color: var(--tx);
+    font: inherit;
+    font-size: 0.74rem;
+    font-weight: 600;
+    cursor: pointer;
+}
+.skin-chip:hover { border-color: var(--ac); }
+.skin-chip.active { border-color: var(--ac); box-shadow: 0 0 0 2px color-mix(in srgb, var(--ac) 45%, transparent); }
+/* Each chip previews its skin. */
+.skin-chip-console {
+    background: #0E0805;
+    color: #F09A3E;
+    border-color: #B8501E;
+    font-family: 'Share Tech Mono', ui-monospace, monospace;
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+}
+.skin-chip-zine {
+    background: #ECEAE4;
+    color: #111111;
+    border: 2px solid #111111;
+    box-shadow: 2px 2px 0 #111111;
+    font-family: 'Cal Sans', system-ui, sans-serif;
+    text-transform: uppercase;
+}
+.skin-chip-rice {
+    background: #282828;
+    color: #D4BE98;
+    border-color: #C9A26B;
+    font-family: 'JetBrains Mono', 'DejaVu Sans Mono', ui-monospace, monospace;
+    box-shadow: inset 0 -3px 0 #A9B665;
+}
+.skin-chip-spec-sheet {
+    background: #F3F3F1;
+    color: #141414;
+    border: 1px solid #141414;
+    border-left: 8px solid #FF5A1F;
+    font-family: 'JetBrains Mono', ui-monospace, monospace;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+}
+.skin-picker-hint { font-size: 0.72rem; color: var(--tx-dim); }
+
+/* Zine is always light paper, but styles.css re-points side-panel text to pale
+   greys under [data-theme="dark"] — in night mode the TOC and every other
+   panel went light grey on beige. Pin the panel inks back to the zine's. */
+html.skin-zine :is(aside[class*="sidebar"], aside[id$="Sidebar"], .learn-flyout, .glance-pane,
+    #marginNotes, .notes-board, #collPanel) {
+    --tx-strong: var(--zn-ink);
+    --tx: var(--zn-ink-2);
+    --tx-dim: var(--zn-ink-dim);
+    --ink-900: var(--zn-ink);
+    --ink-700: var(--zn-ink-2);
+    --ink-600: var(--zn-ink-2);
+    --grey-600: var(--zn-ink-dim);
+}
+
+/* Zine has no night mode: hide the day/night toggle (theme.ts forces light). */
+html.skin-zine .theme-toggle,
+html.skin-zine #railThemeBtn { display: none !important; }
+
+/* Every left-rail button gets a rule above it too, so one standing alone after
+   a gap (To read, Modes, More…) is boxed like the rest. The -1px overlaps the
+   previous button's bottom rule, so buttons that touch still share one line. */
+html.skin-zine .side-rail .rail-btn {
+    border-top: 1px solid var(--zn-ink) !important;
+    margin-top: -1px;
+}
+
+/* ---- the skin's reference picture (Settings ▸ Skin ▸ Show original) ----
+   Deliberately unskinned: no media filter, plain chrome, above the CRT/halftone
+   overlays, so it shows the source exactly as it was. */
+.skin-ref {
+    position: fixed;
+    bottom: 96px;
+    z-index: 2147483647;
+    width: 340px;
+    max-width: calc(100vw - 24px);
+    background: #111;
+    color: #eee;
+    border-radius: 8px !important;
+    box-shadow: 0 8px 30px rgba(0, 0, 0, 0.45);
+    overflow: hidden;
+    font: 12px/1.3 system-ui, sans-serif;
+    text-shadow: none;
+}
+.skin-ref-right { right: 12px; }
+.skin-ref-left { left: 12px; }
+.skin-ref-large { width: min(62vw, 1100px); }
+.skin-ref-head { display: flex; align-items: center; gap: 4px; padding: 4px 6px 4px 10px; }
+.skin-ref-title { flex: 1; font-weight: 600; text-transform: none; letter-spacing: 0; }
+html .skin-ref-head button {
+    all: unset;
+    width: 24px;
+    height: 22px;
+    text-align: center;
+    cursor: pointer;
+    color: #eee !important;
+    background: transparent !important;
+    border-radius: 4px !important;
+    font: 15px/22px system-ui, sans-serif;
+}
+html .skin-ref-head button:hover { background: #333 !important; }
+html .skin-ref img {
+    display: block;
+    width: 100%;
+    max-height: calc(100vh - 160px);
+    object-fit: contain;
+    background: #000;
+    filter: none !important;
+    cursor: zoom-in;
+}
+html .skin-ref-large img { cursor: zoom-out; }

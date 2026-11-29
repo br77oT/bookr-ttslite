@@ -1,0 +1,33 @@
+{
+  "name": "ttslite-react",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Bkr2 — React port of the TTS Lite reading room, with an Express host that fronts the library and TTS backends",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc -b && vite build",
+    "preview": "vite preview",
+    "typecheck": "tsc -b",
+    "serve": "node server/server.js",
+    "start": "npm run build && node server/server.js",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "compromise": "^14.14.4",
+    "express": "^4.21.2",
+    "http-proxy-middleware": "^3.0.3",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1",
+    "react-router-dom": "^7.18.2"
+  },
+  "devDependencies": {
+    "@types/react": "^18.3.12",
+    "@types/react-dom": "^18.3.1",
+    "@vitejs/plugin-react": "^5.2.0",
+    "jsdom": "^25.0.1",
+    "typescript": "^5.7.2",
+    "vite": "^7.3.6",
+    "vitest": "^3.2.7"
+  }
+}

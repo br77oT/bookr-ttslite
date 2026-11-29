@@ -1,0 +1,540 @@
+/* ==================== DEVELOPER PAGES ====================
+   The inline <style> blocks of the developer/test pages ported from pojo
+   (test.html, pdf-toc-test.html, tests/sentenceProcessing/index.html), each
+   scoped under the body class usePageClass() sets so the bare names (table,
+   .panel, .sentence, .stats) stay off the rest of the app. The design-system
+   reference lives in its own sheet, design-system.css, inside a shadow root. */
+
+/* ---------- Conversion verification (test.html) ---------- */
+
+body.page-conversion-test * { box-sizing: border-box; }
+body.page-conversion-test {
+    font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    margin: 0;
+    padding: 20px;
+    background: #f5f5f5;
+}
+body.page-conversion-test h1 {
+    margin-bottom: 20px;
+    color: #333;
+}
+body.page-conversion-test .back-link {
+    display: inline-block;
+    margin-bottom: 20px;
+    color: #0066cc;
+    text-decoration: none;
+}
+body.page-conversion-test .back-link:hover { text-decoration: underline; }
+body.page-conversion-test table {
+    width: 100%;
+    border-collapse: collapse;
+    background: var(--bg-panel);
+    box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+}
+body.page-conversion-test th, body.page-conversion-test td {
+    padding: 12px;
+    text-align: left;
+    border: 1px solid #ddd;
+    vertical-align: top;
+}
+body.page-conversion-test th {
+    background: #333;
+    color: white;
+    font-weight: 500;
+    position: sticky;
+    top: 0;
+}
+body.page-conversion-test tr:nth-child(even) { background: #f9f9f9; }
+body.page-conversion-test tr:hover { background: #f0f0f0; }
+body.page-conversion-test .book-link {
+    color: #0066cc;
+    text-decoration: none;
+}
+body.page-conversion-test .book-link:hover { text-decoration: underline; }
+body.page-conversion-test .toc-list {
+    font-size: 0.85em;
+    margin: 0;
+    padding-left: 18px;
+    max-height: 300px;
+    overflow-y: auto;
+}
+body.page-conversion-test .toc-list li {
+    margin-bottom: 4px;
+}
+body.page-conversion-test .toc-count {
+    font-weight: bold;
+    font-size: 1.2em;
+    text-align: center;
+    vertical-align: top;
+}
+body.page-conversion-test .toc-screenshot {
+    width: 200px;
+    height: auto;
+    border: 1px solid #ddd;
+    border-radius: 4px;
+    margin-top: 8px;
+}
+body.page-conversion-test .toc-debug-link {
+    display: block;
+    font-size: 0.8em;
+    color: #0066cc;
+    margin-top: 4px;
+}
+body.page-conversion-test .preview {
+    font-size: 0.85em;
+    color: #666;
+    max-width: 300px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+body.page-conversion-test .type-badge {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 4px;
+    font-size: 0.75em;
+    font-weight: bold;
+    text-transform: uppercase;
+}
+body.page-conversion-test .type-epub { background: #d4edda; color: #155724; }
+body.page-conversion-test .type-pdf { background: #f8d7da; color: #721c24; }
+body.page-conversion-test .type-txt { background: #d1ecf1; color: #0c5460; }
+body.page-conversion-test .type-rtf { background: #fff3cd; color: #856404; }
+body.page-conversion-test .converter-badge {
+    display: inline-block;
+    margin-top: 4px;
+    padding: 2px 6px;
+    border-radius: 3px;
+    font-size: 0.7em;
+}
+body.page-conversion-test .converter-pdf2htmlex {
+    background: #dbeafe;
+    color: #1e40af;
+}
+body.page-conversion-test .converter-pdftohtml {
+    background: #e2e8f0;
+    color: #475569;
+}
+body.page-conversion-test .loading {
+    text-align: center;
+    padding: 40px;
+    color: #666;
+}
+body.page-conversion-test .error {
+    color: #dc3545;
+    padding: 20px;
+}
+body.page-conversion-test .chapter-cell {
+    min-width: 300px;
+}
+body.page-conversion-test .chapter-iframe {
+    width: 100%;
+    height: 200px;
+    border: 1px solid #ddd;
+    border-radius: 4px;
+    margin-bottom: 8px;
+}
+body.page-conversion-test .chapter-screenshot {
+    width: 100%;
+    max-width: 300px;
+    height: auto;
+    border: 1px solid #ddd;
+    border-radius: 4px;
+    margin-bottom: 8px;
+}
+body.page-conversion-test .screenshot-label, body.page-conversion-test .iframe-label {
+    font-size: 0.75em;
+    font-weight: bold;
+    color: #666;
+    margin: 8px 0 4px 0;
+}
+body.page-conversion-test .file-link {
+    display: block;
+    font-size: 0.8em;
+    color: #0066cc;
+    word-break: break-all;
+    margin-top: 4px;
+}
+body.page-conversion-test .file-link:hover {
+    text-decoration: underline;
+}
+body.page-conversion-test .chapter-title {
+    font-weight: bold;
+    margin-bottom: 4px;
+    font-size: 0.9em;
+}
+body.page-conversion-test .file-path {
+    font-size: 0.75em;
+    color: #666;
+    word-break: break-all;
+    background: #f0f0f0;
+    padding: 4px 6px;
+    border-radius: 3px;
+    margin-top: 4px;
+    font-family: monospace;
+}
+body.page-conversion-test .book-cell {
+    display: flex;
+    gap: 12px;
+    align-items: flex-start;
+}
+body.page-conversion-test .book-cover {
+    width: 80px;
+    height: 110px;
+    object-fit: cover;
+    border: 1px solid #ddd;
+    border-radius: 4px;
+    flex-shrink: 0;
+}
+body.page-conversion-test .book-cover-placeholder {
+    width: 80px;
+    height: 110px;
+    background: #eee;
+    border: 1px solid #ddd;
+    border-radius: 4px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.9em;
+    font-weight: bold;
+    color: #666;
+    flex-shrink: 0;
+}
+body.page-conversion-test .book-title {
+    font-weight: bold;
+    margin-bottom: 6px;
+}
+body.page-conversion-test .book-links {
+    margin-bottom: 6px;
+}
+body.page-conversion-test .book-links a {
+    font-size: 0.85em;
+}
+body.page-conversion-test .metadata-cell {
+    font-size: 0.85em;
+    min-width: 200px;
+}
+body.page-conversion-test .metadata-cell div {
+    margin-bottom: 3px;
+}
+body.page-conversion-test .metadata-cell strong {
+    color: #555;
+}
+body.page-conversion-test .goodreads-links {
+    margin-top: 8px;
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+}
+body.page-conversion-test .gr-btn {
+    display: inline-block;
+    padding: 4px 8px;
+    background: #f4f1ea;
+    border: 1px solid #d6d0c4;
+    border-radius: 3px;
+    color: #382110;
+    text-decoration: none;
+    font-size: 0.85em;
+    transition: background 0.2s;
+}
+body.page-conversion-test .gr-btn:hover {
+    background: #ebe6d9;
+    border-color: #382110;
+}
+
+/* ---------- PDF TOC debug (pdf-toc-test.html) ---------- */
+
+body.page-pdf-toc-test * { box-sizing: border-box; }
+body.page-pdf-toc-test {
+    font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    margin: 0;
+    padding: 20px;
+    background: #f5f5f5;
+}
+body.page-pdf-toc-test h1 { margin-bottom: 10px; color: #333; }
+body.page-pdf-toc-test .back-link {
+    display: inline-block;
+    margin-bottom: 20px;
+    color: #0066cc;
+    text-decoration: none;
+}
+body.page-pdf-toc-test .back-link:hover { text-decoration: underline; }
+body.page-pdf-toc-test .book-info {
+    background: var(--bg-panel);
+    padding: 15px;
+    border-radius: 4px;
+    margin-bottom: 20px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+}
+body.page-pdf-toc-test .book-info h2 { margin: 0 0 10px 0; }
+body.page-pdf-toc-test table {
+    width: 100%;
+    border-collapse: collapse;
+    background: var(--bg-panel);
+    box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+}
+body.page-pdf-toc-test th, body.page-pdf-toc-test td {
+    padding: 10px 12px;
+    text-align: left;
+    border: 1px solid #ddd;
+}
+body.page-pdf-toc-test th {
+    background: #333;
+    color: white;
+    font-weight: 500;
+    position: sticky;
+    top: 0;
+}
+body.page-pdf-toc-test tr:nth-child(even) { background: #f9f9f9; }
+body.page-pdf-toc-test tr:hover { background: #f0f0f0; }
+body.page-pdf-toc-test .page-num {
+    font-weight: bold;
+    text-align: center;
+}
+body.page-pdf-toc-test .page-negative {
+    color: #999;
+    font-style: italic;
+}
+body.page-pdf-toc-test .level-0 { font-weight: bold; }
+body.page-pdf-toc-test .level-1 { padding-left: 20px; }
+body.page-pdf-toc-test .level-2 { padding-left: 40px; }
+body.page-pdf-toc-test .loading { padding: 40px; text-align: center; color: #666; }
+body.page-pdf-toc-test .error { color: #dc3545; padding: 20px; }
+body.page-pdf-toc-test .raw-toc {
+    margin-top: 30px;
+    background: var(--bg-panel);
+    padding: 15px;
+    border-radius: 4px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+}
+body.page-pdf-toc-test .raw-toc h3 { margin-top: 0; }
+body.page-pdf-toc-test .raw-toc pre {
+    background: #f5f5f5;
+    padding: 15px;
+    overflow-x: auto;
+    font-size: 0.85em;
+    max-height: 400px;
+    overflow-y: auto;
+}
+
+/* ---------- Sentence processing harness (tests/sentenceProcessing/index.html) ---------- */
+
+body.page-sentence-test * { box-sizing: border-box; margin: 0; padding: 0; }
+body.page-sentence-test {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    background: #f5f5f5;
+    padding: 2rem;
+}
+body.page-sentence-test .container { max-width: 1400px; margin: 0 auto; }
+body.page-sentence-test h1 { margin-bottom: 1rem; color: #1e293b; }
+body.page-sentence-test .controls {
+    background: white;
+    padding: 1rem;
+    border-radius: 8px;
+    margin-bottom: 1rem;
+    display: flex;
+    gap: 1rem;
+    align-items: center;
+    flex-wrap: wrap;
+}
+body.page-sentence-test select, body.page-sentence-test button {
+    padding: 0.5rem 1rem;
+    font-size: 1rem;
+    border-radius: 4px;
+    border: 1px solid #ccc;
+}
+body.page-sentence-test button {
+    background: #2563eb;
+    color: white;
+    border: none;
+    cursor: pointer;
+}
+body.page-sentence-test button:hover { background: #1d4ed8; }
+button:disabled {
+    background: #94a3b8;
+    cursor: not-allowed;
+}
+body.page-sentence-test .stats {
+    background: #e0f2fe;
+    padding: 0.5rem 1rem;
+    border-radius: 4px;
+    font-size: 0.9rem;
+}
+
+/* Audio Player */
+body.page-sentence-test .player {
+    background: white;
+    padding: 1rem;
+    border-radius: 8px;
+    margin-bottom: 1rem;
+    display: flex;
+    gap: 1rem;
+    align-items: center;
+    flex-wrap: wrap;
+}
+body.page-sentence-test .player-controls {
+    display: flex;
+    gap: 0.5rem;
+    align-items: center;
+}
+body.page-sentence-test .player-controls button {
+    width: 40px;
+    height: 40px;
+    padding: 0;
+    font-size: 1.2rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+body.page-sentence-test #playBtn {
+    width: 50px;
+    height: 50px;
+    font-size: 1.5rem;
+    border-radius: 50%;
+}
+body.page-sentence-test #playBtn.playing {
+    background: #dc2626;
+}
+body.page-sentence-test #playBtn.playing:hover {
+    background: #b91c1c;
+}
+body.page-sentence-test .progress-container {
+    flex: 1;
+    min-width: 200px;
+}
+body.page-sentence-test .progress-bar-wrapper {
+    background: #e2e8f0;
+    height: 8px;
+    border-radius: 4px;
+    overflow: hidden;
+    margin-bottom: 4px;
+}
+body.page-sentence-test .progress-bar {
+    background: #2563eb;
+    height: 100%;
+    width: 0%;
+    transition: width 0.3s;
+}
+body.page-sentence-test .progress-text {
+    font-size: 0.85rem;
+    color: #64748b;
+    font-family: monospace;
+}
+body.page-sentence-test .speed-control {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+body.page-sentence-test .speed-control label {
+    font-size: 0.85rem;
+    color: #64748b;
+}
+body.page-sentence-test #speedSelect {
+    width: 80px;
+}
+body.page-sentence-test .speech-toggle {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.5rem 0.75rem;
+    background: #f1f5f9;
+    border-radius: 4px;
+}
+body.page-sentence-test .speech-toggle input {
+    width: 18px;
+    height: 18px;
+    cursor: pointer;
+}
+body.page-sentence-test .speech-toggle label {
+    font-size: 0.85rem;
+    color: #475569;
+    cursor: pointer;
+}
+body.page-sentence-test .speech-toggle.active {
+    background: #dcfce7;
+}
+
+body.page-sentence-test .panels {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1rem;
+}
+body.page-sentence-test .panel {
+    background: white;
+    border-radius: 8px;
+    overflow: hidden;
+}
+body.page-sentence-test .panel-header {
+    background: #1e293b;
+    color: white;
+    padding: 0.75rem 1rem;
+    font-weight: 600;
+}
+body.page-sentence-test .panel-content {
+    padding: 1rem;
+    max-height: 60vh;
+    overflow-y: auto;
+}
+/* Sentence highlight colors */
+body.page-sentence-test .sentence-color-0 { background-color: #fef3c7; } /* yellow */
+body.page-sentence-test .sentence-color-1 { background-color: #dbeafe; } /* blue */
+body.page-sentence-test .sentence-color-2 { background-color: #dcfce7; } /* green */
+body.page-sentence-test .sentence-color-3 { background-color: #fce7f3; } /* pink */
+body.page-sentence-test .sentence {
+    padding: 2px 4px;
+    border-radius: 3px;
+    cursor: pointer;
+    transition: all 0.2s;
+}
+body.page-sentence-test .sentence:hover {
+    outline: 2px solid #2563eb;
+}
+body.page-sentence-test .sentence.current {
+    outline: 3px solid #2563eb;
+    background-color: #bfdbfe !important;
+}
+body.page-sentence-test .sentence.highlight {
+    background-color: #86efac !important;
+}
+/* Attribution styling - visible but muted */
+body.page-sentence-test .attribution {
+    color: #6b7280;
+    font-size: 0.9em;
+    opacity: 0.7;
+}
+body.page-sentence-test .skip-attributions .attribution {
+    text-decoration: line-through;
+    opacity: 0.5;
+}
+body.page-sentence-test .sentence-list {
+    font-size: 0.85rem;
+    line-height: 1.6;
+}
+body.page-sentence-test .sentence-item {
+    padding: 0.5rem;
+    border-bottom: 1px solid #eee;
+    display: flex;
+    gap: 0.5rem;
+    cursor: pointer;
+}
+body.page-sentence-test .sentence-item:hover { background: #f8fafc; }
+body.page-sentence-test .sentence-item.current {
+    outline: 2px solid #2563eb;
+    background-color: #bfdbfe !important;
+}
+body.page-sentence-test .sentence-item.highlight {
+    background-color: #86efac !important;
+}
+body.page-sentence-test .sentence-index {
+    font-weight: 600;
+    color: #64748b;
+    min-width: 40px;
+}
+body.page-sentence-test .sentence-text {
+    flex: 1;
+}
+body.page-sentence-test .error { color: #dc2626; padding: 1rem; }
+body.page-sentence-test .loading { color: #64748b; padding: 1rem; }
+
+@media (max-width: 900px) {
+    body.page-sentence-test .panels { grid-template-columns: 1fr; }
+}

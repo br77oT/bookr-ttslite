@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Bkr2</title>
+    <link rel="stylesheet" href="/css/theme.css">
+    <!--
+      Theme must land on <html> before first paint or every navigation flashes
+      white — the exact thing night mode exists to prevent. This inline script
+      is deliberately blocking and duplicates the minimum of src/lib/theme.ts;
+      the module takes over once it loads.
+    -->
+    <script>
+    (function () {
+      var html = document.documentElement;
+      // Per-account storage, mirroring src/lib/storage.ts: every key is
+      // prefixed "u<uid>:" from the bkr_uid cookie; user 1 (the pre-accounts
+      // user) falls back to the bare key; signed out means no prefix.
+      var m = document.cookie.match(/(?:^|; )bkr_uid=([A-Za-z0-9_-]+)/);
+      var uid = m ? m[1] : null;
+      var prefix = uid ? 'u' + uid + ':' : '';
+      function get(k) {
+        try {
+          var v = localStorage.getItem(prefix + k);
+          if (v === null && uid === '1') v = localStorage.getItem(k);
+          return v;
+        } catch (e) { return null; }
+      }
+      try {
+        var raw = get('bkr2.theme');
+        var v = raw ? JSON.parse(raw) : null;
+        var base = v && (v.base === 'dark' || v.base === 'auto') ? v.base : 'light';
+        if (base === 'auto') {
+          base = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+        }
+        html.setAttribute('data-theme', base);
+        var hex = /^#[0-9a-f]{6}$/i;
+        // Reading colours beat a skin's page unless skinOwnsPage is on and a
+        // skin is chosen (theme.ts ownColors; presetsOverSkin off was its old form).
+        var sk = get('ui-skin');
+        var skinOn = ['console', 'zine', 'rice', 'spec-sheet', 'reel'].indexOf(sk) >= 0;
+        var skinOwns = v && (v.skinOwnsPage === true || (v.skinOwnsPage === undefined && v.presetsOverSkin === false));
+        var own = v && hex.test(v.bg || '') && !(skinOwns && skinOn);
+        var prio = own ? 'important' : '';
+        if (own) html.classList.add('read-own');
+        if (v && hex.test(v.bg || '')) html.style.setProperty('--read-bg', v.bg, prio);
+        if (v && hex.test(v.tx || '')) html.style.setProperty('--read-tx', v.tx, prio);
+        // The scrollbar groove is painted from the root element, so its flag
+        // has to be on <html> before first paint too.
+        if (v && v.track === false) html.classList.add('no-scrollbar-track');
+      } catch (e) { /* private mode: fall through to the light default */ }
+      // Book-grid / shelf / flyout look preferences (src/lib/prefs.ts): the
+      // class lands before first paint so the grid never flashes the wrong
+      // way. Keep this table in step with prefs.ts. [key, class, default]
+      try {
+        var bools = [
+          ['books-lite', 'lite-books', 0], ['books-fill-covers', 'fill-covers', 1],
+          ['books-hover-preview', 'hover-preview', 1], ['books-coll-pills', 'coll-pills', 0],
+          ['library-shelf-view', 'shelf-mode', 0], ['shelf-spine-outline', 'spine-outline', 1],
+          ['shelf-spine-shadow', 'spine-shadow', 1], ['shelf-spine-lean', 'spine-lean', 1],
+          ['shelf-spine-gaps', 'spine-gaps', 1], ['shelf-calm-hover', 'shelf-calm-hover', 1],
+          ['shelf-plain', 'shelf-plain', 0], ['shelf-no-labels', 'shelf-no-labels', 0],
+          ['shelf-highlights', 'shelf-highlights', 1], ['shelf-library-pins', 'shelf-library-pins', 1],
+          ['shelf-flyout-short', 'shelf-short', 0], ['shelf-flyout-glass', 'shelf-glass', 0],
+          ['shelf-flyout-strips', 'shelf-strips', 0], ['shelf-flyout-columns', 'shelf-columns', 0],
+          ['library-flyout-short', 'lib-short', 0], ['library-flyout-glass', 'lib-glass', 0],
+          ['browse-flyout-short', 'browse-short', 0], ['browse-flyout-glass', 'browse-glass', 0],
+          ['books-flyout-glass', 'books-glass', 0],
+          ['chapters-flyout-short', 'chapters-short', 0], ['chapters-flyout-glass', 'chapters-glass', 0]
+        ];
+        var on = {};
+        for (var i = 0; i < bools.length; i++) {
+          var b = bools[i], s = get(b[0]);
+          on[b[1]] = s === null ? !!b[2] : s === '1';
+        }
+        // Strips and Columns exclude each other; Columns wins.
+        if (on['shelf-strips'] && on['shelf-columns']) on['shelf-strips'] = false;
+        for (var c in on) if (on[c]) html.classList.add(c);
+        var art = get('shelf-spine-art');
+        if (['cloth', 'cover', 'strip', 'tile'].indexOf(art) < 0) art = get('shelf-spine-covers') === '1' ? 'cover' : 'cloth';
+        html.classList.add('spine-art-' + art);
+        var blend = get('shelf-spine-blend');
+        if (['none', 'multiply', 'screen', 'overlay', 'difference', 'luminosity'].indexOf(blend) < 0) blend = 'none';
+        html.classList.add('spine-blend-' + blend);
+        var lh = get('reader-line-height');
+        if (['tight', 'snug', 'normal', 'loose'].indexOf(lh) < 0) lh = 'tight';
+        html.classList.add('read-lh-' + lh);
+        var rf = get('reader-font');
+        if (['book', 'app', 'literata', 'source-serif', 'atkinson', 'lexend', 'georgia', 'gloock', 'mincho', 'cal-sans', 'special-elite', 'homemade-apple', 'press-start', 'jetbrains-mono'].indexOf(rf) < 0) rf = 'book';
+        html.classList.add('read-font-' + rf);
+        // Interface font (prefs.ts UiFont): the chrome's typeface, styles.css html.ui-font-*.
+        var uf = get('ui-font');
+        if (['plus-jakarta', 'system', 'atkinson', 'lexend', 'literata', 'source-serif', 'georgia', 'jetbrains-mono', 'share-tech-mono', 'cal-sans', 'special-elite'].indexOf(uf) < 0) uf = 'default';
+        html.classList.add('ui-font-' + uf);
+        var skin = get('ui-skin');
+        if (skin === 'reel') skin = 'spec-sheet'; // old name (prefs.ts renamed)
+        if (['none', 'console', 'zine', 'rice', 'spec-sheet'].indexOf(skin) < 0) skin = 'none';
+        html.classList.add('skin-' + skin);
+        // Skin owns the font (prefs.ts SkinOwnsFont): the Font override steps aside under a skin.
+        if (get('skin-owns-font') === '1') {
+          html.classList.add('skin-owns-font');
+          if (skin !== 'none') html.classList.add('skin-font');
+        }
+        // Zine is day-only: no night mode under it (src/lib/theme.ts effectiveBase).
+        if (skin === 'zine' || skin === 'spec-sheet') html.setAttribute('data-theme', 'light');
+        // Rice is night-only.
+        if (skin === 'rice') html.setAttribute('data-theme', 'dark');
+      } catch (e) { /* defaults */ }
+    })();
+    </script>
+    <link rel="stylesheet" href="/css/styles.css">
+    <link rel="stylesheet" href="/css/collections.css">
+    <!-- The library pages' former inline styles, scoped per body.page-* class. -->
+    <link rel="stylesheet" href="/css/pages.css">
+    <!-- Pages ported after the switch-over (2026-10-12), one sheet each. -->
+    <link rel="stylesheet" href="/css/browse.css">
+    <link rel="stylesheet" href="/css/page-login.css">
+    <link rel="stylesheet" href="/css/page-paste.css">
+    <link rel="stylesheet" href="/css/page-status.css">
+    <link rel="stylesheet" href="/css/dev-pages.css">
+    <!-- Only what this port adds; styles.css above is reused verbatim. -->
+    <link rel="stylesheet" href="/css/app.css">
+    <link rel="stylesheet" href="/css/notes-board.css">
+    <!-- Skins (Settings ▸ Appearance ▸ Skin) restyle everything above: keep last. -->
+    <link rel="stylesheet" href="/css/skins.css">
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+    <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png">
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+    <link rel="alternate icon" href="/favicon.ico" sizes="16x16 32x32 48x48">
+</head>
+<body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+</body>
+</html>
