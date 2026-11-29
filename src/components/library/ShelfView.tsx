@@ -61,6 +61,7 @@ import {
 } from '../../lib/shelf';
 import { displayTitle } from '../../lib/titles';
 import type { BookSummary } from '../../lib/types';
+import { promptDialog } from '../../lib/dialog';
 
 const DRAG_TYPE = 'text/shelf-tokens';
 
@@ -608,8 +609,8 @@ export default function ShelfView({ books }: { books: BookSummary[] }) {
                                 <button
                                     type="button"
                                     className="shelf-tool-btn"
-                                    onClick={() => {
-                                        const url = prompt('Image URL for the shelf (a plant, bookend, photo…):');
+                                    onClick={async () => {
+                                        const url = await promptDialog('Image URL for the shelf (a plant, bookend, photo…):');
                                         if (url && url.trim()) setCustom(insertToken(books, custom, imageToken(url)));
                                     }}
                                 >

@@ -130,6 +130,17 @@ export interface Sentence {
     noRead?: boolean;
     /** Why it was silenced — the matching rule or 'manual'. */
     noReadWhy?: string;
+    /**
+     * Set client-side when the sentence sits inside an h1–h6: which heading
+     * element (an ordinal within the chapter), its level and its whole text.
+     * What a 'section' do-not-read rule matches and measures its run by.
+     */
+    heading?: SentenceHeading;
+}
+export interface SentenceHeading {
+    id: number;
+    level: number;
+    text: string;
 }
 
 export interface ChapterPayload {
@@ -227,6 +238,8 @@ export interface Bookmark {
 
 export interface Note extends Omit<Bookmark, 'sentenceIndex' | 'sentenceEndIndex'> {
     note: string;
+    /** When `text` is a phrase picked out of a sentence: the whole sentence(s) it came from. */
+    context?: string;
     /** Null only for an AI turn asked before playback started; it then navigates to the top of its section. */
     sentenceIndex: number | null;
     sentenceEndIndex?: number | null;
@@ -240,6 +253,18 @@ export interface Note extends Omit<Bookmark, 'sentenceIndex' | 'sentenceEndIndex
     source?: string;
     /** Which side of an AI exchange this turn is. */
     role?: 'user' | 'assistant';
+    /** Emoji reactions, in the order they were added; one of each at most. See REACTIONS. */
+    reactions?: string[];
+    /** Id of the category it is filed under (see noteCategories); one at most. */
+    category?: string;
+    /**
+     * A minor note: running commentary written to keep up with the material,
+     * not a thought worth keeping. Listed in its own panel, out of the way of
+     * the notes that matter.
+     */
+    minor?: boolean;
+    /** #rrggbb of its own, overriding its category's colour. */
+    color?: string;
     updatedAt?: string;
     sessionId?: string;
 }
@@ -543,7 +568,8 @@ export interface NoReadMark {
     createdAt?: string;
 }
 
-export type NoReadRuleMode = 'starts' | 'contains' | 'exact';
+/** 'section' silences a heading that matches and every line under it, up to the next heading of the same or a shallower level. */
+export type NoReadRuleMode = 'starts' | 'contains' | 'exact' | 'section';
 
 /** "Skip any line that begins with / contains / is exactly …". */
 export interface NoReadRule {

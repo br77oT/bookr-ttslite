@@ -75,7 +75,7 @@ export default function ReaderFoot({ onOpenAsk, onReport, children }: Props) {
                     }}
                 />
                 <button id="reportBtn" className="reader-report-btn" type="button" title="Report a problem with this book" aria-label="Report a problem with this book" onClick={onReport}>
-                    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                         <path d="M17 14V3" />
                         <path d="M9.4 18.1 10.3 14H4.6a2 2 0 0 1-2-2.5l2.2-7.5A2 2 0 0 1 6.7 3H17v11h-1.6a2 2 0 0 0-1.7 1l-2.3 4a2.8 2.8 0 0 1-2-3.9z" />
                     </svg>

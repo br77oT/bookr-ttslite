@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { API } from '../../lib/api';
 import { store } from '../../lib/storage';
 import type { ImportJob } from '../../lib/types';
+import { confirmDialog } from '../../lib/dialog';
 
 // Floating import-jobs panel. Port of public/js/import-jobs.js. Include on
 // any page; it polls /api/jobs and shows every queued/running import with
@@ -111,7 +112,7 @@ export default function ImportJobsPanel({ watch = [] }: { watch?: string[] }) {
                                         className="impjobs-x"
                                         title="Cancel this import"
                                         onClick={async () => {
-                                            if (!confirm(`Cancel importing "${j.label}"?`)) return;
+                                            if (!await confirmDialog(`Cancel importing "${j.label}"?`)) return;
                                             await API.cancelImport(j.id).catch(() => undefined);
                                             void refresh();
                                         }}

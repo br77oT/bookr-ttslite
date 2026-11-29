@@ -12,6 +12,7 @@
  * `textContent` (and therefore the spoken text) never changes.
  */
 
+import { addCopyButtons } from './codeCopy';
 import { CODE_TAGGED_EVENT, runCodeTagging, type SentenceElement } from './codeDetect';
 import { lib } from './config';
 
@@ -449,12 +450,25 @@ const JS_TOKEN_RE =
 export function detectCodeLanguage(text: string): 'python' | 'javascript' | null {
     let py = 0;
     let js = 0;
-    if (/^\s*(def |from \w+ import|import \w+$|elif |print\()/m.test(text)) py += 3;
+    if (/^\s*((async )?def |class \w+(\(|:)|from [\w.]+ import|import [\w.]+$|elif |print\(|@[\w.]+$)/m.test(text)) py += 3;
     if (/\bself\b|^\s*#/m.test(text)) py += 2;
     if (/=>|;\s*$|\b(const|let|var)\s|\bfunction\b/m.test(text)) js += 2;
     if (/\/\/|\bconsole\.log\b/.test(text)) js += 2;
-    if (py === 0 && js === 0) return null;
+    if (py === 0 && js === 0) {
+        // Plain JSON: the JavaScript tokenizer colours its strings and numbers.
+        return /^\s*"[^"\n]+"\s*:/m.test(text) ? 'javascript' : null;
+    }
     return py >= js ? 'python' : 'javascript';
+}
+
+/**
+ * A listing's text with one line per line. A block the reader built from
+ * paragraphs (pre.code-auto) has no newlines in its textContent — the lines
+ * are elements — so the language detector would see one endless line.
+ */
+export function codeTextOf(pre: HTMLElement): string {
+    const lines = pre.querySelectorAll('.code-auto-line');
+    return lines.length ? Array.from(lines, (l) => l.textContent ?? '').join('\n') : (pre.textContent ?? '');
 }
 
 function tokenizeCodeNode(textNode: Text, lang: 'python' | 'javascript') {
@@ -497,22 +511,44 @@ function tokenizeCodeNode(textNode: Text, lang: 'python' | 'javascript') {
     }
 }
 
+/**
+ * A span a publisher's own tokenizer left behind: Pygments short classes
+ * (O'Reilly) or highlight.js tokens (Packt). These are the classes the
+ * stylesheet's palette colours. A Packt book also wraps every *line* in a
+ * bare <code class="hljs-code"> (or hljs-con for a console transcript) with
+ * no tokens inside — that is a container, not highlighting, and such a
+ * listing still needs tokenizing here.
+ */
+const PUBLISHER_TOKEN_SELECTOR = [
+    'k', 'kn', 'kd', 'kc', 'kt', 'kr', 'ow',
+    's', 's1', 's2', 'sd', 'sb', 'sa', 'si', 'se', 'sx',
+    'c', 'c1', 'cm', 'cp', 'ch', 'cs',
+    'm', 'mi', 'mf', 'mh', 'mo', 'mb',
+    'nf', 'fm', 'nd', 'nc', 'nb',
+]
+    .map((c) => `span.${c}`)
+    .concat('span[class^="hljs-"]', 'span[class*=" hljs-"]')
+    .join(', ');
+
+export const publisherTokenized = (pre: HTMLElement) => !!pre.querySelector(PUBLISHER_TOKEN_SELECTOR);
+
 export function applyCodeHighlighting(root: HTMLElement) {
+    addCopyButtons(root);
     root.querySelectorAll<HTMLElement>('pre').forEach((pre) => {
         if (pre.dataset.hl) return;
         pre.dataset.hl = '1';
-        // Already tokenized by the publisher (Pygments <code class> spans)
-        if (pre.querySelector('code[class]')) return;
+        if (publisherTokenized(pre)) return;
 
         const declared = (pre.dataset.codeLanguage || '').toLowerCase();
         const lang = ['python', 'py'].includes(declared)
             ? 'python'
-            : ['javascript', 'js', 'typescript', 'ts'].includes(declared)
+            : ['javascript', 'js', 'typescript', 'ts', 'json'].includes(declared)
               ? 'javascript'
-              : detectCodeLanguage(pre.textContent ?? '');
+              : detectCodeLanguage(codeTextOf(pre));
         if (!lang) return;
 
-        collectTextNodes(pre, '.tok-com, .tok-str, .tok-kw, .tok-num, .tok-fn, .tok-dec').forEach((n) =>
+        // The caption ("File: …") and the tool buttons are not code.
+        collectTextNodes(pre, '.tok-com, .tok-str, .tok-kw, .tok-num, .tok-fn, .tok-dec, .code-auto-caption, .code-auto-tools, .code-copy-btn').forEach((n) =>
             tokenizeCodeNode(n, lang),
         );
     });

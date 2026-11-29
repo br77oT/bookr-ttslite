@@ -12,7 +12,7 @@
  * a fetched chapter — so a book-wide sweep scores every section identically.
  */
 
-import { codeBlockKey, codeLineScore, detectCodeRuns } from './codeDetect';
+import { codeBlockKey, detectCodeRuns, elementLineScore } from './codeDetect';
 import { getNlp } from './decorations';
 import type { Book, Chapter } from './types';
 
@@ -145,7 +145,7 @@ export function detectCode(root: ParentNode, chapterIndex: number): CodeItem[] {
             if (x.el.classList.contains('code-sentence')) flagged.add(i);
         });
     } else {
-        flagged = detectCodeRuns(items.map((x) => ({ score: codeLineScore(x.text), block: x.block })));
+        flagged = detectCodeRuns(items.map((x) => ({ score: elementLineScore(x.el), block: x.block })));
     }
 
     const runs: { block: Element | null; el: HTMLElement; lines: string[] }[] = [];

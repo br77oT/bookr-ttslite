@@ -16,16 +16,27 @@
  *      (shallowest guess per class wins) and clamped (nothing more than one
  *      level past its predecessor).
  *
+ * A "File: app/main.py" paragraph right before a run is the listing's own
+ * label (the shape some tutorial-style books use), and is carried into the
+ * block as its caption.
+ *
  * The sentence elements are *moved*, never replaced, so highlighting, notes and
  * the play position still point at live nodes — and reverting is genuinely the
  * original markup. This has to stay imperative on the injected DOM: React does
  * not own the chapter's children (see CONTEXT.md).
  */
 
+import { copyButton } from './codeCopy';
+import { CODEY, codeLineScore, guessLanguage } from './codeDetect';
+
 export const MIN_LINES = 3;
 export const INDENT = '    ';
 export const MAX_DEPTH = 8;
 const CLOSED_PARENTS = new Set(['UL', 'OL', 'DL', 'TABLE', 'THEAD', 'TBODY', 'TFOOT', 'TR', 'SELECT']);
+/** A paragraph that names the file a listing goes in. */
+export const FILE_LABEL_RE = /^(file(name)?|path)\s*:\s*\S+/i;
+/** A class worn by this share of a run's lines (or more) is its paragraph style, not an indent level. */
+export const DOMINANT_CLASS_SHARE = 0.8;
 
 export interface LineEntry {
     text: string;
@@ -42,25 +53,116 @@ export interface LineEntry {
 /**
  * Indent by reading the code: a line that opens a block indents what comes
  * after it, a line that closes one sits back out with its opener.
+ *
+ * Python has no closers, so its definitions do the job: every `class` and
+ * every plain `def` sits at module level — the depth of the first definition
+ * seen (nested classes and closures being rare in a book listing) — a method
+ * (a `def` taking `self` or `cls` — on the same line or the next, for a
+ * signature split one parameter per line) one level inside the last class,
+ * and a decorator takes the depth of the definition under it. Without this
+ * every class after the first would nest inside the one before it.
+ *
+ * A bracket left open at the end of a line indents what follows until the
+ * line that closes it, so a call or signature spread over several lines
+ * hangs one level in, and the lone `)` comes back out.
+ *
+ * After `return`, `raise`, `break`, `continue` or `pass` the block is over —
+ * anything at the same depth would be unreachable — so the next line (unless
+ * it is an `else`/`except`, which places itself) comes out a level.
  */
 export function structuralDepths(texts: string[]): number[] {
     const depths: number[] = [];
     let depth = 0;
-    for (const raw of texts) {
-        const t = raw.trim();
+    let topDepth = -1; // where the listing's definitions live
+    let classDepth = -1; // depth of the last `class` line
+    let pendingDecorators = 0; // `@…` lines waiting for the definition under them
+    let open = 0; // brackets left open by the lines so far
+    let depthBeforeOpen = 0; // where to come back to when they close
+    let terminated = false; // the previous statement ended its block
+    let terminatorOpen = false; // a return/raise whose brackets are still open
+    let blockBraces = 0; // `{`-at-the-end blocks currently open
+    let terminatorBrace = -1; // the blockBraces level a `return {` ends at, or -1
+    const isMethod = (i: number) => {
+        const t = texts[i].trim();
+        if (/^(async\s+)?def\s+\w+\s*\(\s*(self|cls)\b/.test(t)) return true;
+        const next = texts[i + 1]?.trim() ?? '';
+        return /^(async\s+)?def\s+\w+\s*\(\s*$/.test(t) && /^(self|cls)\b/.test(next);
+    };
+    for (let i = 0; i < texts.length; i++) {
+        const t = texts[i].trim();
+        const elseLike = /^(else|elif|except|finally|catch|case|default)\b/.test(t);
         let here = depth;
-        if (/^(\}|\)|\]|end\b|<\/)/.test(t) || /^(else|elif|except|finally|catch|case|default)\b/.test(t)) {
+        if (open > 0 && /^[)\]}]/.test(t)) {
+            here = depthBeforeOpen;
+        } else if (open > 0) {
+            here = depth; // a continuation line, already hanging one in
+        } else if (/^(\}|\)|\]|end\b|<\/)/.test(t) || elseLike) {
+            here = Math.max(0, depth - 1);
+        } else if (terminated) {
             here = Math.max(0, depth - 1);
         }
-        depths.push(here);
-        depth = /[:{]\s*$/.test(t) ? here + 1 : here;
+        terminated = false;
+        if (open > 0 || /^[)\]}]/.test(t) || elseLike) {
+            // placed above
+        } else if (isMethod(i)) {
+            here = classDepth >= 0 ? classDepth + 1 : here;
+        } else if (/^class\s+\w/.test(t) || /^(async\s+)?def\s+\w/.test(t)) {
+            here = topDepth >= 0 ? topDepth : here;
+            topDepth = here;
+            if (t.startsWith('class')) classDepth = here;
+        }
+        if (/^@\w/.test(t)) {
+            pendingDecorators++;
+            depths.push(here);
+        } else {
+            for (let k = depths.length - pendingDecorators; k < depths.length; k++) depths[k] = here;
+            pendingDecorators = 0;
+            depths.push(here);
+        }
+
+        const closesBlock = /^\}/.test(t);
+        if (closesBlock) blockBraces = Math.max(0, blockBraces - 1);
+
+        // Bracket balance of this line, strings and comments ignored roughly
+        // (an unbalanced bracket in a comment is rare enough in a book).
+        const code = t.replace(/(["'])(?:\\.|(?!\1).)*\1/g, '').replace(/(#|\/\/).*$/, '');
+        const opens = (code.match(/[([{]/g) || []).length;
+        const closes = (code.match(/[)\]}]/g) || []).length;
+        const wasOpen = open > 0;
+        open = Math.max(0, open + opens - closes);
+        if (open > 0 && !wasOpen) {
+            // Only a bracket opened *by this line* hangs the next ones; a
+            // brace that opens a block (`{` at the end) is the block rule's.
+            if (/\{\s*$/.test(t)) open = 0;
+            else depthBeforeOpen = here;
+        }
+        if (open > 0) depth = (wasOpen ? depthBeforeOpen : here) + 1;
+        else depth = /[:{]\s*$/.test(t) ? here + 1 : here;
+
+        const opensBlock = open === 0 && /\{\s*$/.test(t);
+        if (opensBlock) blockBraces++;
+
+        const terminator = /^(return|raise|break|continue|pass)\b/.test(t);
+        if (open > 0) terminatorOpen = terminatorOpen || terminator;
+        else if (terminator && opensBlock) {
+            // `return {` — the statement runs on to the brace that closes it.
+            terminatorBrace = blockBraces - 1;
+        } else {
+            terminated = terminator || terminatorOpen;
+            terminatorOpen = false;
+        }
+        if (closesBlock && terminatorBrace >= 0 && blockBraces === terminatorBrace) {
+            terminated = true;
+            terminatorBrace = -1;
+        }
     }
     return depths;
 }
 
 /**
  * Nothing may be deeper than one level past its predecessor, and only if that
- * predecessor opened a block. Coming back out is always allowed.
+ * predecessor opened a block or left a bracket open. Coming back out is
+ * always allowed.
  */
 export function clampDepths(texts: string[], depths: number[]): number[] {
     const out: number[] = [];
@@ -71,7 +173,7 @@ export function clampDepths(texts: string[], depths: number[]): number[] {
         const here = Math.max(0, Math.min(d, ceiling));
         out.push(here);
         prevDepth = here;
-        prevOpens = /[:{]\s*$/.test(texts[i].trim());
+        prevOpens = /[:{([]\s*$/.test(texts[i].trim());
     });
     return out;
 }
@@ -86,7 +188,8 @@ export function compactDepths(depths: number[]): number[] {
 /**
  * Lines the book gave the same class were at the same indent. Let each class
  * vote, and take its *shallowest* guess — the structural pass can only ever
- * indent too far.
+ * indent too far. A class nearly every line wears says nothing about indent
+ * (it is the book's "code paragraph" style), so it gets no vote.
  */
 export function reconcileDepths(entries: { cls: string }[], depths: number[]): number[] {
     const groups = new Map<string, number[]>();
@@ -98,6 +201,7 @@ export function reconcileDepths(entries: { cls: string }[], depths: number[]): n
     const out = depths.slice();
     for (const idxs of groups.values()) {
         if (idxs.length < 2) continue;
+        if (entries.length >= 4 && idxs.length >= entries.length * DOMINANT_CLASS_SHARE) continue;
         const shallowest = Math.min(...idxs.map((i) => depths[i]));
         idxs.forEach((i) => {
             out[i] = shallowest;
@@ -150,9 +254,11 @@ interface Block {
     pre: HTMLPreElement;
     run: HTMLElement[];
     key: string;
+    /** The "File: …" paragraph adopted as the block's caption, if there was one. */
+    caption: HTMLElement | null;
 }
 
-const SVG_ATTRS = 'viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"';
+const SVG_ATTRS = 'viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"';
 const ICON_SPARKLE = `<svg ${SVG_ATTRS} width="12" height="12"><path d="m5 3 1.2 2.8L9 7 6.2 8.2 5 11 3.8 8.2 1 7l2.8-1.2z"/><path d="m14 6 1.6 3.6L19 11l-3.4 1.4L14 16l-1.6-3.6L9 11l3.4-1.4z"/><path d="m18 16 .9 2.1L21 19l-2.1.9L18 22l-.9-2.1L15 19l2.1-.9z"/></svg>`;
 const ICON_UNDO = `<svg ${SVG_ATTRS} width="14" height="14"><path d="M4 6h16"/><path d="M4 11h16"/><path d="M4 16h10"/></svg>`;
 const ICON_REDO = `<svg ${SVG_ATTRS} width="14" height="14"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>`;
@@ -183,12 +289,22 @@ function keyFor(run: HTMLElement[]): string {
     return `${first?.dataset.sentence ?? 'x'}:${run.length}`;
 }
 
+/** The line's label paragraph, when the element right before it names a file. */
+export function captionFor(first: HTMLElement): HTMLElement | null {
+    const prev = first.previousElementSibling as HTMLElement | null;
+    if (!prev || !/^(P|DIV)$/.test(prev.tagName) || prev.querySelector('p, div')) return null;
+    return FILE_LABEL_RE.test((prev.textContent || '').trim()) ? prev : null;
+}
+
 /**
  * Consecutive lines of code, grouped into listings. A "line" is a p/div
- * holding code-tagged sentences and nothing else.
+ * holding code-tagged sentences and nothing else — or, bridging two of those,
+ * one the extractor left without a sentence at all (a lone `)` closing a
+ * call), as long as it is code-shaped.
  */
 export function findRuns(root: HTMLElement): HTMLElement[][] {
     const lines = new Set<HTMLElement>();
+    const sentenceless = new Set<HTMLElement>();
     root.querySelectorAll<HTMLElement>('.sentence.code-sentence').forEach((s) => {
         // Paragraphs and divs only: a list item is part of a list.
         const el = s.closest<HTMLElement>('p, div');
@@ -200,6 +316,15 @@ export function findRuns(root: HTMLElement): HTMLElement[][] {
         for (const one of sentences) if (!one.classList.contains('code-sentence')) return;
         lines.add(el);
     });
+    // A closer closes what came before it, so it joins the line before, never
+    // the one after (a `)` left over from a statement that was not detected
+    // must not glue itself onto the next listing).
+    for (const el of lines) {
+        const sib = el.nextElementSibling as HTMLElement | null;
+        if (!sib || lines.has(sib) || !/^(P|DIV)$/.test(sib.tagName) || sib.querySelector('.sentence, p, div')) continue;
+        if (codeLineScore(sib.textContent) >= CODEY) sentenceless.add(sib);
+    }
+    for (const el of sentenceless) lines.add(el);
 
     const runs: HTMLElement[][] = [];
     let current: HTMLElement[] | null = null;
@@ -229,9 +354,10 @@ export class CodeFormatter {
     apply(enabled: boolean) {
         this.revertAll();
         if (!enabled) return;
-        // Fixed-layout pages place every line absolutely; moving one into a
-        // <pre> would take the page apart.
-        if (this.root.classList.contains('page-image')) return;
+        // Fixed-layout (pdf2htmlEX) pages place every line absolutely; moving
+        // one into a <pre> would take the page apart. Their pages are .pf
+        // whether or not the raster layer (page-image) is on.
+        if (this.root.classList.contains('page-image') || this.root.querySelector('.pf')) return;
         for (const run of findRuns(this.root)) {
             const key = keyFor(run);
             if (this.reverted.has(key)) this.addRestoreButton(run, key, enabled);
@@ -261,20 +387,36 @@ export class CodeFormatter {
         }));
         const depths = inferDepths(entries);
 
+        // Looked up before the <pre> goes in, which would become the line's
+        // previous sibling.
+        const caption = captionFor(run[0]);
+
         const pre = document.createElement('pre');
         pre.className = 'code-auto';
         pre.dataset.codeAuto = key;
+        // Named for the syntax colouring, which otherwise has to guess from
+        // the block's text — and that text, read whole, has no line breaks.
+        pre.dataset.codeLanguage = guessLanguage(entries.map((e) => e.text)).toLowerCase();
         run[0].parentNode?.insertBefore(pre, run[0]);
+
+        if (caption) {
+            caption.classList.add('code-auto-caption');
+            pre.appendChild(caption);
+        }
 
         run.forEach((el, i) => {
             el.classList.add('code-auto-line');
             const depth = Math.min(depths[i], MAX_DEPTH);
-            if (depth > 0) {
+            // Whitespace the line already carries (a lone `)` kept its
+            // non-breaking spaces) counts toward the indent it is owed.
+            const own = (el.textContent || '').match(/^[\s\u00a0]+/)?.[0].length ?? 0;
+            const spaces = depth * INDENT.length - own;
+            if (spaces > 0) {
                 // A real run of spaces, in its own element outside any
                 // sentence, so copying works and the spoken text is untouched.
                 const pad = document.createElement('span');
                 pad.className = 'code-auto-indent';
-                pad.textContent = INDENT.repeat(depth);
+                pad.textContent = ' '.repeat(spaces);
                 el.insertBefore(pad, el.firstChild);
             }
             pre.appendChild(el);
@@ -283,6 +425,7 @@ export class CodeFormatter {
         const tools = document.createElement('div');
         tools.className = 'code-auto-tools';
         tools.appendChild(CodeFormatter.badge());
+        tools.appendChild(copyButton(pre));
         tools.appendChild(
             this.button('undo', 'Show this listing as the book had it', () => {
                 this.reverted.add(key);
@@ -290,14 +433,18 @@ export class CodeFormatter {
             }),
         );
         pre.appendChild(tools);
-        this.blocks.push({ pre, run, key });
+        this.blocks.push({ pre, run, key, caption });
     }
 
     /** Put a block back exactly as it was found. */
     private unformat(block: Block) {
-        const { pre, run } = block;
+        const { pre, run, caption } = block;
         const parent = pre.parentNode;
         if (!parent) return;
+        if (caption) {
+            caption.classList.remove('code-auto-caption');
+            parent.insertBefore(caption, pre);
+        }
         for (const el of run) {
             el.classList.remove('code-auto-line');
             el.querySelectorAll(':scope > .code-auto-indent').forEach((p) => p.remove());

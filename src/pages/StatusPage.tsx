@@ -5,6 +5,8 @@ import { lib } from '../lib/config';
 import { coverAt } from '../lib/covers';
 import { Icon } from '../lib/icons';
 import { usePageClass } from '../hooks/usePageClass';
+import { confirmDialog } from '../lib/dialog';
+import { appToast } from '../lib/toast';
 
 // Library status: every book folder on disk with its size, source file,
 // offline-audio coverage and whether the index knows about it. Port of
@@ -40,7 +42,6 @@ const SvgCheck = () => (
         viewBox="0 0 24 24"
         fill="none"
         stroke="currentColor"
-        strokeWidth="1.8"
         strokeLinecap="round"
         strokeLinejoin="round"
         aria-hidden="true"
@@ -160,13 +161,13 @@ export default function StatusPage() {
 
     const removeOrphans = async () => {
         const names = orphans.map((b) => `  • ${b.title} (${fmtBytes(b.totalBytes)})`).join('\n');
-        if (!confirm(`Permanently delete ${orphans.length} orphaned folder(s)?\n\n${names}\n\nThis cannot be undone.`)) return;
+        if (!await confirmDialog(`Permanently delete ${orphans.length} orphaned folder(s)?\n\n${names}\n\nThis cannot be undone.`)) return;
         setRemoving(true);
         try {
             const result = await StatusApi.removeOrphans();
-            alert(`Removed ${result.removed.length} folder(s), freed ${fmtBytes(result.freedBytes)}.`);
+            appToast(`Removed ${result.removed.length} folder(s), freed ${fmtBytes(result.freedBytes)}.`);
         } catch (err) {
-            alert('Failed: ' + (err as Error).message);
+            appToast('Failed: ' + (err as Error).message);
         }
         setRemoving(false);
         void load();
@@ -183,7 +184,6 @@ export default function StatusPage() {
                         viewBox="0 0 24 24"
                         fill="none"
                         stroke="currentColor"
-                        strokeWidth="1.8"
                         strokeLinecap="round"
                         strokeLinejoin="round"
                         aria-hidden="true"

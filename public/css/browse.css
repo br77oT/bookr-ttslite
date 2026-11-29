@@ -84,6 +84,23 @@ html.narrow :where(body.page-browse) .toolbar button { padding: 0.25rem 0.4rem; 
 }
 :where(body.page-browse) .breadcrumb a:hover { background: var(--ac-tint); }
 :where(body.page-browse) .breadcrumb .crumb-sep { color: var(--line-strong); }
+:where(body.page-browse) .breadcrumb .crumb-path-btn {
+    margin-left: auto;
+    background: none;
+    border: 1px solid var(--line-strong);
+    color: var(--ac-ink);
+    font: inherit;
+    font-size: 0.8em;
+    padding: 0.1rem 0.5rem;
+    cursor: pointer;
+}
+:where(body.page-browse) .breadcrumb .crumb-path-btn:hover { background: var(--ac-tint); }
+:where(body.page-browse) .breadcrumb .crumb-path-input {
+    flex: 1;
+    min-width: 0;
+    font: inherit;
+    padding: 0.15rem 0.35rem;
+}
 :where(body.page-browse) .breadcrumb .crumb-current {
     color: var(--tx-strong);
     font-weight: 600;

@@ -52,6 +52,7 @@ import { IS_MAC_PLATFORM, isBackgroundClick, isBottomShelfClick, openBackgroundT
 import { store } from '../lib/storage';
 import { appToast } from '../lib/toast';
 import type { BookSummary } from '../lib/types';
+import { confirmDialog } from '../lib/dialog';
 
 /** Plain Ctrl+click (Cmd on a Mac) opens the book in a new window; Ctrl+Alt+click is the background-tab variant. */
 const wantsNewWindow = (e: MouseEvent | null | undefined) => !!(e && !e.altKey && (IS_MAC_PLATFORM ? e.metaKey : e.ctrlKey));
@@ -101,6 +102,8 @@ export default function BrowsePage() {
     const [query, setQuery] = useState(() => (params.get('q') || '').trim());
     const [error, setError] = useState<string | null>(null);
     const [roots, setRoots] = useState<FsIndexRoot[]>([]);
+    /** The breadcrumb's path box while it is open (null = showing the crumbs). */
+    const [pathEdit, setPathEdit] = useState<string | null>(null);
     const [sort, setSort] = useState<{ sortBy: SortBy; sortDir: SortDir }>(() => {
         const by = store.get(BrowseKeys.sortBy);
         const dir = parseInt(store.get(BrowseKeys.sortDir) || '', 10);
@@ -205,14 +208,23 @@ export default function BrowsePage() {
         [NARROW],
     );
 
+    const loadSeq = useRef(0);
     const loadDir = useCallback(
         async (dirPath: string | null, q = ''): Promise<FsListing | null> => {
-            narrowScrollReady.current = false; // the "Loading…" placeholder scrolls to 0
+            const seq = ++loadSeq.current;
             setError(null);
-            setPlaceholder('Loading…');
-            try {
-                const data = await BrowseApi.list(dirPath);
-                store.set(BrowseKeys.lastDir, data.path);
+            // A big folder can take seconds to list, so the last listing of
+            // this folder is shown at once and swapped for the fresh one.
+            const saved = dirPath ? store.getJSON<{ path: string; data: FsListing } | null>(BrowseKeys.listingCache, null) : null;
+            const cached = saved && saved.path === dirPath && saved.data?.path === dirPath ? saved.data : null;
+            /** Drop a tag filter this folder's files no longer carry. */
+            const keepTagFilter = (data: FsListing) =>
+                setTagFilter((tf) => {
+                    const next = validTagFilter(tf, folderTags(data.files));
+                    if (next !== tf) store.set(BrowseKeys.tagFilter, next);
+                    return next;
+                });
+            const show = (data: FsListing) => {
                 setCurrent(data);
                 setPlaceholder(null);
                 // Folder clicks clear the search; initial load / Back-Forward restore the one in the URL.
@@ -220,15 +232,29 @@ export default function BrowsePage() {
                 queryRef.current = q;
                 setSearch(null);
                 searchSeq.current++;
-                setTagFilter((tf) => {
-                    const next = validTagFilter(tf, folderTags(data.files));
-                    if (next !== tf) store.set(BrowseKeys.tagFilter, next);
-                    return next;
-                });
+                keepTagFilter(data);
                 if (q) searchTimer.current = setTimeout(() => void runSearch(), 0);
                 restoreNarrowScroll(data.path);
+            };
+            if (cached) show(cached);
+            else {
+                narrowScrollReady.current = false; // the "Loading…" placeholder scrolls to 0
+                setPlaceholder('Loading…');
+            }
+            try {
+                const data = await BrowseApi.list(dirPath);
+                if (seq !== loadSeq.current) return null; // another folder was asked for meanwhile
+                store.set(BrowseKeys.lastDir, data.path);
+                store.setJSON(BrowseKeys.listingCache, { path: data.path, data });
+                // Refreshing a cached listing keeps the search typed in the meantime
+                if (cached) {
+                    setCurrent(data);
+                    keepTagFilter(data);
+                    rerunSearch();
+                } else show(data);
                 return data;
             } catch (err) {
+                if (seq !== loadSeq.current) return null;
                 // A remembered folder may have been deleted — fall back to the root
                 if (dirPath) {
                     store.remove(BrowseKeys.lastDir);
@@ -238,7 +264,7 @@ export default function BrowsePage() {
                 return null;
             }
         },
-        [runSearch, restoreNarrowScroll],
+        [runSearch, rerunSearch, restoreNarrowScroll],
     );
 
     // Where the listing comes from. Framed: state only, no history entries
@@ -524,7 +550,7 @@ export default function BrowsePage() {
     }
 
     async function trashFile(f: FsFile) {
-        if (!confirm(`Move "${f.name}" to _trash?`)) return;
+        if (!await confirmDialog(`Move "${f.name}" to _trash?`, { okLabel: 'Move to trash' })) return;
         try {
             const data = await BrowseApi.trash(f.path);
             dropFile(f.path);
@@ -741,8 +767,39 @@ export default function BrowsePage() {
                     <h1>Browse Files</h1>
                     <p className="subtitle">Open a book straight from your hard drive — it's imported into the library the first time, then reopened from there.</p>
 
-                    <div className="breadcrumb" id="breadcrumb">
-                        {current && (
+                    <div
+                        className="breadcrumb"
+                        id="breadcrumb"
+                        title={pathEdit === null ? 'Click a blank spot to type or paste a folder path' : undefined}
+                        onClick={(e) => {
+                            if (e.target === e.currentTarget && pathEdit === null && current) setPathEdit(current.path);
+                        }}
+                    >
+                        {pathEdit !== null ? (
+                            <input
+                                type="text"
+                                id="pathInput"
+                                className="crumb-path-input"
+                                autoFocus
+                                spellCheck={false}
+                                placeholder="Paste a folder path and press Enter"
+                                value={pathEdit}
+                                onFocus={(e) => e.target.select()}
+                                onChange={(e) => setPathEdit(e.target.value)}
+                                onBlur={() => setPathEdit(null)}
+                                onKeyDown={(e) => {
+                                    if (e.key === 'Escape') {
+                                        // Cancel the edit only — not the Files flyout around it.
+                                        e.nativeEvent.stopPropagation();
+                                        setPathEdit(null);
+                                    } else if (e.key === 'Enter') {
+                                        const p = cleanPastedPath(pathEdit);
+                                        setPathEdit(null);
+                                        if (p && p !== current?.path) openDir(p);
+                                    }
+                                }}
+                            />
+                        ) : current && (
                             <>
                                 {isDbx ? (
                                     <>
@@ -764,6 +821,9 @@ export default function BrowsePage() {
                                         <Crumb label={c.label} current={i === crumbs.length - 1} onClick={(e) => openDir(c.path, e)} />
                                     </span>
                                 ))}
+                                <button type="button" id="pathEditBtn" className="crumb-path-btn" title="Type or paste a folder path" onClick={() => setPathEdit(current.path)}>
+                                    Path…
+                                </button>
                             </>
                         )}
                     </div>
@@ -909,6 +969,13 @@ export default function BrowsePage() {
             )}
         </>
     );
+}
+
+/** A path as pasted from a file manager or shell: no surrounding quotes, no trailing slash. */
+function cleanPastedPath(raw: string): string {
+    let p = raw.trim().replace(/^(['"])(.*)\1$/, '$2').trim();
+    if (p.startsWith('file://')) p = decodeURIComponent(p.slice(7));
+    return p.length > 1 ? p.replace(/\/+$/, '') : p;
 }
 
 function Crumb({ label, icon, current, onClick }: { label: string; icon?: 'home' | 'cloud'; current?: boolean; onClick: (e: MouseEvent) => void }) {

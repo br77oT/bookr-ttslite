@@ -315,6 +315,8 @@ export function useToc(
     const [collapsed, setCollapsed] = useState<Set<number>>(() => new Set());
     const [numbers, setNumbers] = useState(() => store.get('tocNumbers') === '1');
     const [ghost, setGhost] = useState(() => store.get('toc-translucent') === '1');
+    // Long titles truncated with an ellipsis instead of wrapping (remembered per browser).
+    const [nowrap, setNowrap] = useState(() => store.get('tocNowrap') === '1');
     const [activeId, setActiveIdState] = useState<number | null>(null);
     // Bumped whenever the sidebar should bring the highlight into view: an
     // active-entry change, or a depth preset reflowing the list. A single
@@ -393,6 +395,13 @@ export function useToc(
     const toggleNumbers = useCallback(() => {
         setNumbers((v) => {
             store.set('tocNumbers', v ? '0' : '1');
+            return !v;
+        });
+    }, []);
+
+    const toggleNowrap = useCallback(() => {
+        setNowrap((v) => {
+            store.set('tocNowrap', v ? '0' : '1');
             return !v;
         });
     }, []);
@@ -540,6 +549,8 @@ export function useToc(
         numberOf,
         ghost,
         toggleGhost,
+        nowrap,
+        toggleNowrap,
         activeId,
         setActiveId,
         highlightScrollTick,

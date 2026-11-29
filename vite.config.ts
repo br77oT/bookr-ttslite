@@ -1,5 +1,6 @@
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
+import type { Plugin } from 'vite';
 
 // Dev server proxies stand in for the Express host (server/server.js), so the
 // app only ever speaks same-origin paths:
@@ -8,8 +9,26 @@ import react from '@vitejs/plugin-react';
 const LIBRARY = process.env.LIBRARY_URL || 'http://localhost:4005';
 const TTS = process.env.TTS_URL || 'http://localhost:4006';
 
-export default defineConfig({
-  plugins: [react()],
+// One id per build. It busts the browser cache on the unhashed /css/*.css
+// links (pojo serves them with max-age=3600), and lands in /build.json so
+// open tabs notice the new build and reload (src/lib/liveReload.ts).
+const BUILD_ID = process.env.VITEST ? '' : Date.now().toString(36);
+
+function buildStamp(): Plugin {
+  return {
+    name: 'build-stamp',
+    apply: 'build',
+    transformIndexHtml: (html) => html.replace(/href="(\/css\/[^"?]+\.css)"/g, `href="$1?v=${BUILD_ID}"`),
+    generateBundle() {
+      this.emitFile({ type: 'asset', fileName: 'build.json', source: JSON.stringify({ id: BUILD_ID }) });
+    },
+  };
+}
+
+export default defineConfig(({ command }) => ({
+  plugins: [react(), buildStamp()],
+  // Empty under the dev server, which has HMR and needs no reload poll
+  define: { __BUILD_ID__: JSON.stringify(command === 'build' ? BUILD_ID : '') },
   server: {
     port: Number(process.env.PORT) || 5173,
     host: true, // reachable over the LAN, so a phone can read against this laptop
@@ -40,4 +59,4 @@ export default defineConfig({
     // pragma; only the jsdom ones need this setup.
     setupFiles: ['./src/test-setup.ts'],
   },
-});
+}));

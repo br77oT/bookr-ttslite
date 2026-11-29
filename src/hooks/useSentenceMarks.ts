@@ -1,8 +1,14 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { ReaderController } from './useReader';
 import type { NotesController } from './useNotes';
+import { useNoteCategories } from './useNoteCategories';
 import type { SentenceElement } from '../lib/decorations';
+import { noteColor } from '../lib/noteCategories';
 import { highlightSentences, sentencesBetween } from '../lib/selection';
+import { store } from '../lib/storage';
+
+/** Underline the sentences a note was written about — on unless switched off. */
+export const NOTES_UNDERLINE_KEY = 'notes-underline';
 
 interface Args {
     reader: ReaderController;
@@ -62,6 +68,41 @@ export function useSentenceMarks({ reader, notes, onAnnotate }: Args) {
             }
         }
     }, [getRememberForChapter, reader.currentChapterIndex, reader.loadingChapter, reader.sentenceElementsRef]);
+
+    // Underline each sentence a note covers, in the note's colour (its own or
+    // its category's). Where two notes share a line the earlier one's colour
+    // wins. Settings → "Underline noted sentences", or the Notes panel.
+    const [underline, setUnderline] = useState(() => store.get(NOTES_UNDERLINE_KEY) !== '0');
+    useEffect(() => {
+        const onSetting = (e: Event) => {
+            const { key, value } = (e as CustomEvent<{ key: string; value: unknown }>).detail ?? {};
+            if (key === NOTES_UNDERLINE_KEY) setUnderline(value === true || value === '1' || value === 'true');
+        };
+        document.addEventListener('bkr:setting', onSetting);
+        return () => document.removeEventListener('bkr:setting', onSetting);
+    }, []);
+    const { categories } = useNoteCategories();
+    const { getNotesForChapter } = notes;
+    useEffect(() => {
+        const els = reader.sentenceElementsRef.current;
+        els.forEach((el) => {
+            el.classList.remove('noted');
+            el.style.removeProperty('--note-underline');
+        });
+        if (!underline || reader.loadingChapter) return;
+        const chapterNotes = getNotesForChapter(reader.currentChapterIndex)
+            .filter((n) => Number.isInteger(n.sentenceIndex))
+            .sort((a, b) => +new Date(a.createdAt) - +new Date(b.createdAt));
+        if (!chapterNotes.length) return;
+        for (const el of els) {
+            const ds = parseInt(el.dataset.sentence ?? '', 10);
+            const note = chapterNotes.find((n) => ds >= (n.sentenceIndex as number) && ds <= (n.sentenceEndIndex ?? (n.sentenceIndex as number)));
+            if (!note) continue;
+            el.classList.add('noted');
+            const color = noteColor(note, categories);
+            if (color) el.style.setProperty('--note-underline', color);
+        }
+    }, [underline, categories, getNotesForChapter, reader.currentChapterIndex, reader.loadingChapter, reader.sentenceElementsRef]);
 
     // Pointer gestures on the content viewer. Delegated, so they survive the
     // decoration passes that rebuild sentence markup.
@@ -139,6 +180,16 @@ export function useSentenceMarks({ reader, notes, onAnnotate }: Args) {
             if (e.button !== 0) return;
             const sentence = (e.target as HTMLElement).closest('[data-sentence]') as SentenceElement | null;
             if (!sentence) return;
+            // Ctrl+Shift+click (Cmd+Shift on a Mac) reads from here — same as
+            // Alt+click, for desktops whose window manager eats Alt+click. On
+            // a link it stays the global "pin to bottom shelf" (linkClicks.ts).
+            if ((e.ctrlKey || e.metaKey) && e.shiftKey && !e.altKey) {
+                if ((e.target as HTMLElement).closest('a[href]')) return;
+                e.preventDefault();
+                window.getSelection()?.removeAllRanges();
+                ref.current.reader.playFromElement(sentence);
+                return;
+            }
             if ((e.ctrlKey || e.metaKey) && !e.altKey) {
                 // Ctrl+click on a link is "open in a new tab" — leave that alone
                 if ((e.target as HTMLElement).closest('a[href]')) return;
@@ -146,6 +197,13 @@ export function useSentenceMarks({ reader, notes, onAnnotate }: Args) {
                 // Ctrl/Shift+click can extend the text selection; not what was meant
                 window.getSelection()?.removeAllRanges();
                 ref.current.notes.toggleBookmarkOnSentence(sentence, ref.current.reader.currentChapterIndex);
+                return;
+            }
+            // Alt+click reads from here. preventDefault also stops Chrome
+            // downloading a link the click happened to land on.
+            if (e.altKey && !e.ctrlKey && !e.metaKey && !e.shiftKey) {
+                e.preventDefault();
+                ref.current.reader.playFromElement(sentence);
                 return;
             }
             if (e.shiftKey || e.altKey) return;
@@ -179,6 +237,16 @@ export function useSentenceMarks({ reader, notes, onAnnotate }: Args) {
     // by useReader's position restore; `ds` is a DOM data-sentence id, resolved
     // here once that chapter's sentences are on screen.
     const deepLinkDone = useRef(false);
+    // The 150 ms timer lives in a ref: `reader` is a new object every render,
+    // so an effect cleanup would cancel it before it fired and the link would
+    // silently land at the top of the chapter. Cleared only on unmount.
+    const deepLinkTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+    useEffect(
+        () => () => {
+            if (deepLinkTimer.current) clearTimeout(deepLinkTimer.current);
+        },
+        [],
+    );
     useEffect(() => {
         if (deepLinkDone.current || reader.loadingChapter) return;
         const qs = new URLSearchParams(location.search);
@@ -195,9 +263,9 @@ export function useSentenceMarks({ reader, notes, onAnnotate }: Args) {
         const el = els.find((e) => parseInt(e.dataset.sentence ?? '', 10) === ds);
         if (!el) return;
         // After useReader's own landing scroll (100 ms) so it does not win.
-        const t = setTimeout(() => {
+        deepLinkTimer.current = setTimeout(() => {
+            deepLinkTimer.current = null;
             if (reader.movePlayPositionTo(el)) reader.highlightSentence(reader.playerRef.current?.getCurrentIndex() ?? 0, true);
         }, 150);
-        return () => clearTimeout(t);
     }, [reader, reader.loadingChapter, reader.currentChapterIndex]);
 }

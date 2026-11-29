@@ -42,7 +42,7 @@ export default function SlideFoot({ slideshow }: { slideshow: SlideshowControlle
                             the only place anyone will look for it. */}
                         <button id="slideContinueBtn" className="slide-continue-btn" type="button" title="Press 1" onClick={() => slideshow.advance()}>
                             <span id="slideContinueLabel">{view.building ? 'Continue' : 'Next section'}</span>
-                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                                 <polyline points="9 5 16 12 9 19" />
                             </svg>
                             <span className="slide-continue-key" aria-hidden="true">

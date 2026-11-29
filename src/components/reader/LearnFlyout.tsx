@@ -23,11 +23,13 @@ interface Props {
     viewerRef: React.RefObject<HTMLElement | null>;
     /** Extra rail buttons (Beside, margin, Ask, …), after the separator. */
     railExtras?: ReactNode;
+    /** Buttons above the Learn views, at the top of the rail (Notes, Ask, Beside). */
+    railLeading?: ReactNode;
 }
 
 const MIN_WIDTH = 320;
 
-export default function LearnFlyout({ learn, currentChapter, contentAreaRef, viewerRef, railExtras }: Props) {
+export default function LearnFlyout({ learn, currentChapter, contentAreaRef, viewerRef, railExtras, railLeading }: Props) {
     const flyoutRef = useRef<HTMLDivElement>(null);
     const panelRef = useRef<HTMLDivElement>(null);
     const [mobile, setMobile] = useState(() => document.body.classList.contains('mobile-mode'));
@@ -189,7 +191,7 @@ export default function LearnFlyout({ learn, currentChapter, contentAreaRef, vie
         <div
             id="learnFlyout"
             ref={flyoutRef}
-            className={`learn-flyout${hidden ? ' hidden' : ''}${railOnly ? ' learn-collapsed' : ''}`}
+            className={`learn-flyout learn-view-${learn.view}${hidden ? ' hidden' : ''}${railOnly ? ' learn-collapsed' : ''}`}
             aria-label="Learning tools"
         >
             <div
@@ -207,7 +209,7 @@ export default function LearnFlyout({ learn, currentChapter, contentAreaRef, vie
             <div className="learn-panel" ref={panelRef}>
                 <div className="learn-head">
                     <span className="learn-title">
-                        <svg className="ico" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                        <svg className="ico" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                             <path d="m2.5 8.5 9.5-4.5 9.5 4.5L12 13z" />
                             <path d="M6.5 10.5V16c0 1.7 2.5 3 5.5 3s5.5-1.3 5.5-3v-5.5" />
                             <path d="M21.5 8.5V14" />
@@ -241,7 +243,7 @@ export default function LearnFlyout({ learn, currentChapter, contentAreaRef, vie
                         Open
                     </button>
                     <button id="learnCloseBtn" className="learn-close" type="button" title="Close" aria-label="Close learning tools" onClick={learn.hide}>
-                        <svg className="ico" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                        <svg className="ico" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                             <path d="m6 6 12 12" />
                             <path d="m18 6-12 12" />
                         </svg>
@@ -353,16 +355,19 @@ export default function LearnFlyout({ learn, currentChapter, contentAreaRef, vie
             </div>
 
             <LearnRail
+                leading={railLeading}
                 view={learn.open ? learn.view : null}
                 onView={(v) => {
+                    // A click on the button that is already lit closes the panel
+                    if (learn.open && learn.view === v) {
+                        learn.hide();
+                        return;
+                    }
                     learn.setView(v);
                     // With the panel closed the rail is the only thing showing,
                     // so a click on it is a request to open that list.
                     if (!learn.open) learn.show();
                 }}
-                // The single clicks already picked the view; the second tap is
-                // "and now put it away".
-                onViewDoubleClick={() => learn.open && learn.hide()}
             >
                 {railExtras}
             </LearnRail>

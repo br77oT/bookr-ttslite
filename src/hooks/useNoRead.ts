@@ -44,6 +44,27 @@ import type { ReaderController } from './useReader';
 
 const NO_READ_TITLE = 'Not read aloud';
 
+/**
+ * Note on each sentence-data object which heading (h1–h6) it sits in, if any,
+ * so a 'section' rule can find its heading and know where the section ends.
+ * Done per chapter load on the same objects the player holds.
+ */
+function tagHeadings(els: SentenceElement[]): void {
+    const ids = new Map<Element, number>();
+    for (const el of els) {
+        const data = el._sentenceData;
+        if (!data || data.heading) continue;
+        const h = el.closest('h1, h2, h3, h4, h5, h6');
+        if (!h) continue;
+        let id = ids.get(h);
+        if (id === undefined) {
+            id = ids.size;
+            ids.set(h, id);
+        }
+        data.heading = { id, level: parseInt(h.tagName.slice(1), 10) || 6, text: (h.textContent ?? '').trim() };
+    }
+}
+
 interface Args {
     bookId: string;
     reader: ReaderController;
@@ -115,6 +136,7 @@ export function useNoRead({ bookId, reader, getChapterTitle, toast, show }: Args
         sentenceData.current = data.length
             ? data
             : els.map((el) => ({ index: parseInt(el.dataset.sentence ?? '', 10), text: (el.textContent ?? '').trim() }));
+        tagHeadings(els);
     };
 
     /** Re-decide the loaded chapter and repaint it. */
@@ -140,6 +162,7 @@ export function useNoRead({ bookId, reader, getChapterTitle, toast, show }: Args
         (sentences: Sentence[], els: SentenceElement[]) => {
             sentenceData.current = sentences || [];
             elements.current = els || [];
+            tagHeadings(elements.current);
             refresh();
         },
         [refresh],
@@ -310,7 +333,11 @@ export function useNoRead({ bookId, reader, getChapterTitle, toast, show }: Args
         [commit],
     );
 
-    /** "Never read lines like this…": pre-fill the form with the line's opening words and open the panel. */
+    /**
+     * "Never read lines like this…": pre-fill the form with the line's opening
+     * words and open the panel. On a heading the form offers a section rule
+     * for the whole heading instead (opts.mode = 'section').
+     */
     const addRuleFromText = useCallback((text: string, opts: { mode?: NoReadRuleMode; words?: number } = {}) => {
         const mode = opts.mode ?? 'starts';
         const value = seedFromText(text, { mode, words: opts.words });

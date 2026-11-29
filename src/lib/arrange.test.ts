@@ -3,7 +3,9 @@ import {
     applyBoardFilters,
     boardSize,
     cleanLayoutName,
+    cleanWish,
     dropItems,
+    itemKey,
     filterShelf,
     listOrder,
     newGroupSpot,
@@ -234,5 +236,35 @@ describe('applyBoardFilters', () => {
         expect(r.hiddenGroups.size).toBe(0); // g2 is pinned although nothing in it matches
         expect(r.hiddenCards.has('g1|b:b')).toBe(false); // the pinned card stays
         expect([...r.hiddenCards]).toEqual(['g2|b:c']); // an unpinned non-match still hides
+    });
+});
+
+describe('wishes', () => {
+    it('cleanWish needs a title and tidies both fields', () => {
+        expect(cleanWish('  ', 'x')).toBeNull();
+        expect(cleanWish(null, null)).toBeNull();
+        expect(cleanWish('  Dune   Messiah ', '  Frank  Herbert ')).toEqual({ title: 'Dune Messiah', author: 'Frank Herbert' });
+        expect(cleanWish('Dune', undefined)).toEqual({ title: 'Dune', author: '' });
+    });
+
+    it('a wish card has its own key and counts as placed', () => {
+        expect(itemKey({ wishId: 'w1', note: '' })).toBe('w:w1');
+        const groups = [group('a', [{ wishId: 'w1', note: '' }]), group('b', [{ wishId: 'w1', note: '' }, { bookId: 'b1', note: '' }])];
+        expect(placedCount(groups, 'w1')).toBe(2);
+    });
+
+    it('drops a wish into a group once', () => {
+        const groups = [group('a', [{ bookId: 'b1', note: '' }])];
+        const r = dropItems(groups, { kind: 'wish', wishId: 'w1' }, { groupId: 'a', at: 0 });
+        expect(r.groups[0].items.map(itemKey)).toEqual(['w:w1', 'b:b1']);
+        const again = dropItems(r.groups, { kind: 'wish', wishId: 'w1' }, { groupId: 'a', at: 2 });
+        expect(again.items).toEqual([]);
+    });
+
+    it('moves a wish card between groups', () => {
+        const groups = [group('a', [{ wishId: 'w1', note: 'n' }]), group('b')];
+        const r = dropItems(groups, { kind: 'card', groupId: 'a', index: 0 }, { groupId: 'b', at: 0 });
+        expect(r.groups[0].items).toEqual([]);
+        expect(r.groups[1].items).toEqual([{ wishId: 'w1', note: 'n' }]);
     });
 });

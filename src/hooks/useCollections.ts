@@ -20,6 +20,8 @@ import { API } from '../lib/api';
 import { collKey, deleteConfirm, sortCollections, visibleCollections } from '../lib/collections';
 import { store } from '../lib/storage';
 import type { BookSummary, Collection, CollectionTask, SharedCollection } from '../lib/types';
+import { confirmDialog } from '../lib/dialog';
+import { appToast } from '../lib/toast';
 
 export interface CollState {
     /** Every collection, hidden ones included, in dock order. */
@@ -98,7 +100,7 @@ function changed() {
     announce();
 }
 
-const fail = (err: unknown) => alert('Error: ' + (err as Error).message);
+const fail = (err: unknown) => appToast('Error: ' + (err as Error).message);
 
 // ---- toast (the dock's own small pill, styled by collections.css) ----------
 
@@ -208,7 +210,7 @@ export const collActions = {
     async destroy(id: number) {
         const c = byId(id);
         if (!c) return false;
-        if (!confirm(deleteConfirm(c))) return false;
+        if (!await confirmDialog(deleteConfirm(c))) return false;
         try {
             await API.deleteCollection(String(id));
             set({ all: state.all.filter((x) => x.id !== id), detailId: state.detailId === id ? null : state.detailId });

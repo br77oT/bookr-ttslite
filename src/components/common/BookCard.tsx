@@ -10,6 +10,8 @@ import { displayTitle, shortTitle } from '../../lib/titles';
 import type { AudioSummary, BookSummary, ShareLevel } from '../../lib/types';
 import CoverImg from './CoverImg';
 import TagEditor from './TagEditor';
+import { confirmDialog } from '../../lib/dialog';
+import { appToast } from '../../lib/toast';
 
 function AudioBadge({ audio }: { audio?: AudioSummary }) {
     if (!audio || audio.status === 'none') return null;
@@ -164,6 +166,24 @@ export interface BookCardProps {
     onDragStart?: (e: React.DragEvent, id: string) => void;
     onDragEnd?: (e: React.DragEvent) => void;
     onTagClick?: (tag: string) => void;
+    /** Show the publication year and how long ago the book was last opened (the home page's Recent Books). */
+    showRecency?: boolean;
+}
+
+/** "today" / "1 day ago" / "12 days ago" from an ISO date. */
+function daysAgo(iso?: string | null): string {
+    if (!iso) return '';
+    const t = new Date(iso).getTime();
+    if (isNaN(t)) return '';
+    const start = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
+    const n = Math.round((start(new Date()) - start(new Date(t))) / 86400000);
+    if (n <= 0) return 'today';
+    return n === 1 ? '1 day ago' : `${n} days ago`;
+}
+
+/** The four-digit year out of "2016-02-19", "2016" or similar. */
+function publishYear(date?: string | null): string {
+    return date?.match(/\d{4}/)?.[0] ?? '';
 }
 
 export default function BookCard({
@@ -183,6 +203,7 @@ export default function BookCard({
     onDragStart,
     onDragEnd,
     onTagClick,
+    showRecency = false,
 }: BookCardProps) {
     const [pinnedAt, setPinnedAt] = useState(book.pinnedAt ?? null);
     const [boardAt, setBoardAt] = useState(book.boardAt ?? null);
@@ -247,12 +268,12 @@ export default function BookCard({
 
     async function handleDelete(e: React.MouseEvent) {
         stop(e);
-        if (!confirm(`Move "${book.title}" to trash?`)) return;
+        if (!await confirmDialog(`Move "${book.title}" to trash?`)) return;
         try {
             await API.deleteBook(book.id);
             onDelete?.(book.id);
         } catch (err) {
-            alert('Error: ' + (err as Error).message);
+            appToast('Error: ' + (err as Error).message);
         }
     }
 
@@ -264,7 +285,7 @@ export default function BookCard({
             setPinnedAt(result.pinnedAt);
             onPinChange?.(book);
         } catch (err) {
-            alert('Error: ' + (err as Error).message);
+            appToast('Error: ' + (err as Error).message);
         }
     }
 
@@ -276,7 +297,7 @@ export default function BookCard({
             setBoardAt(result.boardAt);
             onBoardChange?.(book);
         } catch (err) {
-            alert('Error: ' + (err as Error).message);
+            appToast('Error: ' + (err as Error).message);
         }
     }
 
@@ -288,7 +309,7 @@ export default function BookCard({
             announceShareChange(book.id, result.share);
             setShareOpen(false);
         } catch (err) {
-            alert('Error: ' + (err as Error).message);
+            appToast('Error: ' + (err as Error).message);
         }
     }
 
@@ -349,6 +370,13 @@ export default function BookCard({
                         {wordCount && book.dateAdded ? ' · ' : ''}
                         {formatDate(book.dateAdded)}
                     </div>
+                    {showRecency && (publishYear(book.publishDate) || book.lastOpened) ? (
+                        <div className="book-meta book-recency">
+                            {publishYear(book.publishDate) ? <span title={`Published ${book.publishDate}`}>Pub. {publishYear(book.publishDate)}</span> : null}
+                            {publishYear(book.publishDate) && book.lastOpened ? ' · ' : ''}
+                            {book.lastOpened ? <span title={`Last opened ${new Date(book.lastOpened).toLocaleString()}`}>Opened {daysAgo(book.lastOpened)}</span> : null}
+                        </div>
+                    ) : null}
                     <AudioBadge audio={book.audio} />
                     <ShareBadge book={book} share={share} />
                     {tags.length > 0 && (

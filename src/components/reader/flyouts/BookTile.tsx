@@ -91,7 +91,7 @@ export default function BookTile({
 export function FlyoutAllLink({ to, title, id }: { to: string; title: string; id?: string }) {
     const external = !to.startsWith('/library') && !to.startsWith('/collection');
     const icon = (
-        <svg className="ico" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        <svg className="ico" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
             <path d="M14 4h6v6" />
             <path d="M20 4 10.5 13.5" />
             <path d="M18 14.5V19a1.5 1.5 0 0 1-1.5 1.5h-11A1.5 1.5 0 0 1 4 19V8a1.5 1.5 0 0 1 1.5-1.5H10" />

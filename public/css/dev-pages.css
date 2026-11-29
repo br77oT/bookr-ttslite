@@ -348,7 +348,7 @@ body.page-sentence-test button {
     border: none;
     cursor: pointer;
 }
-button:hover { background: #1d4ed8; }
+body.page-sentence-test button:hover { background: #1d4ed8; }
 button:disabled {
     background: #94a3b8;
     cursor: not-allowed;

@@ -8,9 +8,12 @@
  *   rules  "skip any line that begins with …". A book's preamble furniture
  *          ("Licensed to", "Download from Wow! eBook", a running head the
  *          converter turned into a sentence) recurs on page after page, and one
- *          rule silences every recurrence. Three match modes, case-insensitive
- *          unless asked otherwise, and each rule is either this book's or the
- *          whole library's (`scope: 'all'`).
+ *          rule silences every recurrence. Three line match modes plus
+ *          'section' (a heading that matches, and everything under it up to
+ *          the next heading of the same or a shallower level — "What's New in
+ *          This Chapter" in every chapter), case-insensitive unless asked
+ *          otherwise, and each rule is either this book's or the whole
+ *          library's (`scope: 'all'`).
  *
  * The verdict lands on the shared sentence-data objects as `noRead` — the same
  * objects the player holds — so the player skips them the way it skips code.
@@ -35,15 +38,24 @@ export const RULE_TEXT_MAX = 300;
 
 // ---------------------------------------------------------------- matching
 
-/** Normalised comparison text for a sentence or a rule. */
+/**
+ * Normalised comparison text for a sentence or a rule. Typographic quotes
+ * fold to the straight ones a keyboard types, so "What's" finds "What’s".
+ */
 export function norm(text: unknown, caseSensitive = false): string {
     const t = String(text ?? '')
+        .replace(/[\u2018\u2019\u02bc]/g, "'")
+        .replace(/[\u201c\u201d]/g, '"')
         .replace(/\s+/g, ' ')
         .trim();
     return caseSensitive ? t : t.toLowerCase();
 }
 
-/** Does this rule silence this text? False for an empty rule or empty text. */
+/**
+ * Does this rule silence this text? False for an empty rule or empty text. A
+ * 'section' rule is compared against a heading's text (begins-with) — the
+ * caller decides which texts are headings.
+ */
 export function ruleMatches(rule: Pick<NoReadRule, 'text' | 'mode' | 'caseSensitive'>, text: unknown): boolean {
     const needle = norm(rule.text, rule.caseSensitive);
     if (!needle) return false;
@@ -52,31 +64,62 @@ export function ruleMatches(rule: Pick<NoReadRule, 'text' | 'mode' | 'caseSensit
     return rule.mode === 'contains' ? hay.includes(needle) : rule.mode === 'exact' ? hay === needle : hay.startsWith(needle);
 }
 
-/** The first enabled rule that silences this text, or null. */
+export const isSectionRule = (rule: Pick<NoReadRule, 'mode'>) => rule.mode === 'section';
+
+/** The first enabled line rule that silences this text, or null (section rules match headings, not lines — see sectionCover). */
 export function ruleFor(rules: NoReadRule[], text: unknown): NoReadRule | null {
     for (const rule of rules) {
-        if (rule.enabled === false) continue;
+        if (rule.enabled === false || isSectionRule(rule)) continue;
         if (ruleMatches(rule, text)) return rule;
     }
     return null;
+}
+
+/**
+ * Which sentences the enabled section rules cover, by sentence index, walking
+ * the chapter in order: a heading that matches opens a run, and the run ends
+ * at the next heading of the same or a shallower level (a figure caption or a
+ * "Note" box, which books mark up as deep headings, stays inside it). The
+ * first matching rule owns the run; one that matches a heading inside an open
+ * run does not start a second.
+ */
+export function sectionCover(rules: NoReadRule[], sentences: Sentence[]): Map<number, NoReadRule> {
+    const cover = new Map<number, NoReadRule>();
+    const sectionRules = rules.filter((r) => r.enabled !== false && isSectionRule(r));
+    if (!sectionRules.length) return cover;
+    let open: { rule: NoReadRule; level: number; headingId: number } | null = null;
+    for (const s of sentences) {
+        if (!s) continue;
+        const h = s.heading;
+        if (h) {
+            if (open && h.id !== open.headingId && h.level <= open.level) open = null;
+            if (!open) {
+                const rule = sectionRules.find((r) => ruleMatches(r, h.text));
+                if (rule) open = { rule, level: h.level, headingId: h.id };
+            }
+        }
+        if (open) cover.set(s.index, open.rule);
+    }
+    return cover;
 }
 
 /** How many of these sentences the rule silences (enabled or not); null with no chapter loaded. */
 export function ruleHits(rule: NoReadRule, sentences: Sentence[]): number | null {
     if (!sentences.length) return null;
     if (!norm(rule.text, rule.caseSensitive)) return 0;
+    if (isSectionRule(rule)) return sectionCover([{ ...rule, enabled: true }], sentences).size;
     let n = 0;
     for (const s of sentences) if (s && ruleMatches(rule, s.text)) n++;
     return n;
 }
 
 export function ruleLabel(rule: Pick<NoReadRule, 'mode' | 'text'>): string {
-    const mode = rule.mode === 'contains' ? 'contains' : rule.mode === 'exact' ? 'is exactly' : 'begins with';
+    const mode = rule.mode === 'contains' ? 'contains' : rule.mode === 'exact' ? 'is exactly' : rule.mode === 'section' ? 'in the section' : 'begins with';
     return `${mode} “${rule.text}”`;
 }
 
 /** The short mode word the panel's rule rows show. */
-export const modeWord = (mode: NoReadRuleMode | undefined) => (mode === 'contains' ? 'contains' : mode === 'exact' ? 'is' : 'starts');
+export const modeWord = (mode: NoReadRuleMode | undefined) => (mode === 'contains' ? 'contains' : mode === 'exact' ? 'is' : mode === 'section' ? 'section' : 'starts');
 
 // ------------------------------------------------------------------- marks
 
@@ -103,7 +146,8 @@ export function stateOf(rec: NoReadRecord, chapterIndex: number, sentenceIndex: 
     if (isMarked(rec.marks, chapterIndex, sentenceIndex)) return 'marked';
     if (chapterIndex !== loadedChapter) return null; // text not loaded
     const data = sentences.find((s) => s && s.index === sentenceIndex);
-    return data && ruleFor(rec.rules, data.text) ? 'rule' : null;
+    if (!data) return null;
+    return ruleFor(rec.rules, data.text) || sectionCover(rec.rules, sentences).has(sentenceIndex) ? 'rule' : null;
 }
 
 /**
@@ -113,13 +157,14 @@ export function stateOf(rec: NoReadRecord, chapterIndex: number, sentenceIndex: 
  */
 export function applyVerdict(rec: NoReadRecord, chapterIndex: number, sentences: Sentence[]): void {
     const marked = markedIndexes(rec.marks, chapterIndex);
+    const sections = sectionCover(rec.rules, sentences);
     for (const data of sentences) {
         if (!data) continue;
         if (marked.has(data.index)) {
             data.noRead = true;
             data.noReadWhy = 'marked';
         } else {
-            const rule = ruleFor(rec.rules, data.text);
+            const rule = ruleFor(rec.rules, data.text) ?? sections.get(data.index) ?? null;
             data.noRead = !!rule;
             data.noReadWhy = rule ? ruleLabel(rule) : undefined;
         }
@@ -169,7 +214,7 @@ export interface RuleInput {
     scope?: 'book' | 'all';
 }
 
-export const normalizeMode = (mode: unknown): NoReadRuleMode => (mode === 'contains' || mode === 'exact' ? mode : 'starts');
+export const normalizeMode = (mode: unknown): NoReadRuleMode => (mode === 'contains' || mode === 'exact' || mode === 'section' ? mode : 'starts');
 
 /** Same text (ignoring case and spacing), mode and scope — a rule already here. */
 export function isDuplicateRule(rules: NoReadRule[], input: RuleInput): boolean {
@@ -198,7 +243,8 @@ export function buildRule(rules: NoReadRule[], input: RuleInput): NoReadRule | n
 /**
  * What "Never read lines like this…" offers: a whole sentence as a begins-with
  * rule is brittle (where the converter ends a preamble line moves about), so
- * the seed is its opening words, which is what actually repeats.
+ * the seed is its opening words, which is what actually repeats. A section
+ * rule takes the whole heading.
  */
 export function seedFromText(text: string, { mode = 'starts', words = 6 }: { mode?: NoReadRuleMode; words?: number } = {}): string {
     const clean = norm(text, true);

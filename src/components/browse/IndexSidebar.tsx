@@ -6,6 +6,7 @@ import { useState } from 'react';
 import { BrowseApi } from '../../lib/apiPages';
 import { isDropboxRoot, type FsIndexRoot } from '../../lib/browse';
 import { BrowseIcon, Spinner } from './icons';
+import { promptDialog } from '../../lib/dialog';
 
 interface Props {
     roots: FsIndexRoot[];
@@ -88,11 +89,11 @@ export default function IndexSidebar({ roots, currentPath, currentRoot, onRootsC
             if (!status.configured) throw new Error('No Dropbox app key configured on the server');
             if (!status.connected) {
                 window.open(status.authUrl, '_blank');
-                const code = prompt('A Dropbox page just opened. Approve access, then paste the code shown there:');
+                const code = await promptDialog('A Dropbox page just opened. Approve access, then paste the code shown there:');
                 if (!code || !code.trim()) return;
                 status = await BrowseApi.dropboxAuth(code.trim());
             }
-            const p = prompt('Dropbox folder to index (e.g. /Book2):');
+            const p = await promptDialog('Dropbox folder to index (e.g. /Book2):');
             if (!p || !p.trim()) return;
             const dbxPath = p.trim().startsWith('/') ? p.trim() : '/' + p.trim();
             setBusy('dropbox');
@@ -109,11 +110,11 @@ export default function IndexSidebar({ roots, currentPath, currentRoot, onRootsC
     async function addPeer() {
         onError(null);
         try {
-            let url = prompt('URL of the other bookr instance (e.g. http://192.168.1.50:4005):');
+            let url = await promptDialog('URL of the other bookr instance (e.g. http://192.168.1.50:4005):');
             if (!url || !url.trim()) return;
             url = url.trim().replace(/\/+$/, '');
             if (!/^https?:\/\//.test(url)) url = 'http://' + url;
-            const key = prompt("That instance's peer key (on that instance: sidebar → \"Show my peer key\"):");
+            const key = await promptDialog("That instance's peer key (on that instance: sidebar → \"Show my peer key\"):");
             if (!key || !key.trim()) return;
             setBusy('peer');
             await BrowseApi.addIndex('remote:' + url, key.trim());
@@ -128,7 +129,7 @@ export default function IndexSidebar({ roots, currentPath, currentRoot, onRootsC
     async function showPeerKey() {
         try {
             const data = await BrowseApi.peerKey();
-            prompt("This instance's peer key — paste it into the other bookr instance:", data.key);
+            await promptDialog("This instance's peer key — paste it into the other bookr instance:", data.key);
         } catch (err) {
             onError(`Peer key: ${(err as Error).message}`);
         }

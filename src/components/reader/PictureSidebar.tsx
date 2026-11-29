@@ -5,9 +5,10 @@
 
 import { API } from '../../lib/api';
 import type { PictureController } from '../../hooks/usePicture';
+import PanelClose from './PanelClose';
 
 const SEARCH_ICON = (
-    <svg className="ico" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <svg className="ico" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
         <circle cx="10.5" cy="10.5" r="6.5" />
         <path d="m20 20-4.8-4.8" />
     </svg>
@@ -17,8 +18,9 @@ export default function PictureSidebar({ open, picture }: { open: boolean; pictu
     return (
         <aside id="pictureSidebar" className={`picture-sidebar${open ? '' : ' hidden'}`} aria-label="Find a picture">
             <div className="sidebar-header">
+                <PanelClose />
                 <span>
-                    <svg className="ico" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                    <svg className="ico" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                         <rect x="3" y="3" width="18" height="18" rx="2" />
                         <circle cx="8.5" cy="8.5" r="1.5" />
                         <path d="m21 15-5-5L5 21" />

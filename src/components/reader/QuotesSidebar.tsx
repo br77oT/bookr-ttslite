@@ -4,6 +4,8 @@ import { VoiceOptions, type VoiceGroups } from '../../hooks/useVoices';
 import { speakerColor } from '../../lib/decorations';
 import type { SpeakersPayload } from '../../lib/types';
 import type { TTSPlayer } from '../../lib/ttsPlayer';
+import PanelClose from './PanelClose';
+import { PANEL_ICON } from './panelIcons';
 
 /**
  * Every quote in the current section with its detected speaker, and a per-quote
@@ -71,7 +73,8 @@ export default function QuotesSidebar({
     return (
         <aside className={`quotes-sidebar${open ? '' : ' hidden'}`}>
             <div className="sidebar-header">
-                <span>Quotes</span>
+                <PanelClose />
+                <span>{PANEL_ICON.quotes} Quotes</span>
                 <span className="sidebar-count">{quotes.length || ''}</span>
             </div>
             <div className="quotes-list">

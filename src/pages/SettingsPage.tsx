@@ -7,6 +7,7 @@ import TopNav from '../components/common/TopNav';
 // The catalogue lives in the same module the reader's Ctrl+K search uses, so
 // this page can never drift from what the reader actually has.
 import { ENTRIES, groupSettings, searchSettings, WHERE } from '../lib/settingsRegistry';
+import { confirmDialog } from '../lib/dialog';
 
 /** /settings: the Network PIN card (admins only) and where the reader's settings live. */
 export default function SettingsPage() {
@@ -56,8 +57,8 @@ export default function SettingsPage() {
         savePin(value);
     }
 
-    function onClear() {
-        if (confirm('Remove the network PIN? Anyone on your network will be able to sign in as Local with one click.')) savePin('');
+    async function onClear() {
+        if (await confirmDialog('Remove the network PIN? Anyone on your network will be able to sign in as Local with one click.')) savePin('');
     }
 
     const pinStatus = !pin

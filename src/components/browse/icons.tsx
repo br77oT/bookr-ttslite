@@ -33,7 +33,6 @@ export function BrowseIcon({ name }: { name: BrowseIconName }) {
             height="1em"
             fill="none"
             stroke="currentColor"
-            strokeWidth="2"
             strokeLinecap="round"
             strokeLinejoin="round"
             aria-hidden="true"

@@ -248,6 +248,17 @@ export const API = {
     /** Save a picture for a note from an https URL (with an optional fallback URL). */
     saveNoteImage: (url: string, fallback?: string) =>
         send<{ success: boolean; image: string; source: string; bytes: number }>('/api/me/note-images', 'POST', { url, fallback }, 'Could not save that image'),
+    /** Save a picture pasted or dropped as a file (a data: URL) for the notes board. */
+    saveNoteImageData: (data: string) =>
+        send<{ success: boolean; image: string; bytes: number }>('/api/me/note-images', 'POST', { data }, 'Could not save that image'),
+    // --- the notes board (Arrange notes): one per book, null until first saved
+    getNotesBoard: async (bookId: string): Promise<unknown | null> => {
+        const res = await fetch(lib(`/api/me/notes-board/${enc(bookId)}`));
+        if (!res.ok) return null;
+        return res.json();
+    },
+    saveNotesBoard: (bookId: string, body: { items: unknown[]; links: unknown[]; strokes: unknown[] }) =>
+        send<{ success: boolean; updatedAt: string }>(`/api/me/notes-board/${enc(bookId)}`, 'PUT', body, 'Failed to save the notes board'),
     getArrangeLayouts: () => get<{ layouts: ArrangeSummary[] }>('/api/me/arrange', 'Failed to load layouts'),
     getArrangeLayout: (name: string) => get<ArrangeLayout>(`/api/me/arrange/${enc(name)}`, 'No such layout'),
     saveArrangeLayout: (name: string, body: { groups: ArrangeGroup[] }) =>
@@ -591,6 +602,13 @@ export const API = {
 
     // --- TTS server ---------------------------------------------------------
     startTtsServer: () => send('/api/tts-server/start', 'POST', undefined, 'Failed to start TTS server'),
+    /** Which Kokoro container runs: the video card's ('gpu') or the CPU one. Localhost only. */
+    getKokoroCompute: () => get<{ mode: 'gpu' | 'cpu'; running: { gpu: boolean; cpu: boolean } }>('/api/tts-server/compute', 'Could not read the Kokoro mode'),
+    setKokoroCompute: (mode: 'gpu' | 'cpu') =>
+        send<{ success: boolean; mode: 'gpu' | 'cpu' }>('/api/tts-server/compute', 'POST', { mode }, `Could not switch Kokoro to ${mode.toUpperCase()}`),
+    /** Restart (or start) the TTS server or the Kokoro container — the transport bar's lamps. */
+    restartSpeechService: (service: 'tts' | 'kokoro') =>
+        send<{ success: boolean }>('/api/tts-server/restart', 'POST', { service }, `Failed to restart ${service === 'tts' ? 'the TTS server' : 'Kokoro'}`),
 
     getVoices: async (): Promise<Voice[]> => {
         const res = await fetch(tts('/api/voices'));

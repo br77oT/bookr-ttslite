@@ -31,8 +31,10 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { ReaderController } from './useReader';
 import type { NotesController } from './useNotes';
 import type { SentenceElement } from '../lib/decorations';
-import type { Note } from '../lib/types';
+import type { Bookmark, Note } from '../lib/types';
 import { store } from '../lib/storage';
+import { REACTIONS } from '../lib/notesRecord';
+import { NOTE_CATEGORIES_EVENT, categoryOf, loadCategories, noteColor, openNoteTagPicker, syncCategoriesDown } from '../lib/noteCategories';
 import { extractNames, rowsFor, visibleItems, type NounLine } from '../lib/marginNouns';
 
 /** Gap between two cards that would otherwise overlap. */
@@ -93,12 +95,22 @@ interface Card {
     leader: SVGPathElement | null;
 }
 
+/** What a new note is about when it is more than the anchor sentence: a phrase, or a run of sentences. */
+export interface ComposerDraft {
+    text: string;
+    context?: string;
+    sentenceEndIndex: number;
+    /** Written as a minor note (running commentary); see Note.minor. */
+    minor?: boolean;
+}
+
 interface Composer {
     card: HTMLElement;
     area: HTMLTextAreaElement;
     anchor: SentenceElement | null;
     noteId: string | null;
     seed: string;
+    draft?: ComposerDraft;
 }
 
 const r1 = (n: number) => Math.round(n * 2) / 2;
@@ -315,7 +327,7 @@ export class MarginController {
             btn.type = 'button';
             const icon = document.createElement('span');
             icon.className = 'context-icon';
-            icon.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${paths}</svg>`;
+            icon.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${paths}</svg>`;
             btn.appendChild(icon);
             btn.append(` ${label}`);
             btn.onclick = () => {
@@ -434,7 +446,15 @@ export class MarginController {
         // The column names itself; with notes off it is holding whichever of
         // the other two opened it.
         const word = this.enabled ? 'notes' : this.reportsShown() ? 'summaries' : 'names';
-        column.querySelectorAll('.margin-notes-label, .margin-notes-watermark').forEach((el) => {
+        // The head label is a title (capitalised, after its icon — only its
+        // text span changes); the watermark stays the lowercase word.
+        column.querySelectorAll('.margin-notes-label').forEach((el) => {
+            const title = word[0].toUpperCase() + word.slice(1);
+            const text = el.querySelector('.margin-notes-label-text');
+            if (text) text.textContent = title;
+            else el.textContent = title;
+        });
+        column.querySelectorAll('.margin-notes-watermark').forEach((el) => {
             el.textContent = word;
         });
     }
@@ -482,6 +502,16 @@ export class MarginController {
             this.cards.push({ el, anchor, leader: null });
         }
 
+        // Bookmarks sit in the same column, level with their sentence, so the
+        // margin shows everything marked on the page — not only what has words.
+        const chapterBookmarks = this.enabled ? notes.getBookmarksForChapter(chapter) : [];
+        for (const bm of chapterBookmarks) {
+            const anchor = this.anchorFor(bm.sentenceIndex);
+            const el = this.buildBookmarkCard(bm, anchor);
+            column.appendChild(el);
+            this.cards.push({ el, anchor, leader: null });
+        }
+
         const reportItems = reports?.marginOn ? reports.marginItems(chapter) : [];
         for (const item of reportItems) {
             const anchor = this.anchorFor(item.startSentence);
@@ -496,7 +526,7 @@ export class MarginController {
 
         // The invitation to write is for an empty column of notes; with names
         // drawn in it the column is not empty.
-        empty?.classList.toggle('hidden', !this.enabled || chapterNotes.length > 0 || this.nounsShown());
+        empty?.classList.toggle('hidden', !this.enabled || chapterNotes.length + chapterBookmarks.length > 0 || this.nounsShown());
         this.layout();
     }
 
@@ -508,12 +538,13 @@ export class MarginController {
 
     private buildCard(note: Note, anchor: SentenceElement | null): HTMLElement {
         const el = document.createElement('article');
-        el.className = 'margin-note';
+        el.className = 'margin-note' + (note.minor ? ' margin-note-minor' : '');
         el.tabIndex = 0;
         el.dataset.noteId = note.id;
         const card: Card = { el, anchor, leader: null };
 
-        const quote = (note.text || '').trim();
+        // A whole sentence remembered is its own quote; once is enough.
+        const quote = (note.text || '').trim() === (note.note || '').trim() ? '' : (note.text || '').trim();
         const short = quote.length > QUOTE_CHARS ? quote.slice(0, QUOTE_CHARS) + '…' : quote;
 
         const del = document.createElement('button');
@@ -558,6 +589,13 @@ export class MarginController {
             q.textContent = `“${short}”`;
             el.appendChild(q);
         }
+        // Its colour (its own, or its category's) down the left edge.
+        const color = noteColor(note, loadCategories());
+        if (color) {
+            el.classList.add('note-tinted');
+            el.style.setProperty('--note-tag', color);
+        }
+        el.appendChild(this.buildReactions(note));
         if (!anchor) {
             // The note belongs to this chapter but its sentence is not in the
             // DOM (slide-show mode aside, a re-imported book can renumber).
@@ -588,6 +626,73 @@ export class MarginController {
     }
 
     /**
+     * The card's bottom row: the reactions the note has, each a chip that
+     * clicks off, and a "+" that unfolds the rest of the set. The same row
+     * the Notes panel draws (ReactionRow), built by hand since the margin is
+     * plain DOM. A toggle commits the record, which redraws the column, so
+     * the picker folds away on its own.
+     */
+    private buildReactions(note: Note): HTMLElement {
+        const row = document.createElement('div');
+        row.className = 'note-reactions margin-note-reactions';
+        row.addEventListener('click', (e) => e.stopPropagation()); // reacting, not jumping to the line
+        row.appendChild(this.buildTagButton(note));
+        const have = note.reactions || [];
+        const rest = REACTIONS.filter((r) => !have.includes(r));
+        const chip = (emoji: string, on: boolean) => {
+            const b = document.createElement('button');
+            b.type = 'button';
+            b.className = on ? 'note-reaction on' : 'note-reaction';
+            b.title = on ? 'Remove this reaction' : 'Add this reaction';
+            b.textContent = emoji;
+            b.onclick = () => this.deps().notes.toggleNoteReaction(note.id, emoji);
+            return b;
+        };
+        have.forEach((r) => row.appendChild(chip(r, true)));
+        if (rest.length === 0) return row;
+        const add = document.createElement('button');
+        add.type = 'button';
+        add.className = 'note-reaction-add';
+        add.title = 'Add a reaction';
+        add.setAttribute('aria-label', 'Add a reaction');
+        add.setAttribute('aria-expanded', 'false');
+        add.textContent = '+';
+        add.onclick = () => {
+            const open = row.classList.toggle('picking');
+            add.textContent = open ? '×' : '+';
+            add.title = open ? 'Close' : 'Add a reaction';
+            add.setAttribute('aria-expanded', String(open));
+            row.querySelectorAll('.note-reaction:not(.on)').forEach((el) => el.remove());
+            if (open) rest.forEach((r) => row.appendChild(chip(r, false)));
+            this.layout(); // the row grew or shrank, so the cards below shift
+        };
+        row.appendChild(add);
+        return row;
+    }
+
+    /**
+     * The note's category chip, or the "+" that files it — the Notes panel's
+     * NoteTagButton, built by hand. Both open the page's one picker.
+     */
+    private buildTagButton(note: Note): HTMLElement {
+        const categories = loadCategories();
+        const cat = categoryOf(note, categories);
+        const color = noteColor(note, categories);
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = `note-tag-btn${cat || color ? ' tagged' : ''}`;
+        if (color) b.style.setProperty('--note-tag', color);
+        b.title = cat ? `${cat.name} — click to change the category or colour` : 'Set a category or colour';
+        b.setAttribute('aria-label', cat ? `Category: ${cat.name}` : 'Set a category or colour');
+        const dot = document.createElement('span');
+        dot.className = 'note-tag-dot';
+        dot.setAttribute('aria-hidden', 'true');
+        b.append(dot, cat ? cat.name : '+');
+        b.onclick = () => openNoteTagPicker(note.id, b);
+        return b;
+    }
+
+    /**
      * Rewrite a saved note where it sits: the card is swapped for the same
      * editor a new note gets, filled with the note's words.
      */
@@ -602,6 +707,59 @@ export class MarginController {
         gone.forEach((el) => el.remove());
         this.cards = this.cards.filter((c) => !gone.includes(c.el));
         this.layout();
+    }
+
+    /**
+     * A bookmark, beside the sentence it marks: a label and the sentence it
+     * holds. Click jumps to the line, the text writes a note about it (as the
+     * gutter flag does), × removes the bookmark.
+     */
+    private buildBookmarkCard(bm: Bookmark, anchor: SentenceElement | null): HTMLElement {
+        const el = document.createElement('article');
+        el.className = 'margin-note margin-bookmark';
+        el.tabIndex = 0;
+        el.dataset.bookmarkId = bm.id;
+
+        const del = document.createElement('button');
+        del.className = 'margin-note-del';
+        del.type = 'button';
+        del.title = 'Remove this bookmark';
+        del.setAttribute('aria-label', 'Remove this bookmark');
+        del.textContent = '×';
+        del.onclick = (e) => {
+            e.stopPropagation();
+            this.deps().notes.removeBookmark(bm.id);
+        };
+
+        const label = document.createElement('div');
+        label.className = 'margin-bookmark-label';
+        label.textContent = 'Bookmark';
+
+        const quote = (bm.text || '').trim();
+        const q = document.createElement('div');
+        q.className = 'margin-note-quote';
+        q.textContent = quote ? `“${quote.length > QUOTE_CHARS ? quote.slice(0, QUOTE_CHARS) + '…' : quote}”` : '';
+        q.title = 'Click to write a note about this sentence';
+        q.addEventListener('click', (e) => {
+            if (!anchor) return;
+            e.stopPropagation(); // writing, not jumping to the line
+            this.openComposer(anchor, el.getBoundingClientRect().top + 10, null);
+        });
+
+        el.append(del, label);
+        if (quote) el.append(q);
+        if (!anchor) {
+            el.classList.add('orphan');
+            el.title = 'The sentence this bookmark marks is not on this page';
+        }
+
+        this.wireHot({ el, anchor, leader: null });
+        el.addEventListener('click', () => {
+            if (!anchor) return;
+            this.deps().reveal(anchor);
+            anchor.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        });
+        return el;
     }
 
     /**
@@ -852,13 +1010,22 @@ export class MarginController {
     /**
      * Write a note against a sentence chosen in the text (a click on its mark
      * bar), with the composer level with that click. With no y given, the
-     * composer sits level with the sentence itself.
+     * composer sits level with the sentence itself. `draft` is the selection
+     * the note is about (the context menu's Add Note). False when the column
+     * cannot show here (too narrow a layout) — the caller falls back.
      */
-    addNoteFor(sentenceEl: SentenceElement | null, clientY?: number) {
-        if (!sentenceEl) return;
-        if (!this.enabled) this.setEnabled(true);
+    addNoteFor(sentenceEl: SentenceElement | null, clientY?: number, draft?: ComposerDraft): boolean {
+        if (!sentenceEl) return false;
+        const was = this.enabled;
+        if (!was) this.setEnabled(true);
+        // A narrow window hides the column outright (see .margin-notes in the CSS).
+        if (getComputedStyle(this.L.column).display === 'none') {
+            if (!was) this.setEnabled(false);
+            return false;
+        }
         const y = clientY ?? sentenceEl.getBoundingClientRect().top + 10;
-        this.openComposer(sentenceEl, y);
+        this.openComposer(sentenceEl, y, null, '', draft);
+        return true;
     }
 
     /**
@@ -866,7 +1033,7 @@ export class MarginController {
      * note, or holding an existing note's words when `note` is being edited.
      * `seed` starts a new note off (the name picked in the column).
      */
-    private openComposer(anchor: SentenceElement | null, clientY: number, note: Note | null = null, seed = '') {
+    private openComposer(anchor: SentenceElement | null, clientY: number, note: Note | null = null, seed = '', draft?: ComposerDraft) {
         this.closeComposer();
         const { column } = this.L;
 
@@ -890,9 +1057,17 @@ export class MarginController {
         hint.textContent = note ? 'Enter to save · Esc to cancel' : 'Enter to save · Esc to discard';
 
         card.appendChild(area);
+        // A phrase picked out of the sentence: say which, since the anchor
+        // lights the whole line.
+        if (draft && draft.text !== (anchor?.textContent ?? '').trim()) {
+            const q = document.createElement('div');
+            q.className = 'margin-note-quote';
+            q.textContent = `“${draft.text.length > QUOTE_CHARS ? draft.text.slice(0, QUOTE_CHARS) + '…' : draft.text}”`;
+            card.appendChild(q);
+        }
         card.appendChild(hint);
         column.appendChild(card);
-        this.composer = { card, area, anchor, noteId: note?.id ?? null, seed };
+        this.composer = { card, area, anchor, noteId: note?.id ?? null, seed, draft };
 
         // Level with the click, then nudged back inside the column if the last
         // few lines of the pane would have cut it off.
@@ -935,7 +1110,8 @@ export class MarginController {
         // refresh() follows from the notes change (the hook watches the
         // collection), so the saved note reappears as a placed card without
         // this having to draw one.
-        notes.addNoteForSentence(c.anchor, text);
+        if (c.draft) notes.addNoteForSentence(c.anchor, text, c.draft);
+        else notes.addNoteForSentence(c.anchor, text);
     }
 
     private closeComposer() {
@@ -1054,15 +1230,24 @@ export function useMargin({ reader, notes, reports = null }: Args) {
     }, []);
 
     // Redraw on a chapter load (its anchors are new elements, so the column
-    // has to be rebuilt, not just re-laid-out) and on any change to the notes.
+    // has to be rebuilt, not just re-laid-out) and on any change to the notes
+    // or bookmarks.
     useEffect(() => {
         if (reader.loadingChapter) return;
         ctl.current?.refresh();
-    }, [notes.notes, reader.currentChapterIndex, reader.loadingChapter]);
+    }, [notes.notes, notes.bookmarks, reader.currentChapterIndex, reader.loadingChapter]);
 
     useEffect(() => {
         ctl.current?.reportsChanged();
     }, [reports?.marginOn, reports?.marginItems]);
+
+    // A category renamed or recoloured repaints every card filed under it.
+    useEffect(() => {
+        syncCategoriesDown(); // the margin may be the first thing on the page to need the list
+        const onCategories = () => ctl.current?.refresh();
+        document.addEventListener(NOTE_CATEGORIES_EVENT, onCategories);
+        return () => document.removeEventListener(NOTE_CATEGORIES_EVENT, onCategories);
+    }, []);
 
     // Settings toggled elsewhere (the Settings flyout, a settings import, the
     // Ctrl+K settings search) announce themselves on `document`.
@@ -1086,7 +1271,7 @@ export function useMargin({ reader, notes, reports = null }: Args) {
     const setNouns = useCallback((on: boolean) => ctl.current?.setNouns(on), []);
     /** Live answer, for callers deciding where a note should be written. */
     const isEnabled = useCallback(() => !!ctl.current?.enabled, []);
-    const addNoteFor = useCallback((el: SentenceElement | null, clientY?: number) => ctl.current?.addNoteFor(el, clientY), []);
+    const addNoteFor = useCallback((el: SentenceElement | null, clientY?: number, draft?: ComposerDraft) => !!ctl.current?.addNoteFor(el, clientY, draft), []);
     const refresh = useCallback(() => ctl.current?.refresh(), []);
     const layout = useCallback(() => ctl.current?.layout(), []);
 

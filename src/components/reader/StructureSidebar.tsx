@@ -13,6 +13,8 @@
 import { LearnRailButton } from './LearnRail';
 import type { StructureController } from '../../hooks/useStructure';
 import type { BookStructure } from '../../lib/types';
+import PanelClose from './PanelClose';
+import { PANEL_ICON } from './panelIcons';
 
 /** "page 20" / "section 4" — the unit this book is addressed in. */
 const label = (d: BookStructure, at: number) => (d.unit === 'page' ? `page ${at}` : `section ${at + 1}`);
@@ -26,12 +28,13 @@ export default function StructureSidebar({ open, structure, onClose }: { open: b
     return (
         <aside id="structureSidebar" className={`structure-sidebar${open ? '' : ' hidden'}`} aria-label="Book structure">
             <div className="sidebar-header">
-                <span>Structure</span>
+                <PanelClose />
+                <span>{PANEL_ICON.structure} Structure</span>
                 <span id="structureCount" className="sidebar-count">
                     {d ? `(${chapters.length})` : ''}
                 </span>
                 <button id="structureCloseBtn" className="toc-close-btn" type="button" title="Close" aria-label="Close structure panel" onClick={onClose}>
-                    <svg className="ico" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                    <svg className="ico" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                         <path d="m6 6 12 12" />
                         <path d="m18 6-12 12" />
                     </svg>
@@ -129,9 +132,10 @@ export function StructureRailButton({ active, onClick }: { active: boolean; onCl
             active={active}
             title="Structure — where the contents page is, where the book actually starts, and the page each chapter begins on"
             ariaLabel="Book structure"
+            label="Structure"
             onClick={onClick}
         >
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round">
                 <path d="M4 5h9" />
                 <path d="M4 12h9" />
                 <path d="M4 19h9" />

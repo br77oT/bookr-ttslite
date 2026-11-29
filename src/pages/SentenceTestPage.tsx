@@ -4,6 +4,7 @@ import { DevTestApi, type SentenceTestResult } from '../lib/apiPages';
 import { TTSPlayer } from '../lib/ttsPlayer';
 import type { Sentence } from '../lib/types';
 import { usePageClass } from '../hooks/usePageClass';
+import { appToast } from '../lib/toast';
 
 // Citation shapes marked in the sentence list when "Skip attributions" is on
 // (the same patterns the original harness carried client-side).
@@ -88,7 +89,7 @@ export default function SentenceTestPage() {
     const processFile = useCallback(
         async (name: string, mark: boolean) => {
             if (!name) {
-                alert('Please select a file');
+                appToast('Please select a file');
                 return;
             }
             setParams(name ? { testFile: name } : {}, { replace: true });
@@ -211,7 +212,7 @@ export default function SentenceTestPage() {
                 <button
                     id="saveBtn"
                     onClick={() =>
-                        alert(
+                        appToast(
                             !result
                                 ? 'No processed result to save'
                                 : result.saved

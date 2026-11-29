@@ -8,6 +8,7 @@
 
 import type { MarginHandle } from '../../hooks/useMargin';
 import { LearnRailButton } from './LearnRail';
+import PanelClose from './PanelClose';
 
 export function MarginColumn({ margin }: { margin: MarginHandle }) {
     return (
@@ -17,13 +18,21 @@ export function MarginColumn({ margin }: { margin: MarginHandle }) {
                 click it. Cards are positioned against the same viewport band
                 the text scrolls through. */}
             <aside id="marginNotes" className="margin-notes hidden" aria-label="Margin notes" ref={margin.columnRef as React.RefObject<HTMLElement>}>
+                <PanelClose onClose={margin.toggle} label="Hide the margin notes" />
                 {/* Every sentence's proper nouns, level with the sentence, in
                     light grey behind the cards (Settings → "Names beside the text"). */}
                 <div id="marginNouns" className="margin-nouns hidden" aria-hidden="true" ref={margin.nounsRef} />
                 {/* What this column is, twice over and quietly: a small label at
                     the head, and the word again down the foot in the background. */}
                 <span className="margin-notes-label" aria-hidden="true">
-                    notes
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round">
+                        <rect x="3" y="3" width="18" height="18" rx="2" />
+                        <line x1="15" y1="3" x2="15" y2="21" />
+                        <line x1="6" y1="8" x2="12" y2="8" />
+                        <line x1="6" y1="12" x2="12" y2="12" />
+                        <line x1="6" y1="16" x2="10" y2="16" />
+                    </svg>
+                    <span className="margin-notes-label-text">Notes</span>
                 </span>
                 <span className="margin-notes-watermark" aria-hidden="true">
                     notes
@@ -49,8 +58,8 @@ export function MarginColumn({ margin }: { margin: MarginHandle }) {
 /** The rail toggle (reader.html #railMarginBtn): lit only while notes are writable here. */
 export function MarginRailButton({ margin }: { margin: MarginHandle }) {
     return (
-        <LearnRailButton id="railMarginBtn" title="Margin — your notes beside the lines they were written about" ariaLabel="Margin notes" active={margin.enabled} onClick={margin.toggle}>
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+        <LearnRailButton id="railMarginBtn" title="Margin — your notes beside the lines they were written about" ariaLabel="Margin notes" label="Notes" active={margin.enabled} onClick={margin.toggle}>
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round">
                 <rect x="3" y="3" width="18" height="18" rx="2" />
                 <line x1="15" y1="3" x2="15" y2="21" />
                 <line x1="6" y1="8" x2="12" y2="8" />

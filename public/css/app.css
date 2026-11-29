@@ -212,11 +212,7 @@
 .impjobs-spin { display: inline-block; width: 11px; height: 11px; border: 2px solid var(--ac, #4a9eff);
     border-top-color: transparent; border-radius: 50%; animation: impjobs-spin 0.8s linear infinite; }
 @keyframes impjobs-spin { to { transform: rotate(360deg); } }
-.impjobs-list { max-height: 40vh; overflow-y: auto; border-top: 1px solid var(--line, #333);
-    scrollbar-width: thin; scrollbar-color: var(--line-strong, #555) transparent; }
-.impjobs-list::-webkit-scrollbar { width: 6px; background: transparent; }
-.impjobs-list::-webkit-scrollbar-track { background: transparent; }
-.impjobs-list::-webkit-scrollbar-thumb { background: var(--line-strong, #555); border-radius: 3px; }
+.impjobs-list { max-height: 40vh; overflow-y: auto; border-top: 1px solid var(--line, #333); }
 .impjobs-row { display: flex; align-items: center; gap: 0.55rem; padding: 0.45rem 0.75rem; }
 .impjobs-row:nth-child(even) { background: var(--bg-app, rgba(255,255,255,0.03)); }
 .impjobs-num { color: var(--tx-faint, #777); font-size: 0.75rem; min-width: 1.1em; text-align: right; }

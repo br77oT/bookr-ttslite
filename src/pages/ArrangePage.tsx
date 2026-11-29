@@ -1,7 +1,7 @@
 import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { API } from '../lib/api';
-import { ArrangeApi, FilesApi, type IndexedFile } from '../lib/apiPages';
+import { ArrangeApi, FilesApi, WishesApi, type IndexedFile, type Wish } from '../lib/apiPages';
 import {
     DEFAULT_LAYOUT_NAME,
     DRAG_MIME,
@@ -16,6 +16,7 @@ import {
     cardSearchText,
     clampAlpha,
     cleanLayoutName,
+    cleanWish,
     dropItems,
     filterShelf,
     isShelfSort,
@@ -28,6 +29,7 @@ import {
     rangeKeys,
     shelfDateLine,
     tidy,
+    wishId,
     type ArrangeGroup,
     type ArrangeItem,
     type DragPayload,
@@ -40,6 +42,8 @@ import type { BookSummary } from '../lib/types';
 import { usePageClass } from '../hooks/usePageClass';
 import TopNav from '../components/common/TopNav';
 import CoverImg from '../components/common/CoverImg';
+import { confirmDialog, promptDialog } from '../lib/dialog';
+import { appToast } from '../lib/toast';
 
 /**
  * Arrange (/arrange): the library on the left, a free board on the right.
@@ -52,6 +56,7 @@ import CoverImg from '../components/common/CoverImg';
 
 const UNPLACED_KEY = 'arrange-unplaced-only';
 const FILES_KEY = 'arrange-files';
+const WISHES_KEY = 'arrange-wishes';
 const SORT_KEY = 'arrange-sort';
 const CARD_TAGS_KEY = 'arrange-card-tags';
 const LIST_KEY = 'arrange-list-mode';
@@ -80,6 +85,7 @@ interface ResolvedCard {
     cover: string | null | undefined;
     tags: string[];
     isFile: boolean;
+    isWish: boolean;
 }
 
 // --- a card on the board ------------------------------------------------------
@@ -96,14 +102,14 @@ interface CardProps {
 }
 
 const Card = memo(function Card({ it, index, groupId, resolved, hidden, onNote, onRemove, onOpen }: CardProps) {
-    const { title, cover, tags, isFile } = resolved;
+    const { title, cover, tags, isFile, isWish } = resolved;
     return (
         <div
-            className={`card${it.note ? ' has-note' : ''}${isFile ? ' is-file' : ''}${hidden ? ' filtered-out' : ''}`}
+            className={`card${it.note ? ' has-note' : ''}${isFile ? ' is-file' : ''}${isWish ? ' is-wish' : ''}${hidden ? ' filtered-out' : ''}`}
             draggable
             data-index={index}
             data-search={cardSearchText(title, tags, it.note || '')}
-            title={isFile ? `${it.path}\nFile — double-click imports and opens it` : title}
+            title={isFile ? `${it.path}\nFile — double-click imports and opens it` : isWish ? `${title}\nOn the wishlist — not in the library yet. Double-click to edit it.` : title}
             onDoubleClick={(e) => {
                 if ((e.target as HTMLElement).closest('.card-note')) return;
                 onOpen(it);
@@ -121,6 +127,7 @@ const Card = memo(function Card({ it, index, groupId, resolved, hidden, onNote, 
                 {cover ? <CoverImg url={cover} px={34} className="card-cover" draggable={false} /> : <div className="card-cover-blank" />}
                 <div className="card-title">{title}</div>
             </div>
+            {isWish && <span className="card-wish">to buy</span>}
             {tags.length > 0 && (
                 <div className="card-tags">
                     {tags.map((t) => (
@@ -296,7 +303,7 @@ const GroupBox = memo(function GroupBox({ g, hidden, hiddenCards, listMode, focu
                 />
                 <span className="group-count">{g.items.length || ''}</span>
                 <button type="button" className="group-btn tint" title="Background colour and opacity" onClick={(e) => onTint(g.id, e.currentTarget)}>
-                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true">
                         <circle cx="12" cy="12" r="9" />
                         <path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor" stroke="none" />
                     </svg>
@@ -343,6 +350,12 @@ export default function ArrangePage() {
     const [files, setFiles] = useState<IndexedFile[]>([]);
     const [filesLoaded, setFilesLoaded] = useState(false);
     const [filesLoading, setFilesLoading] = useState(false);
+    const [wishes, setWishes] = useState<Wish[]>([]);
+    const wishesRef = useRef<Wish[]>([]);
+    const [wishFormOpen, setWishFormOpen] = useState(false);
+    const [wishTitle, setWishTitle] = useState('');
+    const [wishAuthor, setWishAuthor] = useState('');
+    const wishTitleRef = useRef<HTMLInputElement>(null);
     const [loadError, setLoadError] = useState<string | null>(null);
 
     const [groups, setGroupsState] = useState<ArrangeGroup[]>([]);
@@ -357,6 +370,7 @@ export default function ArrangePage() {
     const [filterText, setFilterText] = useState('');
     const [unplaced, setUnplaced] = useState(() => store.get(UNPLACED_KEY) === '1');
     const [filesChk, setFilesChk] = useState(() => store.get(FILES_KEY) === '1');
+    const [wishesChk, setWishesChk] = useState(() => store.get(WISHES_KEY) !== '0');
     const [sort, setSort] = useState<ShelfSort>(() => {
         const v = store.get(SORT_KEY);
         return isShelfSort(v) ? v : 'title';
@@ -384,6 +398,7 @@ export default function ArrangePage() {
 
     const byId = useMemo(() => new Map(books.map((b) => [b.id, b])), [books]);
     const byPath = useMemo(() => new Map(files.map((f) => [f.path, f])), [files]);
+    const byWish = useMemo(() => new Map(wishes.map((w) => [w.id, w])), [wishes]);
 
     // ---- Persistence ----
     const save = useCallback(async () => {
@@ -518,13 +533,13 @@ export default function ArrangePage() {
         if (loadedTick && (filesChk || groups.some((g) => g.items.some((it) => it.path)))) loadFiles();
     }, [loadedTick, filesChk, groups, loadFiles]);
 
-    const askName = (prompt: string, initial?: string): string | null => {
-        const raw = window.prompt(prompt, initial || '');
+    const askName = async (question: string, initial?: string): Promise<string | null> => {
+        const raw = await promptDialog(question, initial || '');
         if (raw == null) return null;
         return cleanLayoutName(raw) || null;
     };
     const newLayout = async () => {
-        const name = askName('Name for the new layout:');
+        const name = await askName('Name for the new layout:');
         if (!name) return;
         if (layoutNames.includes(name)) return openLayout(name);
         await openLayout(name);
@@ -532,7 +547,7 @@ export default function ArrangePage() {
         scheduleSave();
     };
     const renameLayout = async () => {
-        const name = askName('Rename this layout:', layoutName);
+        const name = await askName('Rename this layout:', layoutName);
         if (!name || name === layoutName) return;
         await flushSave();
         try {
@@ -545,18 +560,18 @@ export default function ArrangePage() {
             setLayoutName(name);
             syncUrl(name);
         } catch (err) {
-            alert(`Could not rename: ${(err as Error).message}`);
+            appToast(`Could not rename: ${(err as Error).message}`);
         }
     };
     const deleteLayout = async () => {
         const n = groups.length;
-        if (!confirm(`Delete the layout "${layoutName}"${n ? ` and its ${n} group${n > 1 ? 's' : ''}` : ''}? The books stay in the library.`)) return;
+        if (!await confirmDialog(`Delete the layout "${layoutName}"${n ? ` and its ${n} group${n > 1 ? 's' : ''}` : ''}? The books stay in the library.`)) return;
         if (saveTimer.current) clearTimeout(saveTimer.current);
         saveTimer.current = null;
         try {
             await ArrangeApi.delete(layoutName);
         } catch (err) {
-            alert(`Could not delete: ${(err as Error).message}`);
+            appToast(`Could not delete: ${(err as Error).message}`);
             return;
         }
         const rest = layoutNames.filter((x) => x !== layoutName);
@@ -569,8 +584,14 @@ export default function ArrangePage() {
         let alive = true;
         (async () => {
             try {
-                const [library, list] = await Promise.all([API.getLibrary(), ArrangeApi.list().catch(() => ({ layouts: [] }))]);
+                const [library, list, wish] = await Promise.all([
+                    API.getLibrary(),
+                    ArrangeApi.list().catch(() => ({ layouts: [] })),
+                    WishesApi.get().catch(() => ({ wishes: [] as Wish[] })),
+                ]);
                 if (!alive) return;
+                wishesRef.current = wish.wishes || [];
+                setWishes(wishesRef.current);
                 library.sort((a, b) => (a.title || '').localeCompare(b.title || ''));
                 setBooks(library);
                 const names = (list.layouts || []).map((l) => l.name);
@@ -614,6 +635,58 @@ export default function ArrangePage() {
         };
     }, [listMode, loadError]);
 
+    // ---- Wishlist: books to buy, saved per user, placeable like any book ----
+    const saveWishes = useCallback(async (next: Wish[]) => {
+        wishesRef.current = next;
+        setWishes(next);
+        try {
+            await WishesApi.put(next);
+        } catch (err) {
+            setStatus({ text: `Wishlist not saved: ${(err as Error).message}`, cls: 'error' });
+        }
+    }, []);
+    const addWish = () => {
+        const w = cleanWish(wishTitle, wishAuthor);
+        if (!w) return wishTitleRef.current?.focus();
+        saveWishes([...wishesRef.current, { id: wishId(), ...w, addedAt: new Date().toISOString() }]);
+        setWishTitle('');
+        setWishAuthor('');
+        // Make sure the new one shows up on the shelf
+        if (!wishesChk) {
+            setWishesChk(true);
+            store.set(WISHES_KEY, '1');
+        }
+        wishTitleRef.current?.focus();
+    };
+    const editWish = useCallback(
+        async (id: string) => {
+            const cur = wishesRef.current.find((w) => w.id === id);
+            if (!cur) return;
+            const title = await promptDialog('Title of the book you want:', cur.title);
+            if (title == null) return;
+            const author = await promptDialog('Author (optional):', cur.author);
+            if (author == null) return;
+            const w = cleanWish(title, author);
+            if (!w) return;
+            saveWishes(wishesRef.current.map((x) => (x.id === id ? { ...x, ...w } : x)));
+        },
+        [saveWishes],
+    );
+    const removeWish = async (id: string) => {
+        const cur = wishesRef.current.find((w) => w.id === id);
+        if (!cur) return;
+        const n = placedCount(groupsRef.current, id);
+        if (!await confirmDialog(`Take "${cur.title}" off the wishlist${n ? ` and its ${n} card${n > 1 ? 's' : ''} off this board` : ''}?`)) return;
+        saveWishes(wishesRef.current.filter((w) => w.id !== id));
+        if (n) commit((gs) => gs.map((g) => (g.items.some((it) => it.wishId === id) ? { ...g, items: g.items.filter((it) => it.wishId !== id) } : g)));
+        setSelected((s) => {
+            if (!s.has(id)) return s;
+            const next = new Set(s);
+            next.delete(id);
+            return next;
+        });
+    };
+
     // ---- Shelf ----
     const entries = useMemo<ShelfEntry[]>(() => {
         const out: ShelfEntry[] = books.map((b) => ({
@@ -640,8 +713,13 @@ export default function ArrangePage() {
                 });
             }
         }
+        if (wishesChk) {
+            for (const w of wishes) {
+                out.push({ kind: 'wish', key: w.id, title: w.title, author: w.author, dateAdded: w.addedAt, lastOpened: null, coverUrl: null, tags: [] });
+            }
+        }
         return out;
-    }, [books, files, filesChk]);
+    }, [books, files, filesChk, wishes, wishesChk]);
     const rows = useMemo(() => filterShelf(entries, filterText, unplaced, groups, sort), [entries, filterText, unplaced, groups, sort]);
     const shownRows = rows.slice(0, SHELF_SHOW_MAX);
 
@@ -658,6 +736,7 @@ export default function ArrangePage() {
         const row = (e.target as HTMLElement).closest('.book') as HTMLElement | null;
         if (!row) return clearSelection();
         const key = row.dataset.id!;
+        if ((e.target as HTMLElement).closest('.book-del')) return removeWish(key);
         setSelected((prev) => {
             const next = new Set(prev);
             if (e.shiftKey && selectAnchor.current !== null) {
@@ -682,7 +761,11 @@ export default function ArrangePage() {
         });
     };
     const rowPayload = (key: string, kind: string): DragPayload =>
-        kind === 'file' ? { kind: 'file', path: key, name: byPath.get(key)?.name || key.split('/').pop() } : { kind: 'book', bookId: key };
+        kind === 'file'
+            ? { kind: 'file', path: key, name: byPath.get(key)?.name || key.split('/').pop() }
+            : kind === 'wish'
+              ? { kind: 'wish', wishId: key }
+              : { kind: 'book', bookId: key };
     const onShelfDragStart = (e: React.DragEvent) => {
         const row = (e.target as HTMLElement).closest('.book') as HTMLElement | null;
         if (!row) return;
@@ -712,6 +795,8 @@ export default function ArrangePage() {
     };
     const openItem = useCallback(
         (it: ArrangeItem) => {
+            // A wish has nothing to read yet; opening it edits it
+            if (it.wishId) return editWish(it.wishId);
             if (!it.bookId) {
                 window.open(fileOpenUrl(it.path!), '_blank');
                 return;
@@ -719,28 +804,41 @@ export default function ArrangePage() {
             const b = byId.get(it.bookId);
             if (b) navigate(readerUrl(b));
         },
-        [byId, navigate],
+        [byId, navigate, editWish],
     );
     const onShelfDblClick = (e: React.MouseEvent) => {
         const row = (e.target as HTMLElement).closest('.book') as HTMLElement | null;
-        if (!row) return;
-        openItem(row.dataset.kind === 'file' ? { path: row.dataset.id!, note: '' } : { bookId: row.dataset.id!, note: '' });
+        if (!row || (e.target as HTMLElement).closest('.book-del')) return;
+        const id = row.dataset.id!;
+        const kind = row.dataset.kind;
+        openItem(kind === 'file' ? { path: id, note: '' } : kind === 'wish' ? { wishId: id, note: '' } : { bookId: id, note: '' });
     };
 
     // ---- Board ----
     const resolve = useCallback(
         (it: ArrangeItem): ResolvedCard => {
+            if (it.wishId) {
+                const w = byWish.get(it.wishId);
+                return {
+                    isFile: false,
+                    isWish: true,
+                    title: w ? (w.author ? `${w.title} — ${w.author}` : w.title) : '(no longer on the wishlist)',
+                    cover: null,
+                    tags: [],
+                };
+            }
             const isFile = !it.bookId;
             const b = isFile ? null : byId.get(it.bookId!);
             const f = isFile ? byPath.get(it.path!) : null;
             return {
                 isFile,
+                isWish: false,
                 title: isFile ? f?.title || it.name || it.path!.split('/').pop() || '' : b ? b.title : '(book no longer in the library)',
                 cover: isFile ? f?.coverUrl : b?.coverUrl,
                 tags: (isFile ? f?.tags : b?.tags) || [],
             };
         },
-        [byId, byPath],
+        [byId, byPath, byWish],
     );
     const searchOf = useCallback(
         (it: ArrangeItem) => {
@@ -784,10 +882,10 @@ export default function ArrangePage() {
         [commit, pinDrop, clearSelection],
     );
     const deleteGroup = useCallback(
-        (id: string) => {
+        async (id: string) => {
             const g = groupsRef.current.find((x) => x.id === id);
             if (!g) return;
-            if (g.items.length && !confirm(`Remove "${g.title || 'this group'}" and its ${g.items.length} card${g.items.length > 1 ? 's' : ''} from the board?`)) return;
+            if (g.items.length && !await confirmDialog(`Remove "${g.title || 'this group'}" and its ${g.items.length} card${g.items.length > 1 ? 's' : ''} from the board?`)) return;
             setTintTarget((t) => (t && t.groupId === id ? null : t));
             commit((cur) => cur.filter((x) => x.id !== id));
         },
@@ -882,6 +980,37 @@ export default function ArrangePage() {
                             select several and drag them together.
                         </div>
                         <input type="search" id="filterInput" placeholder="Filter books…" autoComplete="off" value={filterText} onChange={(e) => setFilterText(e.target.value)} />
+                        {wishFormOpen && (
+                            <form
+                                className="wish-form"
+                                onSubmit={(e) => {
+                                    e.preventDefault();
+                                    addWish();
+                                }}
+                                onKeyDown={(e) => {
+                                    if (e.key === 'Escape') setWishFormOpen(false);
+                                }}
+                            >
+                                <input
+                                    ref={wishTitleRef}
+                                    id="wishTitle"
+                                    placeholder="Title of a book to buy"
+                                    autoComplete="off"
+                                    autoFocus
+                                    value={wishTitle}
+                                    onChange={(e) => setWishTitle(e.target.value)}
+                                />
+                                <input id="wishAuthor" placeholder="Author (optional)" autoComplete="off" value={wishAuthor} onChange={(e) => setWishAuthor(e.target.value)} />
+                                <div className="wish-form-btns">
+                                    <button type="submit" disabled={!wishTitle.trim()}>
+                                        Add to wishlist
+                                    </button>
+                                    <button type="button" onClick={() => setWishFormOpen(false)}>
+                                        Done
+                                    </button>
+                                </div>
+                            </form>
+                        )}
                         <div className="shelf-opts">
                             <label title="Show only books not yet on the board">
                                 <input
@@ -908,6 +1037,27 @@ export default function ArrangePage() {
                                 />{' '}
                                 Files
                             </label>
+                            <label title="List the books on your wishlist — ones not in the library yet">
+                                <input
+                                    type="checkbox"
+                                    id="wishesChk"
+                                    checked={wishesChk}
+                                    onChange={(e) => {
+                                        setWishesChk(e.target.checked);
+                                        store.set(WISHES_KEY, e.target.checked ? '1' : '0');
+                                    }}
+                                />{' '}
+                                Wishlist
+                            </label>
+                            <button
+                                type="button"
+                                id="addWishBtn"
+                                className={wishFormOpen ? 'active' : ''}
+                                title="Add a book you don't have yet — to track books to buy"
+                                onClick={() => setWishFormOpen((o) => !o)}
+                            >
+                                + Wish
+                            </button>
                             <select
                                 id="sortSel"
                                 title="Order of the list"
@@ -955,15 +1105,16 @@ export default function ArrangePage() {
                                 {shownRows.map((b, i) => {
                                     const n = placedCount(groups, b.key);
                                     const isFile = b.kind === 'file';
+                                    const isWish = b.kind === 'wish';
                                     const dl = dateLine(b);
                                     return (
                                         <div
                                             key={b.key}
-                                            className={`book${isFile ? ' is-file' : ''}${selected.has(b.key) ? ' selected' : ''}`}
+                                            className={`book${isFile ? ' is-file' : ''}${isWish ? ' is-wish' : ''}${selected.has(b.key) ? ' selected' : ''}`}
                                             draggable
                                             data-kind={b.kind}
                                             data-id={b.key}
-                                            title={isFile ? b.key : b.title}
+                                            title={isFile ? b.key : isWish ? `${b.title}\nOn the wishlist — double-click to edit` : b.title}
                                         >
                                             <span className="book-num">{i + 1}</span>
                                             {b.coverUrl ? <CoverImg url={b.coverUrl} px={28} className="book-cover" draggable={false} /> : <div className="book-cover-blank" />}
@@ -986,10 +1137,20 @@ export default function ArrangePage() {
                                                     file
                                                 </span>
                                             )}
+                                            {isWish && (
+                                                <span className="book-kind wish" title="On your wishlist — not in the library yet">
+                                                    to buy
+                                                </span>
+                                            )}
                                             {n > 0 && (
                                                 <span className="book-placed" title={`On the board in ${n} group${n > 1 ? 's' : ''}`}>
                                                     {n}
                                                 </span>
+                                            )}
+                                            {isWish && (
+                                                <button type="button" className="book-del" title="Take this off the wishlist">
+                                                    ×
+                                                </button>
                                             )}
                                         </div>
                                     );

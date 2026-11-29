@@ -7,6 +7,8 @@ import type { Bookmark, Note, RememberItem } from '../lib/types';
 import { usePageClass } from '../hooks/usePageClass';
 import TopNav from '../components/common/TopNav';
 import CoverImg from '../components/common/CoverImg';
+import { confirmDialog } from '../lib/dialog';
+import { appToast } from '../lib/toast';
 
 type Kind = 'bookmarks' | 'notes' | 'remember';
 const KINDS: Kind[] = ['bookmarks', 'notes', 'remember'];
@@ -130,7 +132,7 @@ export default function BookmarksPage() {
     // Remove one entry: the per-book record is saved whole (same call the
     // reader makes), so the other two lists ride along untouched.
     async function remove(e: Entry) {
-        if (!confirm(`Remove this ${KIND_LABEL[e.kind].toLowerCase()}?`)) return;
+        if (!await confirmDialog(`Remove this ${KIND_LABEL[e.kind].toLowerCase()}?`)) return;
         const rec = e.rec;
         const before = rec[e.kind] as Item[];
         const after = before.filter((x) => x !== e.item);
@@ -145,7 +147,7 @@ export default function BookmarksPage() {
             });
         } catch {
             patch(before);
-            alert('Could not remove it — the server did not accept the change.');
+            appToast('Could not remove it — the server did not accept the change.');
         }
     }
 
@@ -164,6 +166,7 @@ export default function BookmarksPage() {
             >
                 <div className="item-where">
                     {state.kinds.length > 1 && <span className={`kind ${kind === 'notes' ? 'note' : kind}`}>{KIND_LABEL[kind]}</span>}
+                    {note?.minor && <span className="kind minor" title="A minor note — running commentary">Minor</span>}
                     {showBook && <span className="item-book">{hl(book.title, q)}</span>}
                     {item.chapterTitle && <span>{hl(item.chapterTitle, q)}</span>}
                 </div>

@@ -58,9 +58,24 @@ export function fmtDate(value: unknown, withTime = false): string | null {
     if (Number.isNaN(d.getTime())) return null;
     // A bare year ("2008") parses as a date but is only a year — keep it as-is.
     if (/^\d{4}$/.test(String(value).trim())) return String(value).trim();
-    const opts: Intl.DateTimeFormatOptions = { day: 'numeric', month: 'short', year: 'numeric' };
+    // mm/dd/yyyy, whatever the browser's locale
+    const opts: Intl.DateTimeFormatOptions = { day: '2-digit', month: '2-digit', year: 'numeric' };
     if (withTime) Object.assign(opts, { hour: '2-digit', minute: '2-digit' });
-    return d.toLocaleString(undefined, opts);
+    return d.toLocaleString('en-US', opts);
+}
+
+/** "today", "yesterday", "12 days ago" ("in 3 days" for a future date), by calendar day. Null for a bare year or junk. */
+export function fmtAgo(value: unknown, now: Date = new Date()): string | null {
+    if (!value || /^\d{4}$/.test(String(value).trim())) return null;
+    const d = new Date(value as string);
+    if (Number.isNaN(d.getTime())) return null;
+    const day = (x: Date) => Date.UTC(x.getFullYear(), x.getMonth(), x.getDate());
+    const n = Math.round((day(now) - day(d)) / 86400000);
+    if (n === 0) return 'today';
+    if (n === 1) return 'yesterday';
+    if (n === -1) return 'tomorrow';
+    const abs = Math.abs(n).toLocaleString('en-US');
+    return n > 0 ? `${abs} days ago` : `in ${abs} days`;
 }
 
 /** Merge new tags into the list, case-insensitively, keeping the first spelling. */

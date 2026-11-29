@@ -18,6 +18,7 @@
 //           independent of the preset (switching theme never resets them).
 
 import { API } from './api';
+import { Skin } from './prefs';
 import { store } from './storage';
 
 const KEY = 'bkr2.theme';
@@ -35,6 +36,8 @@ export interface ThemeState {
     tableRules: boolean;
     /** Borders on every table, overriding the book's own styling (body.table-rules-force). */
     tableRulesForce: boolean;
+    /** A skin keeps its own page and ink over every preset and custom colour. Off: the chosen colours repaint it. */
+    skinOwnsPage: boolean;
 }
 
 const DEFAULT: ThemeState = {
@@ -47,14 +50,22 @@ const DEFAULT: ThemeState = {
     track: true,
     tableRules: true,
     tableRulesForce: false,
+    skinOwnsPage: false,
 };
 
-export const PRESETS: Record<string, { label: string; base: 'light' | 'dark'; bg: string; tx: string }> = {
+/** `vanity` presets are for fun rather than long reading; Settings shows them in their own row. */
+export const PRESETS: Record<string, { label: string; base: 'light' | 'dark'; bg: string; tx: string; vanity?: boolean }> = {
     day: { label: 'Day', base: 'light', bg: '#FAFAF7', tx: '#17191C' },
     sepia: { label: 'Sepia', base: 'light', bg: '#F4ECD8', tx: '#4A3B27' },
     grey: { label: 'Grey', base: 'light', bg: '#CFCFCB', tx: '#20242A' },
     night: { label: 'Night', base: 'dark', bg: '#15191E', tx: '#C7CED7' },
     black: { label: 'Black', base: 'dark', bg: '#000000', tx: '#B4BBC4' },
+    // Vanity: old phosphor terminals and friends.
+    terminal: { label: 'Terminal', base: 'dark', bg: '#050A05', tx: '#33FF66', vanity: true },
+    amber: { label: 'Amber', base: 'dark', bg: '#1C1C1C', tx: '#FFA62B', vanity: true },
+    dos: { label: 'DOS', base: 'dark', bg: '#0000AA', tx: '#E0E0E0', vanity: true },
+    ice: { label: 'Ice', base: 'dark', bg: '#0B1220', tx: '#7FE7FF', vanity: true },
+    synth: { label: 'Synth', base: 'dark', bg: '#1A1030', tx: '#FF7AD9', vanity: true },
 };
 
 let state: ThemeState = read();
@@ -79,6 +90,9 @@ function normalise(v: Partial<ThemeState> | null | undefined): ThemeState {
         // the layout tables EPUBs use as wrappers, so it is only ever on
         // because someone asked for it.
         tableRulesForce: v.tableRulesForce === true,
+        // Replaces presetsOverSkin: turning that off was the nearest thing to
+        // letting the skin keep its page, so it carries over as on.
+        skinOwnsPage: v.skinOwnsPage === true || (v.skinOwnsPage === undefined && (v as { presetsOverSkin?: boolean }).presetsOverSkin === false),
     };
 }
 
@@ -132,11 +146,36 @@ function prefersDark() {
 }
 
 function effectiveBase(): 'light' | 'dark' {
+    // Zine is day-only paper; its night-mode button is hidden (skins.css).
+    if (Skin.get() === 'zine' || Skin.get() === 'spec-sheet') return 'light';
+    // Rice is night-only terminal panes, the mirror case.
+    if (Skin.get() === 'rice') return 'dark';
     return state.base === 'auto' ? (prefersDark() ? 'dark' : 'light') : state.base;
+}
+
+/** Skins paint a page of their own, whatever the preset says: null = no skin, follow the theme. */
+function skinIsDark(): boolean | null {
+    const s = Skin.get();
+    return s === 'none' ? null : s === 'console' || s === 'rice';
+}
+
+/**
+ * Whether the chosen reading colours beat a skin's own page. By default every
+ * preset and custom colour does; with skinOwnsPage on, a skin keeps its own
+ * page and ink whatever is chosen — vanity and custom colours included.
+ * Skins pin --read-bg/--read-tx with !important, so these are written inline
+ * with !important too (the pre-paint script in index.html mirrors this rule).
+ */
+function ownColors() {
+    if (!state.bg) return false;
+    return !(state.skinOwnsPage && Skin.get() !== 'none');
 }
 
 /** True when the page the book sits on is dark. */
 function readingSurfaceIsDark() {
+    if (ownColors() && state.bg) return isDarkColor(state.bg);
+    const skinDark = skinIsDark();
+    if (skinDark !== null) return skinDark;
     return state.bg ? isDarkColor(state.bg) : effectiveBase() === 'dark';
 }
 
@@ -168,6 +207,7 @@ export interface ResolvedTheme {
     track: boolean;
     tableRules: boolean;
     tableRulesForce: boolean;
+    skinOwnsPage: boolean;
 }
 
 export function current(): ResolvedTheme {
@@ -185,6 +225,7 @@ export function current(): ResolvedTheme {
         track: state.track !== false,
         tableRules: state.tableRules !== false,
         tableRulesForce: state.tableRulesForce === true,
+        skinOwnsPage: state.skinOwnsPage === true,
     };
 }
 
@@ -192,10 +233,13 @@ function apply() {
     const root = document.documentElement;
     root.setAttribute('data-theme', effectiveBase());
 
-    if (state.bg) root.style.setProperty('--read-bg', state.bg);
+    const own = ownColors();
+    const prio = own ? 'important' : '';
+    if (state.bg) root.style.setProperty('--read-bg', state.bg, prio);
     else root.style.removeProperty('--read-bg');
-    if (state.tx) root.style.setProperty('--read-tx', state.tx);
+    if (state.tx) root.style.setProperty('--read-tx', state.tx, prio);
     else root.style.removeProperty('--read-tx');
+    root.classList.toggle('read-own', own);
 
     // The scrollbar flag goes on <html>, not <body>: the document's own
     // scrollbar is painted from the root element, so a class on <body> leaves
@@ -219,7 +263,8 @@ function apply() {
 
 /** Mobile browsers paint the URL bar from <meta theme-color>. */
 function paintBrowserChrome() {
-    const color = effectiveBase() === 'dark' ? '#0C1014' : '#E9EFF6';
+    const skin = Skin.get();
+    const color = skin === 'console' ? '#0E0805' : skin === 'zine' ? '#ECEAE4' : skin === 'rice' ? '#1D2021' : skin === 'spec-sheet' ? '#E3E3E1' : effectiveBase() === 'dark' ? '#0C1014' : '#E9EFF6';
     let meta = document.querySelector('meta[name="theme-color"]');
     if (!meta) {
         meta = document.createElement('meta');
@@ -303,6 +348,12 @@ export function setTableRulesForce(on: boolean) {
     commit();
 }
 
+/** A skin keeps its own page and ink (on), or the chosen reading colours repaint it (off). */
+export function setSkinOwnsPage(on: boolean) {
+    state.skinOwnsPage = !!on;
+    commit();
+}
+
 export function toggle() {
     setPreset(effectiveBase() === 'dark' ? 'day' : 'night');
 }
@@ -371,6 +422,8 @@ export function initTheme() {
     started = true;
     apply();
     void syncDown();
+    // A skin changes what the page under the book is, so recolor/invert follow it.
+    Skin.subscribe(() => apply());
 
     // Another tab changed the theme — follow it. User 1 may still be reading
     // the pre-accounts bare key, so both spellings count.

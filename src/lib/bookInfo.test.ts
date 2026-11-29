@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { bookQuery, bookYear, filenameYear, fmtBytes, fmtDate, mergeTags, ratingWord, yearOf } from './bookInfo';
+import { bookQuery, bookYear, filenameYear, fmtAgo, fmtBytes, fmtDate, mergeTags, ratingWord, yearOf } from './bookInfo';
 
 describe('filenameYear', () => {
     it('reads the "(year, publisher)" form', () => {
@@ -58,6 +58,19 @@ describe('fmtBytes / fmtDate', () => {
         expect(fmtDate('2008')).toBe('2008');
         expect(fmtDate('not a date')).toBeNull();
         expect(fmtDate(null)).toBeNull();
+    });
+    it('writes dates as mm/dd/yyyy', () => {
+        expect(fmtDate('2024-12-03T12:00:00')).toBe('12/03/2024');
+        expect(fmtDate('2026-10-13T20:03:00', true)).toBe('10/13/2026, 08:03 PM');
+    });
+    it('counts calendar days ago', () => {
+        const now = new Date('2026-11-08T09:00:00');
+        expect(fmtAgo('2026-11-08T01:00:00', now)).toBe('today');
+        expect(fmtAgo('2026-11-07T23:00:00', now)).toBe('yesterday');
+        expect(fmtAgo('2026-10-13T20:03:00', now)).toBe('26 days ago');
+        expect(fmtAgo('2026-11-11T08:00:00', now)).toBe('in 3 days');
+        expect(fmtAgo('2008', now)).toBeNull();
+        expect(fmtAgo(null, now)).toBeNull();
     });
 });
 

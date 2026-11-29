@@ -83,7 +83,7 @@ export function iconMarkup(name: IconName | string, size?: number | string): str
     const dim = dimOf(size);
     return (
         `<svg class="ico" width="${dim}" height="${dim}" viewBox="0 0 24 24"` +
-        ' fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"' +
+        ' fill="none" stroke="currentColor" stroke-linecap="round"' +
         ' stroke-linejoin="round" aria-hidden="true" focusable="false">' +
         inner +
         '</svg>'
@@ -110,7 +110,6 @@ export function Icon({ name, size, className, title }: IconProps) {
             viewBox="0 0 24 24"
             fill="none"
             stroke="currentColor"
-            strokeWidth="1.8"
             strokeLinecap="round"
             strokeLinejoin="round"
             aria-hidden={title ? undefined : true}

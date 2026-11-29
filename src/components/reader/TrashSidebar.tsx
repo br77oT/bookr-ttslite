@@ -1,5 +1,7 @@
 import type { Note, RememberItem, TrashItem } from '../../lib/types';
 import { formatStamp } from './NotesSidebars';
+import { confirmDialog } from '../../lib/dialog';
+import PanelClose from './PanelClose';
 
 const KIND_LABEL: Record<TrashItem['kind'], string> = { note: 'Note', bookmark: 'Bookmark', remember: 'Remember' };
 
@@ -23,18 +25,19 @@ export default function TrashSidebar({
 }) {
     const sorted = [...trash].sort((a, b) => +new Date(b.deletedAt) - +new Date(a.deletedAt));
 
-    const empty = () => {
+    const empty = async () => {
         if (!trash.length) return;
         const n = trash.length;
-        if (!confirm(`Delete ${n} item${n === 1 ? '' : 's'} for good? Any pictures go with them.`)) return;
+        if (!await confirmDialog(`Delete ${n} item${n === 1 ? '' : 's'} for good? Any pictures go with them.`)) return;
         onEmpty();
     };
 
     return (
         <aside className={`trash-sidebar${open ? '' : ' hidden'}`} aria-label="Deleted items">
             <div className="sidebar-header">
+                <PanelClose />
                 <span>
-                    <svg className="ico" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                    <svg className="ico" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                         <path d="M4 7h16" />
                         <path d="M10 11v6" />
                         <path d="M14 11v6" />
@@ -80,8 +83,8 @@ export default function TrashSidebar({
                                     className="trash-purge"
                                     type="button"
                                     title="Delete this for good"
-                                    onClick={() => {
-                                        if (!confirm('Delete this for good? Its picture goes with it.')) return;
+                                    onClick={async () => {
+                                        if (!await confirmDialog('Delete this for good? Its picture goes with it.')) return;
                                         onPurge(row.id);
                                     }}
                                 >

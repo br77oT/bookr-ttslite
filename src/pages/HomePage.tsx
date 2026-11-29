@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { API, UploadError, formatDate } from '../lib/api';
 import { getTypeIcon } from '../lib/icons';
@@ -11,11 +11,18 @@ import BookCard from '../components/common/BookCard';
 import ThemeToggle from '../components/common/ThemeToggle';
 import TopNav from '../components/common/TopNav';
 import ImportJobsPanel, { importJobStateText } from '../components/common/ImportJobsPanel';
+import { confirmDialog } from '../lib/dialog';
+import { appToast } from '../lib/toast';
+
+// Show the 20 most recent; a filter searches further back.
+const RECENT_SHOWN = 20;
+const RECENT_FETCH = 200;
 
 const ACCEPT = '.pdf,.epub,.mobi,.azw3,.txt,.rtf,.html,.htm,.md,.markdown';
 
 export default function HomePage() {
     const [recent, setRecent] = useState<BookSummary[]>([]);
+    const [query, setQuery] = useState('');
     const [trash, setTrash] = useState<BookSummary[]>([]);
     const [trashOpen, setTrashOpen] = useState(false);
     const [uploading, setUploading] = useState(false);
@@ -29,11 +36,20 @@ export default function HomePage() {
 
     const loadRecent = useCallback(async () => {
         try {
-            setRecent(await API.getRecentBooks(20));
+            setRecent(await API.getRecentBooks(RECENT_FETCH));
         } catch (err) {
             console.error('Failed to load recent books:', err);
         }
     }, []);
+
+    const shown = useMemo(() => {
+        const q = query.trim().toLowerCase();
+        if (!q) return recent.slice(0, RECENT_SHOWN);
+        return recent.filter((b) =>
+            [displayTitle(b.title), b.author, b.publisher, b.publishDate, b.originalFilename, ...(b.tags ?? [])]
+                .some((f) => f && f.toLowerCase().includes(q)),
+        );
+    }, [recent, query]);
 
     const loadTrash = useCallback(async () => {
         try {
@@ -130,6 +146,19 @@ export default function HomePage() {
             <section className="recent-section" id="recent">
                 <div className="section-header">
                     <h2>Recent Books</h2>
+                    <input
+                        type="search"
+                        id="recentFilterInput"
+                        className="book-filter-input"
+                        placeholder="Filter recent books…"
+                        autoComplete="off"
+                        aria-label="Filter recent books by title, author, tag or year"
+                        value={query}
+                        onChange={(e) => setQuery(e.target.value)}
+                        onKeyDown={(e) => {
+                            if (e.key === 'Escape') setQuery('');
+                        }}
+                    />
                     <div>
                         <button className={`link-btn${liteOn ? ' active' : ''}`} id="liteBtn" title="Lite view: no card borders or gaps" onClick={() => LiteBooks.toggle()}>
                             Lite view
@@ -151,10 +180,11 @@ export default function HomePage() {
                     </div>
                 </div>
                 <div className="books-grid">
-                    {recent.map((b) => (
+                    {shown.map((b) => (
                         <BookCard
                             key={b.id}
                             book={b}
+                            showRecency
                             onDelete={() => {
                                 void loadRecent();
                                 void loadTrash();
@@ -162,6 +192,7 @@ export default function HomePage() {
                         />
                     ))}
                 </div>
+                {recent.length > 0 && shown.length === 0 && <p className="empty-message">No recent books match “{query.trim()}”.</p>}
                 {recent.length === 0 && <p className="empty-message">No books yet. Upload your first document!</p>}
             </section>
 
@@ -177,12 +208,12 @@ export default function HomePage() {
                         <button
                             className="btn-danger"
                             onClick={async () => {
-                                if (!confirm('Permanently delete all items in trash? This cannot be undone.')) return;
+                                if (!await confirmDialog('Permanently delete all items in trash? This cannot be undone.')) return;
                                 try {
                                     await API.emptyTrash();
                                     void loadTrash();
                                 } catch (err) {
-                                    alert('Error: ' + (err as Error).message);
+                                    appToast('Error: ' + (err as Error).message);
                                 }
                             }}
                         >
@@ -214,7 +245,7 @@ export default function HomePage() {
                                                         void loadRecent();
                                                         void loadTrash();
                                                     } catch (err) {
-                                                        alert('Error: ' + (err as Error).message);
+                                                        appToast('Error: ' + (err as Error).message);
                                                     }
                                                 }}
                                             >
@@ -224,13 +255,13 @@ export default function HomePage() {
                                                 className="btn-delete-permanent"
                                                 title="Delete permanently"
                                                 onClick={async () => {
-                                                    if (!confirm(`Permanently delete "${book.title}"? This cannot be undone.`))
+                                                    if (!await confirmDialog(`Permanently delete "${book.title}"? This cannot be undone.`))
                                                         return;
                                                     try {
                                                         await API.permanentlyDelete(book.id);
                                                         void loadTrash();
                                                     } catch (err) {
-                                                        alert('Error: ' + (err as Error).message);
+                                                        appToast('Error: ' + (err as Error).message);
                                                     }
                                                 }}
                                             >

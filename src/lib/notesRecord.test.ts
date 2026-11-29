@@ -11,6 +11,8 @@ import {
     reconcileRecords,
     restoreFromTrash,
     sentenceLink,
+    REACTIONS,
+    toggleReaction,
 } from './notesRecord';
 import type { Bookmark, Note, NotesRecord } from './types';
 
@@ -129,5 +131,23 @@ describe('coversSentence', () => {
         expect(coversSentence({ sentenceIndex: 4 }, 4)).toBe(true);
         expect(coversSentence({ sentenceIndex: 4 }, 5)).toBe(false);
         expect(coversSentence({ sentenceIndex: 4, sentenceEndIndex: 6 }, 5)).toBe(true);
+    });
+});
+
+describe('reactions', () => {
+    it('adds a reaction the note lacks, at the end', () => {
+        expect(toggleReaction(undefined, '👍')).toEqual(['👍']);
+        expect(toggleReaction(['👍'], '❓')).toEqual(['👍', '❓']);
+    });
+    it('takes off a reaction the note has and keeps the others in order', () => {
+        expect(toggleReaction(['👍', '❓', '💡'], '❓')).toEqual(['👍', '💡']);
+    });
+    it('does not change the list it was given', () => {
+        const before = ['👍'];
+        toggleReaction(before, '👍');
+        expect(before).toEqual(['👍']);
+    });
+    it('offers a fixed set with no repeats', () => {
+        expect(new Set(REACTIONS).size).toBe(REACTIONS.length);
     });
 });

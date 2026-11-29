@@ -5,7 +5,8 @@ import { Icon } from '../../lib/icons';
 import { AvatarStyle } from '../../lib/config';
 import { store } from '../../lib/storage';
 import { libraryFlyoutList } from '../../lib/flyoutLists';
-import { LibraryGlass, LibraryShort } from '../../lib/prefs';
+import { LibraryGlass, LibraryShort, SKINS, Skin, SkinOwnsFont, UI_FONTS, UiFont, usePref } from '../../lib/prefs';
+import { setSkinRef, useSkinRef } from '../../lib/skinRef';
 import type { BottomShelfChange } from '../../lib/linkClicks';
 import BookTile, { FlyoutAllLink } from './flyouts/BookTile';
 import PrefButton, { GLASS_TITLE, SHORT_TITLE } from './flyouts/PrefButton';
@@ -13,7 +14,8 @@ import type { BookSummary, ImageSearchResult, MultivoiceCharacter } from '../../
 import { fmtHuman, type ListenChart } from '../../hooks/useListenTracker';
 import CodeToolsSettings from './CodeToolsSettings';
 import MarginSettings from './MarginSettings';
-import DisplaySettings from './DisplaySettings';
+import DisplaySettings, { TextSpacingSettings } from './DisplaySettings';
+import FontsFlyout from './FontsFlyout';
 import {
     PRESETS,
     contrast,
@@ -25,6 +27,7 @@ import {
     setColors,
     setInvert,
     setPreset,
+    setSkinOwnsPage,
     setRecolor,
     setTableRules,
     setTableRulesForce,
@@ -33,7 +36,7 @@ import {
 } from '../../lib/theme';
 import { applySettingsFile, exportSettings, parseSettingsFile } from '../../lib/settingsTransfer';
 import { SettingsSearchButton } from './SettingsSearchModal';
-import { openSettingsSearch } from '../../hooks/useSettingsSearch';
+import { appToast } from '../../lib/toast';
 
 /**
  * Flyouts anchor beside the rail, from the header's bottom edge to the top of
@@ -60,7 +63,19 @@ export function useFlyoutAnchor(deps: unknown[] = []) {
         };
         measure();
         window.addEventListener('resize', measure);
-        return () => window.removeEventListener('resize', measure);
+        // The bottom band changes height on its own — progress bars or the
+        // info line hidden, the options rows opened — and the header with it:
+        // follow both, so a bottom-anchored flyout (the bottom shelf) sits on
+        // the band's actual top edge rather than where it was.
+        const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(measure) : null;
+        for (const sel of ['.reader-bottom', '.reader-header']) {
+            const el = document.querySelector(sel);
+            if (el && ro) ro.observe(el);
+        }
+        return () => {
+            window.removeEventListener('resize', measure);
+            ro?.disconnect();
+        };
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, deps);
     return style;
@@ -271,6 +286,15 @@ export function SettingsFlyout({ style }: { style: React.CSSProperties }) {
         setTimeout(() => setTransferNote(''), 2500);
     };
 
+    // Settings → Font → "All fonts" opens every font beside this flyout
+    const [fontsOpen, setFontsOpen] = useState(false);
+    const box = useRef<HTMLDivElement>(null);
+    useEffect(() => {
+        const toggle = () => setFontsOpen((v) => !v);
+        document.addEventListener('reader-open-fonts', toggle);
+        return () => document.removeEventListener('reader-open-fonts', toggle);
+    }, []);
+
     useEffect(() => onThemeChange(setTheme), []);
     useEffect(() => {
         void API.getPreferences().then((prefs) => {
@@ -292,11 +316,12 @@ export function SettingsFlyout({ style }: { style: React.CSSProperties }) {
                 : ['bad', 'Too low — text will be hard to make out'];
 
     return (
-        <div className="library-flyout settings-flyout" id="settingsFlyout" aria-label="Settings" style={style}>
+        <>
+        <div className="library-flyout settings-flyout" id="settingsFlyout" aria-label="Settings" style={style} ref={box}>
             <div className="library-flyout-head">
                 <span className="board-flyout-title">Settings</span>
                 {/* Everything, from one place — this panel holds appearance only. */}
-                <SettingsSearchButton onClick={openSettingsSearch} />
+                <SettingsSearchButton />
             </div>
             <div className="settings-flyout-body">
                 <fieldset className="settings-group">
@@ -305,22 +330,34 @@ export function SettingsFlyout({ style }: { style: React.CSSProperties }) {
                         Night mode dims the whole app. The colors below repaint the page you read on — the surrounding controls follow the theme.
                     </p>
 
-                    <div className="theme-presets" id="themePresets" role="group" aria-label="Theme presets">
-                        {Object.entries(PRESETS).map(([key, p]) => (
-                            <button
-                                key={key}
-                                type="button"
-                                className={`theme-preset${theme.preset === key ? ' active' : ''}`}
-                                data-preset={key}
-                                // Preset chips paint themselves in the colors they apply, so the row doubles as a legend.
-                                style={{ '--preset-bg': p.bg, '--preset-tx': p.tx } as React.CSSProperties}
-                                onClick={() => setPreset(key)}
-                            >
-                                <span className="theme-preset-aa">Aa</span>
-                                {p.label}
-                            </button>
-                        ))}
-                    </div>
+                    <SkinPicker theme={theme} />
+
+                    {([false, true] as const).map((vanity) => (
+                        <div
+                            key={String(vanity)}
+                            className={`theme-presets${vanity ? ' theme-presets-vanity' : ''}`}
+                            id={vanity ? 'themePresetsVanity' : 'themePresets'}
+                            role="group"
+                            aria-label={vanity ? 'Vanity theme presets' : 'Theme presets'}
+                        >
+                            {Object.entries(PRESETS)
+                                .filter(([, p]) => !!p.vanity === vanity)
+                                .map(([key, p]) => (
+                                    <button
+                                        key={key}
+                                        type="button"
+                                        className={`theme-preset${theme.preset === key ? ' active' : ''}`}
+                                        data-preset={key}
+                                        // Preset chips paint themselves in the colors they apply, so the row doubles as a legend.
+                                        style={{ '--preset-bg': p.bg, '--preset-tx': p.tx } as React.CSSProperties}
+                                        onClick={() => setPreset(key)}
+                                    >
+                                        <span className="theme-preset-aa">Aa</span>
+                                        {p.label}
+                                    </button>
+                                ))}
+                        </div>
+                    ))}
 
                     <div className="theme-colors">
                         <label className="theme-color-field">
@@ -364,6 +401,8 @@ export function SettingsFlyout({ style }: { style: React.CSSProperties }) {
                             Reset
                         </button>
                     </div>
+
+                    <TextSpacingSettings />
 
                     <label className="settings-radio" style={{ marginTop: 8 }}>
                         <input type="checkbox" id="themeRecolor" checked={theme.recolor} onChange={(e) => setRecolor(e.target.checked)} />
@@ -509,6 +548,8 @@ export function SettingsFlyout({ style }: { style: React.CSSProperties }) {
                 </fieldset>
             </div>
         </div>
+        {fontsOpen && <FontsFlyout anchor={box} onClose={() => setFontsOpen(false)} />}
+        </>
     );
 }
 
@@ -573,7 +614,7 @@ export function CharactersFlyout({
             const data = await API.uploadAvatar(bookId, name, file);
             setAvatar(name, data.avatar);
         } catch (err) {
-            alert(`Could not save avatar: ${(err as Error).message}`);
+            appToast(`Could not save avatar: ${(err as Error).message}`);
         } finally {
             setBusy(null);
         }
@@ -661,7 +702,7 @@ export function CharactersFlyout({
                                 const file = e.dataTransfer.files?.[0];
                                 if (!file) return;
                                 if (!file.type.startsWith('image/')) {
-                                    alert('Please drop an image file (png, jpg, webp or gif).');
+                                    appToast('Please drop an image file (png, jpg, webp or gif).');
                                     return;
                                 }
                                 void uploadAvatar(c.name, file);
@@ -701,7 +742,7 @@ export function CharactersFlyout({
                                     const data = await API.generateAvatar(bookId, c.name, c.gender, c.ageBand, AvatarStyle.get());
                                     setAvatar(c.name, data.avatar ? `${data.avatar}?t=${Date.now()}` : null);
                                 } catch (err) {
-                                    alert((err as Error).message);
+                                    appToast((err as Error).message);
                                 } finally {
                                     setBusy(null);
                                 }
@@ -920,7 +961,7 @@ export function useLibraryBooks() {
             const result = await API.setBookBoard(b.id, on);
             setBooks((prev) => (prev || []).map((x) => (x.id === b.id ? { ...x, boardAt: result.boardAt } : x)));
         } catch (err) {
-            alert('Error: ' + (err as Error).message);
+            appToast('Error: ' + (err as Error).message);
         }
     };
 
@@ -929,7 +970,7 @@ export function useLibraryBooks() {
             const r = await API.setBookBoardNote(b.id, note);
             setBooks((prev) => (prev || []).map((x) => (x.id === b.id ? { ...x, boardNote: r.boardNote } : x)));
         } catch (err) {
-            alert('Error: ' + (err as Error).message);
+            appToast('Error: ' + (err as Error).message);
         }
     };
 
@@ -958,4 +999,71 @@ export function usePersistedFlag(key: string, fallback: boolean) {
             store.set(key, v ? '1' : '0');
         },
     ] as const;
+}
+
+/** Skin: a whole-app restyle (chrome, type, frames). Sits above the reading-colour presets it overrides. */
+function SkinPicker({ theme }: { theme: ResolvedTheme }) {
+    const skin = usePref(Skin);
+    const skinFont = usePref(SkinOwnsFont);
+    const uiFont = usePref(UiFont);
+    const entry = SKINS.find((k) => k.value === skin);
+    const hint = entry?.hint;
+    const ref = useSkinRef();
+    return (
+        <div className="skin-picker" id="skinPicker" role="group" aria-label="Skin">
+            <span className="skin-picker-label">Skin</span>
+            <div className="skin-picker-chips">
+                {SKINS.map((k) => (
+                    <button
+                        key={k.value}
+                        type="button"
+                        className={`skin-chip skin-chip-${k.value}${skin === k.value ? ' active' : ''}`}
+                        aria-pressed={skin === k.value}
+                        title={k.hint}
+                        onClick={() => Skin.set(k.value)}
+                    >
+                        {k.label}
+                    </button>
+                ))}
+            </div>
+            {hint && <span className="skin-picker-hint">{hint}</span>}
+            <label className="settings-radio ui-font-pick">
+                <span>
+                    <strong>Interface font</strong> — buttons, labels and panels; the book text has its own Font, below
+                </span>
+                <select
+                    id="uiFontSelect"
+                    value={uiFont}
+                    onChange={(e) => UiFont.set(e.target.value as ReturnType<typeof UiFont.get>)}
+                    style={{ fontFamily: UI_FONTS.find((f) => f.value === uiFont)?.family }}
+                >
+                    {UI_FONTS.map((f) => (
+                        <option key={f.value} value={f.value} style={{ fontFamily: f.family }}>
+                            {f.label}
+                        </option>
+                    ))}
+                </select>
+            </label>
+            {entry?.ref && (
+                <label className="settings-radio">
+                    <input type="checkbox" id="skinRefToggle" checked={ref.open} onChange={(e) => setSkinRef({ open: e.target.checked })} />
+                    <span>
+                        <strong>Show original</strong> — float the image this skin was based on, to compare
+                    </span>
+                </label>
+            )}
+            <label className="settings-radio">
+                <input type="checkbox" id="themeSkinOwnsPage" checked={theme.skinOwnsPage} onChange={(e) => setSkinOwnsPage(e.target.checked)} />
+                <span>
+                    <strong>Skin owns the page</strong> — the skin keeps its own page and text colours; every preset below, vanity and custom colours included, gives way to it
+                </span>
+            </label>
+            <label className="settings-radio">
+                <input type="checkbox" id="skinOwnsFont" checked={skinFont} onChange={(e) => SkinOwnsFont.set(e.target.checked)} />
+                <span>
+                    <strong>Skin owns the font</strong> — the skin's own typeface for the book text; the Font choice below is set aside while a skin is on
+                </span>
+            </label>
+        </div>
+    );
 }

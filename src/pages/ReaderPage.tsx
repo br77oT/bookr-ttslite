@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useParams, useSearchParams } from 'react-router-dom';
 import { API } from '../lib/api';
-import { APP_NAME, isLocalhost, lib, setPageTitle } from '../lib/config';
+import { isLocalhost, lib, setPageTitle } from '../lib/config';
 import { store } from '../lib/storage';
 import type { SentenceElement } from '../lib/decorations';
 import type { AuthUser, Book, BookSummary, Note, ProperNoun } from '../lib/types';
@@ -17,7 +17,7 @@ import { usePicture, type PictureController } from '../hooks/usePicture';
 import { useWebSearch, type WebSearchController } from '../hooks/useWebSearch';
 import { useStructure } from '../hooks/useStructure';
 import { useNoRead } from '../hooks/useNoRead';
-import { useSentenceActions } from '../hooks/useSentenceActions';
+import { useSentenceActions, type NoteDraft } from '../hooks/useSentenceActions';
 import { useSentenceMarks } from '../hooks/useSentenceMarks';
 import { useMargin } from '../hooks/useMargin';
 import { useBookmarkGutter } from '../hooks/useBookmarkGutter';
@@ -34,6 +34,7 @@ import MuteNotice from '../components/reader/MuteNotice';
 
 import ReaderRail, { type RailPanel } from '../components/reader/ReaderRail';
 import ReaderHeader, { type DiscoverPanel, type SidePanel } from '../components/reader/ReaderHeader';
+import type { TitlesMode } from '../components/reader/ReaderHeader';
 import TocSidebar from '../components/reader/TocSidebar';
 import ProgressBars from '../components/reader/ProgressBars';
 import PlaybackBar, { PLAYBACK_SPEEDS } from '../components/reader/PlaybackBar';
@@ -44,6 +45,8 @@ import TermsSidebar from '../components/reader/TermsSidebar';
 import PictureSidebar from '../components/reader/PictureSidebar';
 import WebSearchSidebar from '../components/reader/WebSearchSidebar';
 import StructureSidebar, { StructureRailButton } from '../components/reader/StructureSidebar';
+import SecondViewPanel, { SecondViewRailButton } from '../components/reader/SecondViewPanel';
+import AnalysisSidebar, { AnalysisRailButton } from '../components/reader/AnalysisSidebar';
 import QuotesSidebar from '../components/reader/QuotesSidebar';
 import { BookmarksSidebar, ImagesSidebar, NotesSidebar, SectionNotesSidebar } from '../components/reader/NotesSidebars';
 import RememberSidebar from '../components/reader/RememberSidebar';
@@ -57,10 +60,14 @@ import { CharactersFlyout, LibraryFlyout, SettingsFlyout, StatsFlyout, useFlyout
 import ShelfFlyout from '../components/reader/flyouts/ShelfFlyout';
 import BottomShelfFlyout from '../components/reader/flyouts/BottomShelfFlyout';
 import CollectionsFlyout from '../components/reader/flyouts/CollectionsFlyout';
-import BrowseFlyout from '../components/reader/flyouts/BrowseFlyout';
+import BrowseFlyout, { BROWSE_REOPEN_KEY } from '../components/reader/flyouts/BrowseFlyout';
 import BooksFlyout, { BOOKS_REOPEN_KEY, booksKeepOpen } from '../components/reader/flyouts/BooksFlyout';
 import ChaptersFlyout from '../components/reader/flyouts/ChaptersFlyout';
 import ToreadFlyout from '../components/reader/flyouts/ToreadFlyout';
+import ReadingLogFlyout from '../components/reader/flyouts/ReadingLogFlyout';
+import NoteCategoriesFlyout from '../components/reader/flyouts/NoteCategoriesFlyout';
+import { NoteTagPopover } from '../components/reader/NoteTagPicker';
+import { OPEN_NOTE_CATEGORIES_EVENT } from '../lib/noteCategories';
 import ExtraModesFlyout from '../components/reader/flyouts/ExtraModesFlyout';
 import { PHOTOREAD_TOGGLE_EVENT, usePhotoreadActive } from '../components/reader/ReaderRail';
 import { useToread } from '../hooks/useToread';
@@ -71,12 +78,15 @@ import ShareModal from '../components/reader/ShareModal';
 import BookInfoSidebar, { BookInfoRailButton } from '../components/reader/BookInfoSidebar';
 import ProcessingChip from '../components/reader/ProcessingChip';
 import { useRemoteBridge } from '../hooks/useRemoteBridge';
+import { onCodeCopy } from '../lib/codeCopy';
 import SentenceContextMenu, { type ContextMenuState } from '../components/reader/SentenceContextMenu';
 import SpeakingAvatar, { useSpeakingAvatar } from '../components/reader/SpeakingAvatar';
 import CodeSidebar from '../components/reader/CodeSidebar';
 import GlancePane from '../components/reader/GlancePane';
 import LearnFlyout from '../components/reader/LearnFlyout';
 import { GLANCE_RAIL_ICON, LearnRailButton } from '../components/reader/LearnRail';
+import NotesBoardView from '../components/reader/NotesBoardView';
+import { useArrangeNotes } from '../hooks/useArrangeNotes';
 import MarginColumn, { MarginRailButton } from '../components/reader/MarginColumn';
 import BookmarkGutter from '../components/reader/BookmarkGutter';
 import { useCodeFormat } from '../hooks/useCodeFormat';
@@ -99,9 +109,14 @@ import { useLetterShortcuts } from '../hooks/useLetterShortcuts';
 import { useSettingsSearch } from '../hooks/useSettingsSearch';
 import SettingsSearchModal from '../components/reader/SettingsSearchModal';
 import { registerLiveSettings } from '../lib/settingsRegistry';
+import { confirmDialog } from '../lib/dialog';
 
 /** px of extra scroll past a section edge before an auto-advance commits. */
 const OVERSCROLL_THRESHOLD = 150;
+/** A gap this long between wheel events ends a momentum stream. */
+const WHEEL_QUIET_MS = 200;
+/** The longest a section change swallows the wheel for, however it keeps coming. */
+const WHEEL_SWALLOW_MAX_MS = 1500;
 const OVERSCROLL_IDLE_RESET_MS = 700;
 
 const isTyping = (t: EventTarget | null) => {
@@ -172,7 +187,11 @@ export default function ReaderPage() {
     const sectionNotes = useSectionNotes(bookId);
     const listen = useListenTracker(bookId, reader.playerRef);
     const [, forceRender] = useState(0);
-    const sleep = useSleepTimer(reader.playerRef, () => forceRender((n) => n + 1));
+    const sleep = useSleepTimer(
+        reader.playerRef,
+        () => forceRender((n) => n + 1),
+        reader.playChime,
+    );
     const library = useLibraryBooks();
     // The rail dots: to-read entries and the chosen collection (?collection=)
     const toreadStore = useToread();
@@ -248,8 +267,11 @@ export default function ReaderPage() {
     const isMobileLayout = () => document.body.classList.contains('mobile-mode') || window.matchMedia('(max-width: 768px)').matches;
 
     const [tocOpen, setTocOpen] = useState(() => !isMobileLayout());
-    const [railPanel, setRailPanel] = useState<RailPanel>(null);
-    const [panel, setPanelState] = useState<SidePanel>(null);
+    // ?panel=readingLog reopens the Reading log on load (see the sync below)
+    const [railPanel, setRailPanel] = useState<RailPanel>(() => (new URLSearchParams(location.search).get('panel') === 'readingLog' ? 'readingLog' : null));
+    // Only the Minor notes column is remembered open: it is a companion to
+    // reading rather than a tool you reach for, so it comes back on reload.
+    const [panel, setPanelState] = useState<SidePanel>(() => (store.get('minor-notes-open') === '1' ? 'minorNotes' : null));
     const [discover, setDiscover] = useState<DiscoverPanel>(null);
     // Default closed everywhere: land on the text, reveal tools when asked.
     const [toolsOpen, setToolsOpen] = usePersistedFlag('headerToolsOpen', false);
@@ -261,6 +283,10 @@ export default function ReaderPage() {
         return v >= 20 && v <= 100 ? v : 100;
     });
     const [readingMode, setReadingMode] = useState(false);
+    // Skim by titles: the section's headings with the text between them
+    // hidden ('hide') or faded to 20% ('fade'). Not remembered — it is a
+    // gesture, not a way to read, and a book opened into it would look empty.
+    const [titlesOnly, setTitlesOnly] = useState<TitlesMode>('off');
     const [mobileMode, setMobileModeState] = useState(() => {
         const saved = store.get('mobileMode');
         const looksLikePhone = window.matchMedia('(pointer: coarse)').matches && window.innerWidth < 900;
@@ -274,11 +300,7 @@ export default function ReaderPage() {
     const [companionHasScript, setCompanionHasScript] = useState(false);
     const [companionFor, setCompanionFor] = useState<BookSummary | Book | null>(null);
     const [contextMenu, setContextMenu] = useState<ContextMenuState | null>(null);
-    const [noteDraft, setNoteDraft] = useState<{
-        text: string;
-        sentenceIndex: number;
-        sentenceEndIndex: number;
-    } | null>(null);
+    const [noteDraft, setNoteDraft] = useState<NoteDraft | null>(null);
     const [toast, setToast] = useState('');
     const [bookmarkFlash, setBookmarkFlash] = useState(false);
     const [jumpTopVisible, setJumpTopVisible] = useState(false);
@@ -292,8 +314,7 @@ export default function ReaderPage() {
 
     // --- title & body classes ------------------------------------------------
     useEffect(() => {
-        setPageTitle(reader.book ? `${APP_NAME} - ${reader.book.title}`.replace(`${APP_NAME} - `, '') : 'Reader');
-        if (reader.book) document.title = `${APP_NAME} - ${reader.book.title}`;
+        setPageTitle(reader.book ? reader.book.title : 'Reader'); // "<book> - Bkr2"
     }, [reader.book]);
 
     useEffect(() => {
@@ -304,6 +325,28 @@ export default function ReaderPage() {
     useEffect(() => {
         document.body.classList.toggle('reading-mode', readingMode);
     }, [readingMode]);
+
+    useEffect(() => {
+        document.body.classList.toggle('titles-only', titlesOnly === 'hide');
+        document.body.classList.toggle('titles-fade', titlesOnly === 'fade');
+        return () => document.body.classList.remove('titles-only', 'titles-fade');
+    }, [titlesOnly]);
+
+    // Skimming the titles, a click on one is "take me there": the text comes
+    // back with that heading at the top of the pane.
+    useEffect(() => {
+        const viewer = reader.contentViewerRef.current;
+        if (titlesOnly === 'off' || !viewer) return;
+        const onClick = (e: MouseEvent) => {
+            const heading = (e.target as HTMLElement).closest('h1, h2, h3, h4, h5, h6');
+            if (!heading || !viewer.contains(heading)) return;
+            e.preventDefault();
+            setTitlesOnly('off');
+            requestAnimationFrame(() => heading.scrollIntoView({ block: 'start' }));
+        };
+        viewer.addEventListener('click', onClick);
+        return () => viewer.removeEventListener('click', onClick);
+    }, [titlesOnly, reader.contentViewerRef]);
 
     useEffect(() => {
         document.body.classList.toggle('mobile-mode', mobileMode);
@@ -334,8 +377,15 @@ export default function ReaderPage() {
     // with the TOC, so opening it closes the TOC.
     const setPanel = useCallback((p: SidePanel) => {
         setPanelState(p);
+        store.set('minor-notes-open', p === 'minorNotes' ? '1' : '0');
         if (p === 'nouns') setTocOpen(false);
     }, []);
+    // A panel's header × (PanelClose) asks for whichever panel is open to close
+    useEffect(() => {
+        const close = () => setPanel(null);
+        document.addEventListener('reader-close-panel', close);
+        return () => document.removeEventListener('reader-close-panel', close);
+    }, [setPanel]);
     showNoReadRef.current = () => setPanel('noRead');
 
     // The AI family — section summaries, chapter reports and the Ask
@@ -431,16 +481,20 @@ export default function ReaderPage() {
     // Books flyout "keep open": a full page load with it open (a pick in the
     // framed Files column) leaves a same-tab flag; reopen it. Within the SPA
     // the flyout simply stays mounted across books — unless keep-open is off,
-    // when a pick closes it.
+    // when a pick closes it. The Files flyout always comes back after a pick.
     useEffect(() => {
-        let reopen = false;
+        let reopenBooks = false;
+        let reopenFiles = false;
         try {
-            reopen = sessionStorage.getItem(BOOKS_REOPEN_KEY) === '1';
+            reopenBooks = sessionStorage.getItem(BOOKS_REOPEN_KEY) === '1';
+            reopenFiles = sessionStorage.getItem(BROWSE_REOPEN_KEY) === '1';
             sessionStorage.removeItem(BOOKS_REOPEN_KEY);
+            sessionStorage.removeItem(BROWSE_REOPEN_KEY);
         } catch {
             /* private mode */
         }
-        if (reopen && booksKeepOpen()) setRailPanel('books');
+        if (reopenFiles) setRailPanel('browse');
+        else if (reopenBooks && booksKeepOpen()) setRailPanel('books');
     }, []);
     const prevBookRef = useRef(bookId);
     useEffect(() => {
@@ -449,12 +503,33 @@ export default function ReaderPage() {
         if (!booksKeepOpen()) setRailPanel((p) => (p === 'books' ? null : p));
     }, [bookId]);
 
+    // The Reading log's open state lives in the address (?panel=readingLog),
+    // so a reload or a shared link comes back with it open.
+    useEffect(() => {
+        if (railPanel === 'readingLog') void library.ensure();
+        const url = new URL(location.href);
+        const want = railPanel === 'readingLog' ? 'readingLog' : null;
+        if (url.searchParams.get('panel') === want) return;
+        if (want) url.searchParams.set('panel', want);
+        else url.searchParams.delete('panel');
+        history.replaceState(history.state, '', url);
+        // bookId: switching books navigates to a new address without the param
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [railPanel, bookId]);
+
+    // "Edit categories…" in a note's category picker
+    useEffect(() => {
+        const open = () => setRailPanel('noteCategories');
+        document.addEventListener(OPEN_NOTE_CATEGORIES_EVENT, open);
+        return () => document.removeEventListener(OPEN_NOTE_CATEGORIES_EVENT, open);
+    }, []);
+
     // Close flyouts on outside click / Escape.
     useEffect(() => {
         if (!railPanel && !discover) return;
         const onDown = (e: MouseEvent) => {
             const t = e.target as HTMLElement;
-            if (t.closest('.library-flyout, .extra-modes-flyout, .characters-flyout, .discover-flyout, .side-rail, .header-tools-overlay, .listen-clock')) return;
+            if (t.closest('.library-flyout, .extra-modes-flyout, .characters-flyout, .discover-flyout, .side-rail, .header-tools-overlay, .listen-clock, .note-tag-popover')) return;
             if (railPanel === 'settings' && store.get('settings-lock') === '1') return; // pinned open
             // Docked, the Books flyout stays open alongside the page (the rail button or Esc closes it)
             if (railPanel === 'books' && document.body.classList.contains('books-docked')) return;
@@ -561,6 +636,15 @@ export default function ReaderPage() {
     // listens for (useReader's player callbacks report through remoteNotifyRef).
     useRemoteBridge({ bookId, reader, addNoteForSentence: notes.addNoteForSentence, quickBookmark });
 
+    // Copying out of a reader-assembled code listing gives one line per line,
+    // not the blank-line-between-paragraphs text the browser would produce.
+    useEffect(() => {
+        const viewer = reader.contentViewerRef.current;
+        if (!viewer) return;
+        viewer.addEventListener('copy', onCodeCopy);
+        return () => viewer.removeEventListener('copy', onCodeCopy);
+    }, [reader.contentViewerRef]);
+
     // Tools ▸ Re-import: run the sentence processor over this book again
     // (server-side, localhost only), then come back to the same line.
     // Sentence numbers change, so the page reloads rather than patching the
@@ -568,7 +652,7 @@ export default function ReaderPage() {
     const reimportBusy = useRef(false);
     const reimport = useCallback(async () => {
         if (reimportBusy.current) return;
-        if (!confirm('Re-import this book?\n\nThe sentence processor runs over every chapter again. Notes, bookmarks and your place are carried across by matching their text.')) return;
+        if (!await confirmDialog('Re-import this book?\n\nThe sentence processor runs over every chapter again. Notes, bookmarks and your place are carried across by matching their text.')) return;
         reimportBusy.current = true;
         showToast('Re-importing…');
         const chapterIndex = reader.currentChapterIndex;
@@ -772,6 +856,9 @@ export default function ReaderPage() {
      * reaching the end of a section is not enough on its own. Skipped during
      * playback, where the player owns chapter transitions.
      */
+    // Momentum guard: after a section change, wheel events keep arriving
+    // (trackpad inertia, a free-spinning wheel) until the reader lets go.
+    const wheelSwallow = useRef({ since: -Infinity, last: 0 });
     useEffect(() => {
         const area = reader.contentAreaRef.current;
         if (!area) return;
@@ -784,7 +871,19 @@ export default function ReaderPage() {
             // only way past the page with a wheel, whatever "Auto-scroll
             // sections" says.
             const paged = reader.pdfView.isPaged();
-            if ((!reader.autoAdvance && !paged) || reader.autoAdvancePending.current) return;
+            // The wheel's leftover momentum from the push that changed section
+            // would otherwise scroll the new one straight away from its edge:
+            // swallow the stream until it pauses (or for WHEEL_SWALLOW_MAX_MS).
+            const now = performance.now();
+            const sw = wheelSwallow.current;
+            if (reader.autoAdvancePending.current && now - sw.since > WHEEL_SWALLOW_MAX_MS) sw.since = now;
+            const streaming = now - sw.last < WHEEL_QUIET_MS && now - sw.since < WHEEL_SWALLOW_MAX_MS;
+            sw.last = now;
+            if (reader.autoAdvancePending.current || streaming) {
+                e.preventDefault();
+                return;
+            }
+            if (!reader.autoAdvance && !paged) return;
             if (reader.isPlaying || !reader.chapters.length) return;
 
             // Normalize to pixels: Firefox mouse wheels report lines, some
@@ -829,7 +928,7 @@ export default function ReaderPage() {
                 overscroll = 0;
             }, OVERSCROLL_IDLE_RESET_MS);
         };
-        area.addEventListener('wheel', onWheel, { passive: true });
+        area.addEventListener('wheel', onWheel, { passive: false });
         return () => {
             area.removeEventListener('wheel', onWheel);
             clearTimeout(resetTimer);
@@ -888,6 +987,7 @@ export default function ReaderPage() {
 
             if (e.key === 'Escape') {
                 if (shortcutsOpen) return setShortcutsOpen(false);
+                if (titlesOnly !== 'off') return setTitlesOnly('off');
                 if (readingMode) return setReadingMode(false);
                 if (panel) return setPanel(null);
             }
@@ -1047,7 +1147,7 @@ export default function ReaderPage() {
         };
         document.addEventListener('keydown', onKey);
         return () => document.removeEventListener('keydown', onKey);
-    }, [player, sentenceActions, reader, panel, readingMode, setPanel, shortcutsOpen, slideshow.isEnabled, slideshow.step, slideshow.advance]);
+    }, [player, sentenceActions, reader, panel, readingMode, titlesOnly, setPanel, shortcutsOpen, slideshow.isEnabled, slideshow.step, slideshow.advance]);
 
     // --- URL setting overrides for shared links ------------------------------
     // ?speed, ?serverSpeed, ?volume, ?mute, ?sleep win over saved settings for
@@ -1138,6 +1238,11 @@ export default function ReaderPage() {
     });
     prStepRef.current = photoread.step;
 
+    // Arrange notes: the book's notes on a board over the reading pane
+    // (chapter chips, a column of cards, lines and drawing). The mode and
+    // the chapter shown are mirrored into the address.
+    const arrangeNotes = useArrangeNotes({ bookId, ready: !!reader.book && !reader.loadingChapter });
+
     const findNounInChapter = useCallback(
         (noun: ProperNoun) => {
             const viewer = reader.contentViewerRef.current;
@@ -1156,7 +1261,7 @@ export default function ReaderPage() {
             location.href = '/login';
             return;
         }
-        if (!confirm('Log out?')) return;
+        if (!await confirmDialog('Log out?')) return;
         await API.logout();
         location.href = '/login';
     }, [user]);
@@ -1259,6 +1364,9 @@ export default function ReaderPage() {
                 currentBookId={bookId}
                 onClose={() => setRailPanel((p) => (p === 'books' ? null : p))}
             />
+            {railPanel === 'readingLog' && <ReadingLogFlyout books={library.books} currentBookId={bookId} style={flyoutStyle} />}
+            {railPanel === 'noteCategories' && <NoteCategoriesFlyout notes={notes.notes} onNavigate={navigateTo} style={flyoutStyle} />}
+            <NoteTagPopover noteById={notes.noteById} setNoteTag={notes.setNoteTag} />
             {railPanel === 'stats' && <StatsFlyout loadChart={listen.loadChart} style={flyoutStyle} />}
             {railPanel === 'settings' && <SettingsFlyout style={flyoutStyle} />}
             {discoverKey && (
@@ -1296,6 +1404,8 @@ export default function ReaderPage() {
                     setOpacity={setOpacity}
                     readingMode={readingMode}
                     setReadingMode={setReadingMode}
+                    titlesOnly={titlesOnly}
+                    setTitlesOnly={setTitlesOnly}
                     mobileMode={mobileMode}
                     setMobileMode={setMobileMode}
                     onOpenShortcuts={() => setShortcutsOpen(true)}
@@ -1333,6 +1443,8 @@ export default function ReaderPage() {
                         toggleNumbers={toc.toggleNumbers}
                         ghost={toc.ghost}
                         toggleGhost={toc.toggleGhost}
+                        nowrap={toc.nowrap}
+                        toggleNowrap={toc.toggleNowrap}
                         highlightScrollTick={toc.highlightScrollTick}
                         depth={toc.depth}
                         setDepth={toc.setDepth}
@@ -1360,6 +1472,24 @@ export default function ReaderPage() {
                                 <SlideFoot slideshow={slideshow} />
                             </ReaderFoot>
                         </main>
+                        {/* Over the pane rather than in place of it: the reading
+                            column keeps its scroll position for the way back. */}
+                        {arrangeNotes.active && (
+                            <NotesBoardView
+                                bookId={bookId}
+                                bookTitle={reader.book?.title ?? ''}
+                                chapters={reader.chapters}
+                                notes={notes.notes}
+                                chapter={arrangeNotes.chapter}
+                                onChapter={arrangeNotes.setChapter}
+                                onClose={() => arrangeNotes.setMode(false)}
+                                onNavigate={(ch, s) => {
+                                    arrangeNotes.setMode(false);
+                                    navigateTo(ch, s);
+                                }}
+                                toast={showToast}
+                            />
+                        )}
 
                         {/* Illustrations for the current slide, beside the text;
                             empty and hidden outside slide mode. */}
@@ -1386,7 +1516,7 @@ export default function ReaderPage() {
                             disabled={reader.pdfView.nav.prevDisabled}
                             onClick={() => reader.pdfView.step(-1)}
                         >
-                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                                 <polyline points="15 18 9 12 15 6" />
                             </svg>
                         </button>
@@ -1399,7 +1529,7 @@ export default function ReaderPage() {
                             disabled={reader.pdfView.nav.nextDisabled}
                             onClick={() => reader.pdfView.step(1)}
                         >
-                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                                 <polyline points="9 18 15 12 9 6" />
                             </svg>
                         </button>
@@ -1426,6 +1556,14 @@ export default function ReaderPage() {
                     <PhotoreadSidebar open={panel === 'photoread'} photoread={photoread} onClose={() => setPanel(null)} />
                     <TermsSidebar open={panel === 'terms'} terms={terms} />
                     <StructureSidebar open={panel === 'structure'} structure={structure} onClose={() => setPanel(null)} />
+                    <SecondViewPanel
+                        open={panel === 'secondView'}
+                        bookId={bookId}
+                        book={reader.book}
+                        chapters={reader.chapters}
+                        mainChapter={reader.currentChapterIndex}
+                    />
+                    <AnalysisSidebar open={panel === 'analysis'} book={reader.book} onNavigate={navigateTo} />
                     <WebSearchSidebar open={panel === 'webSearch'} webSearch={webSearch} />
                     <PictureSidebar open={panel === 'picture'} picture={picture} />
                     <NotesSidebar
@@ -1442,6 +1580,36 @@ export default function ReaderPage() {
                         onRemoveRemember={notes.removeRemember}
                         onNavigate={navigateTo}
                         onFindPicture={integrations.onFindPicture}
+                        onToggleReaction={notes.toggleNoteReaction}
+                    />
+                    {/* Running commentary, kept out of the Notes panel. Its box
+                        writes against the sentence being read, so a comment
+                        costs no more than typing it. */}
+                    <NotesSidebar
+                        minor
+                        open={panel === 'minorNotes'}
+                        notes={notes.notes}
+                        bookmarks={notes.bookmarks}
+                        remember={notes.remember}
+                        chapterIndex={reader.currentChapterIndex}
+                        loadingChapter={reader.loadingChapter}
+                        contentViewerRef={reader.contentViewerRef}
+                        contentAreaRef={reader.contentAreaRef}
+                        onRemoveNote={notes.removeNote}
+                        onRemoveBookmark={notes.removeBookmark}
+                        onRemoveRemember={notes.removeRemember}
+                        onNavigate={navigateTo}
+                        onFindPicture={integrations.onFindPicture}
+                        onToggleReaction={notes.toggleNoteReaction}
+                        onQuickNote={(text, target) => {
+                            // The line level with the click, or — from the box at the top — the line being read.
+                            const el = target ?? currentSentenceEl();
+                            if (!el) {
+                                showToast('Click a sentence or start reading first — the comment is filed against the current line');
+                                return false;
+                            }
+                            return !!notes.addNoteForSentence(el, text, { minor: true });
+                        }}
                     />
                     <TrashSidebar open={panel === 'trash'} trash={notes.trash} onRestore={notes.restoreFromTrash} onPurge={notes.purgeFromTrash} onEmpty={notes.emptyTrash} />
                     <SectionNotesSidebar
@@ -1509,22 +1677,63 @@ export default function ReaderPage() {
                 currentChapter={reader.currentChapterIndex}
                 contentAreaRef={reader.contentAreaRef}
                 viewerRef={reader.contentViewerRef}
-                railExtras={
+                railLeading={
                     <>
+                        <MarginRailButton margin={margin} />
+                        <AskRailButton ask={ask} active={panel === 'ask'} onClick={() => setPanel(panel === 'ask' ? null : 'ask')} />
                         <LearnRailButton
                             id="railGlanceBtn"
                             active={glance.enabled}
                             title="Beside — hold the code listing or figure you just read past in a column beside the text, until the next one takes the place (gg)"
                             ariaLabel="Beside — code and figures in view"
+                            label="Beside"
                             onClick={glance.toggle}
                         >
                             {GLANCE_RAIL_ICON}
                         </LearnRailButton>
+                    </>
+                }
+                railExtras={
+                    <>
+                        <SecondViewRailButton active={panel === 'secondView'} onClick={() => setPanel(panel === 'secondView' ? null : 'secondView')} />
                         <StructureRailButton active={panel === 'structure'} onClick={() => setPanel(panel === 'structure' ? null : 'structure')} />
+                        <AnalysisRailButton active={panel === 'analysis'} onClick={() => setPanel(panel === 'analysis' ? null : 'analysis')} />
                         <NoReadRailButton active={panel === 'noRead'} onClick={() => setPanel(panel === 'noRead' ? null : 'noRead')} />
-                        <MarginRailButton margin={margin} />
                         <BookInfoRailButton active={panel === 'bookInfo'} onClick={() => setPanel(panel === 'bookInfo' ? null : 'bookInfo')} />
-                        <AskRailButton ask={ask} active={panel === 'ask'} onClick={() => setPanel(panel === 'ask' ? null : 'ask')} />
+                        <LearnRailButton
+                            id="railMinorNotesBtn"
+                            active={panel === 'minorNotes'}
+                            title="Minor notes — running commentary to keep up with the material, in a column beside the text like Notes"
+                            ariaLabel="Minor notes"
+                            label="Minor"
+                            onClick={() => setPanel(panel === 'minorNotes' ? null : 'minorNotes')}
+                        >
+                            {/* The margin notes' icon in a warm tone: the same kind of column, the lesser tier. */}
+                            <svg className="rail-icon-minor" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round">
+                                <rect x="3" y="3" width="18" height="18" rx="2" />
+                                <line x1="15" y1="3" x2="15" y2="21" />
+                                <line x1="6" y1="8" x2="12" y2="8" />
+                                <line x1="6" y1="12" x2="12" y2="12" />
+                                <line x1="6" y1="16" x2="10" y2="16" />
+                            </svg>
+                        </LearnRailButton>
+                        <LearnRailButton
+                            id="railArrangeNotesBtn"
+                            active={arrangeNotes.active}
+                            title="Arrange notes — lay this book's notes out on a board: pick a chapter, drag its notes on as cards, join them with lines, draw, add pictures (Esc to leave)"
+                            ariaLabel="Arrange notes"
+                            label="Arrange"
+                            badge={notes.notes.length || null}
+                            onClick={arrangeNotes.toggle}
+                        >
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round">
+                                <rect x="3" y="4" width="7" height="6" rx="1" />
+                                <rect x="14" y="14" width="7" height="6" rx="1" />
+                                <rect x="14" y="3" width="7" height="6" rx="1" />
+                                <path d="M10 7h4" />
+                                <path d="M6.5 10v4.5a2 2 0 0 0 2 2H14" />
+                            </svg>
+                        </LearnRailButton>
                     </>
                 }
             />
@@ -1540,6 +1749,7 @@ export default function ReaderPage() {
                     totalBookPages={reader.totalBookPages}
                     chapterPages={reader.chapters[reader.currentChapterIndex] ?? null}
                     effectiveSpeed={speed}
+                    unspoken={reader.total > 0 ? reader.unspokenAfter(reader.current) : 0}
                     smooth={reader.smoothProgress}
                     onSeekChapter={(i) => {
                         player?.goTo(i);
@@ -1557,6 +1767,7 @@ export default function ReaderPage() {
                     optionsOpen={optionsOpen}
                     onToggleOptions={() => openOptions(!optionsOpen)}
                     listen={listen}
+                    sleep={sleep}
                     onOpenStats={() => setRailPanel((p) => (p === 'stats' ? null : 'stats'))}
                     effectiveSpeed={speed}
                     jumpTopVisible={jumpTopVisible}
@@ -1588,7 +1799,7 @@ export default function ReaderPage() {
 
             {readingMode && (
                 <button className="reading-exit" title="Leave reading mode (Esc)" onClick={() => setReadingMode(false)}>
-                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeLinecap="round">
                         <line x1="18" y1="6" x2="6" y2="18" />
                         <line x1="6" y1="6" x2="18" y2="18" />
                     </svg>
@@ -1598,7 +1809,7 @@ export default function ReaderPage() {
             {sleep.popupOpen && (
                 <button type="button" className="sleep-popup" title="Tap to keep listening" onClick={sleep.keepListening}>
                     <span className="sleep-popup-icon">
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                             <path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z" />
                         </svg>
                     </span>
@@ -1624,18 +1835,21 @@ export default function ReaderPage() {
             {noteDraft && (
                 <NoteModal
                     text={noteDraft.text}
+                    minor={noteDraft.minor}
                     onClose={() => setNoteDraft(null)}
-                    onSave={(note) => {
+                    onSave={(note, minor) => {
                         notes.addNote({
                             chapterIndex: reader.currentChapterIndex,
                             sentenceIndex: noteDraft.sentenceIndex,
                             sentenceEndIndex: noteDraft.sentenceEndIndex,
                             text: noteDraft.text,
+                            ...(noteDraft.context ? { context: noteDraft.context } : {}),
                             note,
+                            ...(minor ? { minor: true } : {}),
                             createdAt: new Date().toISOString(),
                         });
                         setNoteDraft(null);
-                        showToast('Note saved');
+                        showToast(minor ? 'Minor note saved' : 'Note saved');
                     }}
                 />
             )}
@@ -1691,8 +1905,9 @@ export default function ReaderPage() {
                     kind="tts"
                     onClose={() => reader.setServerError(null)}
                     onStarted={async () => {
-                        // Poll the health check until the server answers.
-                        const deadline = Date.now() + 20000;
+                        // Poll the health check until the server answers. The
+                        // Kokoro container needs ~15 s to load its model, so allow 45.
+                        const deadline = Date.now() + 45000;
                         while (Date.now() < deadline) {
                             if (!player) return false;
                             player.ttsServerAvailable = null;

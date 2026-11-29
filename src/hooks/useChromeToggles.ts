@@ -62,8 +62,11 @@ export const BottomRaised = flag('raise-bottom', 'bottom-raised');
 export const TransportInfoHidden = flag('hide-transport-info', 'transport-info-hidden');
 export const MiniPlayHidden = flag('hide-mini-play', 'mini-play-off');
 export const CoversHidden = flag('hide-book-covers', 'covers-hidden');
+// The album-art cover in the transport bar: off unless asked for (the header
+// cover is CoversHidden's alone). styles.css hides it without the class.
+export const TransportCoverShown = flag('show-transport-cover', 'transport-cover-on');
 
-export const CHROME_FLAGS: readonly ChromeFlag[] = [ProgressHidden, RailHidden, ChromeHidden, BottomRaised, TransportInfoHidden, MiniPlayHidden, CoversHidden];
+export const CHROME_FLAGS: readonly ChromeFlag[] = [ProgressHidden, RailHidden, ChromeHidden, BottomRaised, TransportInfoHidden, MiniPlayHidden, CoversHidden, TransportCoverShown];
 
 const subscribe = (fn: () => void) => {
     listeners.add(fn);

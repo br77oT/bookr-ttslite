@@ -10,6 +10,7 @@ import ArrangePage from './pages/ArrangePage';
 import AuditionPage from './pages/AuditionPage';
 import BookmarksPage from './pages/BookmarksPage';
 import SharingPage from './pages/SharingPage';
+import SkinRefPanel from './components/common/SkinRefPanel';
 import PublicShelfPage from './pages/PublicShelfPage';
 import HelpSharingPage from './pages/HelpSharingPage';
 import FixPage from './pages/FixPage';
@@ -30,10 +31,12 @@ import ImportJobsPanel from './components/common/ImportJobsPanel';
 import BookPreview from './components/common/BookPreview';
 import ShareMenu from './components/common/ShareMenu';
 import { installLinkClicks } from './lib/linkClicks';
+import { installCtrlShiftGuard } from './lib/ctrlShift';
 
 // Ctrl+Alt+click opens links in a background tab, Ctrl+Shift+click pins a
 // reader link's book to the bottom shelf — on every page, installed once.
 installLinkClicks();
+installCtrlShiftGuard();
 
 export default function App() {
     return (
@@ -81,6 +84,8 @@ export default function App() {
         {/* Rest on a book card or spine for a large-cover flyout; right-click one for a share link. */}
         <BookPreview />
         <ShareMenu />
+        {/* The image the current skin was modelled on, for comparing (Settings ▸ Skin). */}
+        <SkinRefPanel />
         </>
     );
 }

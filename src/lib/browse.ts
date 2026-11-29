@@ -89,6 +89,8 @@ export const BrowseKeys = {
     cartOpen: 'browse-cart-open',
     railOpen: 'browse-rail-open',
     narrowScroll: 'browse-narrow-scroll',
+    /** The last folder listing ({ path, data }), shown at once while a fresh one loads. */
+    listingCache: 'browse-listing-cache',
 } as const;
 
 export const isSortBy = (v: string | null | undefined): v is SortBy => v === 'name' || v === 'size' || v === 'date' || v === 'tag';

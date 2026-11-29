@@ -7,6 +7,8 @@ import { useCodePanel } from '../../hooks/useCodePanel';
 import type { CodeSnippet } from '../../lib/codeDetect';
 import type { Chapter } from '../../lib/types';
 import type { RefObject } from 'react';
+import PanelClose from './PanelClose';
+import { PANEL_ICON } from './panelIcons';
 
 interface Props {
     open: boolean;
@@ -24,7 +26,8 @@ export default function CodeSidebar({ open, bookId, chapters, chapterIndex, view
     return (
         <aside id="codeSidebar" className={`code-sidebar${open ? '' : ' hidden'}`}>
             <div className="sidebar-header">
-                <span>Code</span>
+                <PanelClose />
+                <span>{PANEL_ICON.code} Code</span>
                 <span id="codeCount" className="sidebar-count">
                     {total ? String(total) : ''}
                 </span>

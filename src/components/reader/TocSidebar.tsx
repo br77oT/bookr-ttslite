@@ -31,6 +31,9 @@ interface Props {
     toggleNumbers?: () => void;
     ghost?: boolean;
     toggleGhost?: () => void;
+    /** Truncate long titles on one line instead of wrapping them. */
+    nowrap?: boolean;
+    toggleNowrap?: () => void;
     /** Bumps when the highlighted entry should be brought into view. */
     highlightScrollTick?: number;
     depth: TocDepth;
@@ -90,6 +93,8 @@ export default function TocSidebar({
     toggleNumbers,
     ghost = false,
     toggleGhost,
+    nowrap = false,
+    toggleNowrap,
     highlightScrollTick = 0,
     depth,
     setDepth,
@@ -330,7 +335,6 @@ export default function TocSidebar({
             viewBox="0 0 24 24"
             fill="none"
             stroke="currentColor"
-            strokeWidth="1.8"
             strokeLinecap="round"
             strokeLinejoin="round"
             aria-hidden="true"
@@ -341,7 +345,7 @@ export default function TocSidebar({
     const menuOnList = menu ? toreadHrefs.has(entryHref(menu.entry)) : false;
 
     return (
-        <aside ref={sidebarRef} id="tocSidebar" className={`toc-sidebar${open ? '' : ' collapsed'}`}>
+        <aside ref={sidebarRef} id="tocSidebar" className={`toc-sidebar${open ? '' : ' collapsed'}${nowrap ? ' toc-nowrap' : ''}`}>
             {/* Which book this is, above the Contents label. The CSS shows it
                 only while the screen is cleared for playback, when the header
                 that carries the title and cover is gone. */}
@@ -366,7 +370,17 @@ export default function TocSidebar({
                 </div>
             </div>
             <div className="toc-header">
-                <span>Table of Contents</span>
+                <button type="button" className="toc-collapse-btn" title="Hide the table of contents" aria-label="Hide the table of contents" onClick={onClose}>
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                        <polyline points="15 6 9 12 15 18" />
+                    </svg>
+                </button>
+                <span className="toc-title" title="Table of Contents">
+                    <span className="toc-title-long">Table of Contents</span>
+                    <span className="toc-title-short" aria-hidden="true">
+                        TOC
+                    </span>
+                </span>
                 <span className="toc-depth-controls" title="Hide deeper TOC levels">
                     <button
                         id="tocSyncBtn"
@@ -375,7 +389,7 @@ export default function TocSidebar({
                         aria-label="Scroll to current position"
                         onClick={syncToCurrent}
                     >
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                             <path d="M12 21s-7-6.3-7-11a7 7 0 0 1 14 0c0 4.7-7 11-7 11z" />
                             <circle cx="12" cy="10" r="2.5" />
                         </svg>
@@ -397,6 +411,16 @@ export default function TocSidebar({
                         onClick={toggleNumbers}
                     >
                         #
+                    </button>
+                    <button
+                        id="tocNowrapBtn"
+                        className={`toc-depth-btn toc-nowrap-btn${nowrap ? ' active' : ''}`}
+                        title={nowrap ? 'Long titles are cut short with … — click to wrap them' : 'Long titles wrap — click to cut them short with …'}
+                        aria-label="Truncate long titles instead of wrapping"
+                        aria-pressed={nowrap ? 'true' : 'false'}
+                        onClick={toggleNowrap}
+                    >
+                        …
                     </button>
                 </span>
                 <button
@@ -445,7 +469,7 @@ export default function TocSidebar({
                             data-chapter-index={e.chapterIndex}
                             data-sentence-count={e.sentenceCount}
                             aria-expanded={e.hasChildren ? !collapsed : undefined}
-                            title="Ctrl+click to play from here"
+                            title={nowrap ? `${e.title}\nCtrl+click to play from here` : 'Ctrl+click to play from here'}
                             onClick={(ev) => onSelect(e, { play: ev.ctrlKey || ev.metaKey })}
                             onContextMenu={(ev) => onContextMenu(ev, e)}
                         >

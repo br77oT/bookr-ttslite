@@ -8,6 +8,7 @@
 import { useEffect, useRef } from 'react';
 import type { GlanceController } from '../../hooks/useGlance';
 import { store } from '../../lib/storage';
+import { GLANCE_RAIL_ICON } from './LearnRail';
 
 const BTN_SVG = {
     width: 15,
@@ -15,7 +16,6 @@ const BTN_SVG = {
     viewBox: '0 0 24 24',
     fill: 'none',
     stroke: 'currentColor',
-    strokeWidth: 1.8,
     strokeLinecap: 'round' as const,
     strokeLinejoin: 'round' as const,
     'aria-hidden': true,
@@ -80,7 +80,7 @@ export default function GlancePane({ glance }: { glance: GlanceController }) {
             >
                 <div className="glance-head">
                     <span id="glanceKind" className="glance-kind">
-                        Beside
+                        {GLANCE_RAIL_ICON} Beside
                     </span>
                     <span id="glanceDist" className="glance-dist">
                         {glance.head.dist}

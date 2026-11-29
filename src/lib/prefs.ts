@@ -108,6 +108,8 @@ export function bookGridChoice<T extends string>(opts: {
     options: readonly T[];
     default: T;
     legacy?: { key: string; pref: string; value: T };
+    /** Old stored values and what they are called now; read as the new name, rewritten on first read. */
+    renamed?: Record<string, T>;
 }): ChoicePref<T> {
     const watchers = new Set<Watcher<T>>();
     const pref: ChoicePref<T> = {
@@ -118,7 +120,14 @@ export function bookGridChoice<T extends string>(opts: {
         DEFAULT: opts.default,
         LEGACY: opts.legacy || null,
         get() {
-            const v = store.get(this.KEY) as T | null;
+            const raw = store.get(this.KEY);
+            const moved = raw !== null ? opts.renamed?.[raw] : undefined;
+            if (moved) {
+                store.set(this.KEY, moved);
+                this.syncUp(moved);
+                return moved;
+            }
+            const v = raw as T | null;
             if (v !== null && this.OPTIONS.includes(v)) return v;
             if (this.LEGACY && store.get(this.LEGACY.key) === '1') return this.LEGACY.value;
             return this.DEFAULT;
@@ -149,8 +158,9 @@ export function bookGridChoice<T extends string>(opts: {
             API.getPreferences()
                 .then((prefs) => {
                     if (!prefs) return;
-                    const v = prefs[this.PREF] as T;
-                    if (this.OPTIONS.includes(v)) this.set(v, { fromServer: true });
+                    const got = prefs[this.PREF] as string;
+                    const v = (opts.renamed?.[got] ?? got) as T;
+                    if (this.OPTIONS.includes(v)) this.set(v, { fromServer: got === v });
                     else if (this.LEGACY && prefs[this.LEGACY.pref] === true) this.set(this.LEGACY.value, { fromServer: true });
                 })
                 .catch(() => undefined);
@@ -193,6 +203,89 @@ export const SpineBlend = bookGridChoice({
     options: ['none', 'multiply', 'screen', 'overlay', 'difference', 'luminosity'] as const,
     default: 'none',
 });
+/** Line spacing of the reading column (.content-viewer). */
+export const ReaderLineHeight = bookGridChoice({
+    key: 'reader-line-height',
+    pref: 'readerLineHeight',
+    cls: 'read-lh',
+    options: ['packed', 'dense', 'compact', 'tight', 'snug', 'normal', 'loose'] as const,
+    default: 'tight',
+});
+/** Letter spacing (tracking) of the reading column. */
+export const ReaderLetterSpacing = bookGridChoice({
+    key: 'reader-letter-spacing',
+    pref: 'readerLetterSpacing',
+    cls: 'read-ls',
+    options: ['tightest', 'tighter', 'tight', 'normal', 'wide', 'wider'] as const,
+    default: 'normal',
+});
+/** Typeface of the reading column; Book leaves the EPUB's own fonts alone. */
+export const ReaderFont = bookGridChoice({
+    key: 'reader-font',
+    pref: 'readerFont',
+    cls: 'read-font',
+    options: ['book', 'app', 'literata', 'source-serif', 'atkinson', 'lexend', 'georgia', 'gloock', 'mincho', 'cal-sans', 'special-elite', 'homemade-apple', 'press-start', 'jetbrains-mono'] as const,
+    default: 'book',
+});
+/**
+ * Skin: a whole-app restyle on top of the theme — chrome, type, borders and the
+ * reading page. 'none' is the app's own look. Styles live in public/css/skins.css.
+ */
+export const Skin = bookGridChoice({
+    key: 'ui-skin',
+    pref: 'uiSkin',
+    cls: 'skin',
+    options: ['none', 'console', 'zine', 'rice', 'spec-sheet'] as const,
+    default: 'none',
+    // Spec Sheet was briefly stored as 'reel'.
+    renamed: { reel: 'spec-sheet' },
+});
+/**
+ * Interface font: the typeface of the app's own chrome (buttons, labels,
+ * panels) — not the book, which ReaderFont sets. 'default' keeps whatever the
+ * skin or the app uses; anything else overrides --font-ui (and the skins' own
+ * chrome-font variables) in styles.css.
+ */
+export const UiFont = bookGridChoice({
+    key: 'ui-font',
+    pref: 'uiFont',
+    cls: 'ui-font',
+    options: ['default', 'plus-jakarta', 'system', 'atkinson', 'lexend', 'literata', 'source-serif', 'georgia', 'jetbrains-mono', 'share-tech-mono', 'cal-sans', 'special-elite'] as const,
+    default: 'default',
+});
+export const UI_FONTS: { value: ReturnType<typeof UiFont.get>; label: string; family: string }[] = [
+    { value: 'default', label: 'Skin default', family: 'inherit' },
+    { value: 'plus-jakarta', label: 'Plus Jakarta Sans', family: "'Plus Jakarta Sans', system-ui, sans-serif" },
+    { value: 'system', label: 'System', family: "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" },
+    { value: 'atkinson', label: 'Atkinson Hyperlegible', family: "'Atkinson Hyperlegible Next', system-ui, sans-serif" },
+    { value: 'lexend', label: 'Lexend', family: "'Lexend', system-ui, sans-serif" },
+    { value: 'literata', label: 'Literata', family: "'Literata', Georgia, serif" },
+    { value: 'source-serif', label: 'Source Serif', family: "'Source Serif 4', Georgia, serif" },
+    { value: 'georgia', label: 'Georgia', family: "Georgia, 'Times New Roman', serif" },
+    { value: 'jetbrains-mono', label: 'JetBrains Mono', family: "'JetBrains Mono', 'DejaVu Sans Mono', ui-monospace, monospace" },
+    { value: 'share-tech-mono', label: 'Share Tech Mono', family: "'Share Tech Mono', 'DejaVu Sans Mono', ui-monospace, monospace" },
+    { value: 'cal-sans', label: 'Cal Sans', family: "'Cal Sans', system-ui, sans-serif" },
+    { value: 'special-elite', label: 'Special Elite', family: "'Special Elite', 'Courier New', monospace" },
+];
+/** `ref`: the image the skin was modelled on (public/skins), shown by the Settings "Show original" toggle. */
+export const SKINS: { value: ReturnType<typeof Skin.get>; label: string; hint: string; ref?: string }[] = [
+    { value: 'none', label: 'Standard', hint: 'The app as designed; follows your theme.' },
+    { value: 'console', label: 'Console', hint: 'Amber sci-fi telemetry screen: square frames, monospace caps, scanlines.', ref: '/skins/console.jpg' },
+    { value: 'zine', label: 'Zine', hint: 'Black-and-white newsprint zine: heavy ink frames, black label bars, halftone dots, greyscale pictures.', ref: '/skins/zine.jpg' },
+    { value: 'rice', label: 'Rice', hint: 'Tiling-WM terminal rice: warm Gruvbox panes, tan frames, pastel powerline chips, monospace.', ref: '/skins/rice.jpg' },
+    { value: 'spec-sheet', label: 'Spec Sheet', hint: 'Industrial spec sheet: grainy off-white paper, thin black rules, monospace caps labels, heavy grotesk headlines, safety-orange rail.', ref: '/skins/spec-sheet.png' },
+];
+/**
+ * Under a skin, the skin's own book typeface beats the Font override. The
+ * working flag is html.skin-font — on only while a skin is actually chosen
+ * (syncSkinFont below; index.html sets it before first paint).
+ */
+export const SkinOwnsFont = bookGridPref({ key: 'skin-owns-font', pref: 'skinOwnsFont', cls: 'skin-owns-font' });
+function syncSkinFont() {
+    root()?.classList.toggle('skin-font', SkinOwnsFont.get() && Skin.get() !== 'none');
+}
+SkinOwnsFont.subscribe(syncSkinFont);
+Skin.subscribe(syncSkinFont);
 export const ShelfCalmHover = bookGridPref({ key: 'shelf-calm-hover', pref: 'shelfCalmHover', cls: 'shelf-calm-hover', default: true });
 export const ShelfPlain = bookGridPref({ key: 'shelf-plain', pref: 'shelfPlain', cls: 'shelf-plain' });
 export const ShelfNoLabels = bookGridPref({ key: 'shelf-no-labels', pref: 'shelfNoLabels', cls: 'shelf-no-labels' });
@@ -221,7 +314,8 @@ export const BOOK_GRID_PREFS: (BoolPref | ChoicePref)[] = [
     ShelfView, SpineArt, SpineOutline, SpineShadow, SpineLean, SpineGaps, SpineBlend,
     ShelfCalmHover, ShelfPlain, ShelfNoLabels, ShelfHighlights, ShelfLibraryPins,
     ShelfShort, ShelfGlass, ShelfStrips, ShelfColumns,
-    LibraryShort, LibraryGlass, BrowseShort, BrowseGlass, BooksGlass, ChaptersShort, ChaptersGlass,
+    LibraryShort, LibraryGlass, BrowseShort, BrowseGlass, BooksGlass, ChaptersShort, ChaptersGlass, ReaderLineHeight,
+    ReaderLetterSpacing, ReaderFont, Skin, SkinOwnsFont, UiFont,
 ];
 
 /**

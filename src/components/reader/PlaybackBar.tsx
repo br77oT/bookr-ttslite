@@ -93,7 +93,6 @@ function GroupLabel({ path, children }: { path: string; children: React.ReactNod
                 viewBox="0 0 24 24"
                 fill="none"
                 stroke="currentColor"
-                strokeWidth="2"
                 strokeLinecap="round"
                 strokeLinejoin="round"
                 aria-hidden="true"
@@ -114,7 +113,6 @@ function CloseIcon({ size }: { size: number }) {
             viewBox="0 0 24 24"
             fill="none"
             stroke="currentColor"
-            strokeWidth="1.8"
             strokeLinecap="round"
             strokeLinejoin="round"
             aria-hidden="true"
@@ -239,7 +237,6 @@ export default function PlaybackBar({ open, onClose, reader, voices, sleep, hide
                         viewBox="0 0 24 24"
                         fill="none"
                         stroke="currentColor"
-                        strokeWidth="1.8"
                         strokeLinecap="round"
                         strokeLinejoin="round"
                         aria-hidden="true"
@@ -500,6 +497,15 @@ export default function PlaybackBar({ open, onClose, reader, voices, sleep, hide
                         }}
                         label="Skip attributions"
                     />
+                    <Toggle
+                        checked={s.headingsOnly}
+                        onChange={(v) => {
+                            player.setHeadingsOnly(v);
+                            rerender();
+                        }}
+                        label="Section titles only"
+                        title="Read just the section titles (h1–h6), skipping the text under them. Also on a right-click of Play"
+                    />
                     {/* Skip code and Plain code are two answers to the same
                         question, so they behave as one control with three
                         states: skip it, flatten it, or read it as-is. The
@@ -720,12 +726,12 @@ export default function PlaybackBar({ open, onClose, reader, voices, sleep, hide
                         }}
                     >
                         <span className="mute-icon" aria-hidden="true">
-                            <svg className="icon-volume" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                            <svg className="icon-volume" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round">
                                 <path d="M11 5 6 9H2v6h4l5 4z" />
                                 <path d="M15.5 8.5a5 5 0 0 1 0 7" />
                                 <path d="M18.5 5.5a9 9 0 0 1 0 13" />
                             </svg>
-                            <svg className="icon-muted" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                            <svg className="icon-muted" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round">
                                 <path d="M11 5 6 9H2v6h4l5 4z" />
                                 <line x1="22" y1="9" x2="16" y2="15" />
                                 <line x1="16" y1="9" x2="22" y2="15" />
@@ -738,7 +744,7 @@ export default function PlaybackBar({ open, onClose, reader, voices, sleep, hide
                         className="speed-label sleep-label"
                         title="Sleep timer — fade out and pause after this long; a tap-to-continue prompt appears when it ends"
                     >
-                        <svg className="sleep-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                        <svg className="sleep-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                             <path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z" />
                         </svg>
                         Sleep:

@@ -59,7 +59,7 @@ export default function SlideBar({ slideshow }: { slideshow: SlideshowController
                     aria-label="Previous section"
                     onClick={() => slideshow.step(-1)}
                 >
-                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                         <polyline points="15 5 8 12 15 19" />
                     </svg>
                 </button>
@@ -84,7 +84,7 @@ export default function SlideBar({ slideshow }: { slideshow: SlideshowController
                     aria-label="Next section"
                     onClick={() => slideshow.step(1)}
                 >
-                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                         <polyline points="9 5 16 12 9 19" />
                     </svg>
                 </button>
@@ -120,7 +120,7 @@ export default function SlideBar({ slideshow }: { slideshow: SlideshowController
                             slideshow.setSettingsOpen(!view.settingsOpen);
                         }}
                     >
-                        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                             <circle cx="12" cy="12" r="3" />
                             <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
                         </svg>
@@ -173,7 +173,7 @@ export default function SlideBar({ slideshow }: { slideshow: SlideshowController
                 {/* Minimize: collapses the bar to a small tab so the slide fills
                     the pane; remembered per browser. */}
                 <button id="slideMinBtn" className="slide-nav" type="button" title="Minimize this bar" aria-label="Minimize the slide bar" onClick={() => slideshow.setBarMin(true)}>
-                    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                         <polyline points="6 14 12 8 18 14" />
                     </svg>
                 </button>
@@ -188,7 +188,7 @@ export default function SlideBar({ slideshow }: { slideshow: SlideshowController
                 aria-label="Show the slide-show header"
                 onClick={() => slideshow.setBarMin(false)}
             >
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                     <polyline points="6 10 12 16 18 10" />
                 </svg>
                 <span id="slideBarRestoreLabel">{restoreLabel}</span>

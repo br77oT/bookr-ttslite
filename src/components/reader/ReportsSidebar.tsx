@@ -10,6 +10,7 @@ import type { ReportsController } from '../../hooks/useReports';
 import { REPORT_GROUP_SIZES, REPORT_KINDS, reportCostLine, reportItemWhere, reportKindMeta, reportMetaLine } from '../../lib/aiText';
 import type { ReportItem, ReportKind } from '../../lib/types';
 import AiStatusPill from './AiStatusPill';
+import PanelClose from './PanelClose';
 
 interface Props {
     open: boolean;
@@ -21,7 +22,7 @@ interface Props {
 }
 
 const REPORTS_ICON = (
-    <svg className="ico" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <svg className="ico" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
         <path d="M8 3.5h8a2 2 0 0 1 2 2v13a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2v-13a2 2 0 0 1 2-2z" />
         <line x1="9.5" y1="8" x2="14.5" y2="8" />
         <line x1="9.5" y1="11.5" x2="14.5" y2="11.5" />
@@ -68,6 +69,7 @@ export default function ReportsSidebar({ open, reports, chapterIndex, getChapter
     return (
         <aside id="reportsSidebar" className={`reports-sidebar${open ? '' : ' hidden'}${busy ? ' working' : ''}`} aria-label="Chapter reports">
             <div className="sidebar-header">
+                <PanelClose />
                 <span>{REPORTS_ICON} Reports</span>
                 <span id="reportsCount" className="sidebar-count">
                     {count ? `(${count})` : ''}

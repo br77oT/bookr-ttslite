@@ -66,6 +66,21 @@ const CHORD: Record<ChordLetter, keyof LetterTargets> = {
     t: 'toc',
 };
 
+/** How a target's letter reads in a tooltip — "h" or "l l" — read off the
+ *  tables above so a hint can't drift from the binding. */
+export function letterHint(target: keyof LetterTargets): string | undefined {
+    const single = (Object.keys(SINGLE) as SingleLetter[]).find((k) => SINGLE[k] === target);
+    if (single) return single;
+    const chord = (Object.keys(CHORD) as ChordLetter[]).find((k) => CHORD[k] === target);
+    return chord && `${chord} ${chord}`;
+}
+
+/** `title` with the target's letter shortcut appended, e.g. "Settings (c c)". */
+export const withLetterHint = (title: string, target: keyof LetterTargets) => {
+    const hint = letterHint(target);
+    return hint ? `${title} (${hint})` : title;
+};
+
 export const letterKeysOn = () => store.get(LETTER_KEYS_STORE) !== '0';
 
 export const isTypingTarget = (t: EventTarget | null) => {

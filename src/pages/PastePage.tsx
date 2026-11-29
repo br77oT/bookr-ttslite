@@ -4,6 +4,7 @@ import { TTSPlayer } from '../lib/ttsPlayer';
 import { useVoices, VoiceOptions } from '../hooks/useVoices';
 import { usePageClass } from '../hooks/usePageClass';
 import type { Sentence } from '../lib/types';
+import { looksLikeMarkdown, renderMarkdownDoc } from '../lib/markdown';
 
 // Paste & Read: copy anything from a web page, email or document, press
 // Ctrl+V, and have it read aloud with the reader's own sentence highlight.
@@ -112,6 +113,27 @@ function textToHtml(raw: string): string {
             .replace(/\n/g, '<br>') +
         '</p>'
     );
+}
+
+/** Raw text from the box, the clipboard or a file → HTML: markup, markdown or plain prose. */
+function rawToHtml(raw: string): string {
+    if (/^\s*</.test(raw) && looksLikeHtml(raw)) return raw;
+    if (looksLikeMarkdown(raw)) return renderMarkdownDoc(raw);
+    return looksLikeHtml(raw) ? raw : textToHtml(raw);
+}
+
+/** Clipboard HTML that is only a styled copy of the plain text (editors like VS Code) — no document structure. */
+const isStructuredHtml = (html: string) => /<(h[1-6]|p|li|ul|ol|table|blockquote)\b/i.test(html);
+
+const MD_EXT = /\.(md|markdown|mdown|mkd|txt|text)$/i;
+const HTML_EXT = /\.x?html?$/i;
+const isReadableFile = (f: File) => MD_EXT.test(f.name) || HTML_EXT.test(f.name) || f.type.startsWith('text/');
+
+async function fileToHtml(f: File): Promise<string> {
+    const raw = await f.text();
+    if (HTML_EXT.test(f.name) || f.type === 'text/html') return raw;
+    if (/\.(md|markdown|mdown|mkd)$/i.test(f.name) || f.type === 'text/markdown') return renderMarkdownDoc(raw);
+    return rawToHtml(raw);
 }
 
 // ==================== Sentence wrapping ====================
@@ -223,8 +245,8 @@ function chime() {
 const LogoMark = () => (
     <svg className="logo-mark" viewBox="0 0 64 64" aria-hidden="true">
         <g transform="translate(-4 -1)">
-            <path fill="currentColor" d="M25.5 23.2 C19.5 20 13 20.3 9 22.7 L9 40.3 C13 38 19.5 38.3 25.5 41.8 Z" />
-            <path fill="currentColor" d="M27.5 23.2 C33.5 20 40 20.3 44 22.7 L44 40.3 C40 38 33.5 38.3 27.5 41.8 Z" />
+            <path fill="currentColor" d="M25.5 17.5 C19.5 14.3 13 14.6 9 17 L9 46 C13 43.7 19.5 44 25.5 47.5 Z" />
+            <path fill="currentColor" d="M27.5 17.5 C33.5 14.3 40 14.6 44 17 L44 46 C40 43.7 33.5 44 27.5 47.5 Z" />
             <path fill="none" stroke="currentColor" strokeWidth="3.4" strokeLinecap="round" d="M48.7 26.3 A8 8 0 0 1 48.7 37.7" />
             <path fill="none" stroke="currentColor" strokeWidth="3.4" strokeLinecap="round" d="M51.5 23.5 A12 12 0 0 1 51.5 40.5" />
         </g>
@@ -347,10 +369,12 @@ export default function PastePage() {
         setTimeout(() => boxRef.current?.focus(), 0);
     }, []);
 
-    const addPaste = useCallback((html: string): Paste => {
+    const addPaste = useCallback((html: string, fallbackTitle?: string): Paste => {
+        const derived = titleFor(html);
+        const hasHeading = /<h[1-3]\b/i.test(html);
         const paste: Paste = {
             id: String(Date.now()) + Math.random().toString(36).slice(2, 6),
-            title: titleFor(html),
+            title: fallbackTitle && !hasHeading ? fallbackTitle : derived,
             html,
             when: Date.now(),
         };
@@ -359,11 +383,25 @@ export default function PastePage() {
     }, []);
 
     const ingest = useCallback(
-        (html: string) => {
+        (html: string, fallbackTitle?: string) => {
             if (!html || !html.trim()) return;
-            show(addPaste(html));
+            show(addPaste(html, fallbackTitle));
         },
         [show, addPaste],
+    );
+
+    const fileInputRef = useRef<HTMLInputElement>(null);
+    const [dragOver, setDragOver] = useState(false);
+    const openFile = useCallback(
+        async (f: File | undefined | null) => {
+            if (!f) return;
+            if (!isReadableFile(f)) {
+                alert(`Can't read "${f.name}" here — use a .md, .txt or .html file.`);
+                return;
+            }
+            ingest(await fileToHtml(f), f.name.replace(/\.[^.]+$/, ''));
+        },
+        [ingest],
     );
 
     const readBox = useCallback(() => {
@@ -372,7 +410,7 @@ export default function PastePage() {
             boxRef.current?.focus();
             return;
         }
-        ingest(looksLikeHtml(raw) ? raw : textToHtml(raw));
+        ingest(rawToHtml(raw));
     }, [box, ingest]);
 
     const deletePaste = (id: string) => setPastes((prev) => savePastes(prev.filter((x) => x.id !== id)));
@@ -401,23 +439,32 @@ export default function PastePage() {
             if (currentRef.current) return; // only in paste mode
             const cd = e.clipboardData;
             if (!cd) return;
+            // A copied file (e.g. a .md from the file manager) is opened directly
+            const file = Array.from(cd.files || []).find(isReadableFile);
+            if (file) {
+                e.preventDefault();
+                void openFile(file);
+                return;
+            }
+            const plain = cd.getData('text/plain');
+            const plainIsMd = !!plain && looksLikeMarkdown(plain);
             if (e.target === boxRef.current) {
-                // Pasting into the box: if the clipboard has rich HTML, prefer it
+                // Pasting into the box: if the clipboard has rich HTML, prefer it —
+                // unless it is markdown source wrapped in an editor's styling
                 const html = cd.getData('text/html');
-                if (html && html.trim()) {
+                if (html && html.trim() && !(plainIsMd && !isStructuredHtml(html))) {
                     e.preventDefault();
                     setBox(html);
                 }
                 return;
             }
             const html = cd.getData('text/html');
-            const text = cd.getData('text/plain');
-            if (html && html.trim()) {
+            if (html && html.trim() && !(plainIsMd && !isStructuredHtml(html))) {
                 e.preventDefault();
                 ingest(html);
-            } else if (text && text.trim()) {
+            } else if (plain && plain.trim()) {
                 e.preventDefault();
-                ingest(looksLikeHtml(text) ? text : textToHtml(text));
+                ingest(rawToHtml(plain));
             }
         };
         document.addEventListener('keydown', onKey);
@@ -426,7 +473,7 @@ export default function PastePage() {
             document.removeEventListener('keydown', onKey);
             document.removeEventListener('paste', onPaste);
         };
-    }, [ingest]);
+    }, [ingest, openFile]);
 
     const player = playerRef.current;
     const reading = !!current;
@@ -445,7 +492,6 @@ export default function PastePage() {
                         viewBox="0 0 24 24"
                         fill="none"
                         stroke="currentColor"
-                        strokeWidth="1.8"
                         strokeLinecap="round"
                         strokeLinejoin="round"
                     >
@@ -460,7 +506,6 @@ export default function PastePage() {
                         viewBox="0 0 24 24"
                         fill="none"
                         stroke="currentColor"
-                        strokeWidth="1.8"
                         strokeLinecap="round"
                         strokeLinejoin="round"
                     >
@@ -476,7 +521,6 @@ export default function PastePage() {
                         viewBox="0 0 24 24"
                         fill="none"
                         stroke="currentColor"
-                        strokeWidth="1.8"
                         strokeLinecap="round"
                         strokeLinejoin="round"
                     >
@@ -514,16 +558,33 @@ export default function PastePage() {
                 <main className="paste-main" id="pasteMain" ref={mainRef}>
                     {/* Paste-in panel. Both views stay mounted, like the original, so the
                         content div below exists whenever a paste is shown. */}
-                    <div id="pastePanel" className={`paste-panel${reading ? ' hidden' : ''}`}>
+                    <div
+                        id="pastePanel"
+                        className={`paste-panel${reading ? ' hidden' : ''}${dragOver ? ' drag-over' : ''}`}
+                        onDragOver={(e) => {
+                            if (!e.dataTransfer.types.includes('Files')) return;
+                            e.preventDefault();
+                            setDragOver(true);
+                        }}
+                        onDragLeave={(e) => {
+                            if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setDragOver(false);
+                        }}
+                        onDrop={(e) => {
+                            if (!e.dataTransfer.files.length) return;
+                            e.preventDefault();
+                            setDragOver(false);
+                            void openFile(e.dataTransfer.files[0]);
+                        }}
+                    >
                         <h1>Paste something to read</h1>
                         <p className="lede">
                             Copy content from a web page, email, or document, then press <b>Ctrl+V</b> anywhere on this page — formatting is kept
-                            automatically. Or paste raw HTML / plain text into the box below.
+                            automatically. Or paste raw HTML, markdown or plain text into the box below, or drop a <b>.md</b> file here.
                         </p>
                         <textarea
                             id="pasteBox"
                             ref={boxRef}
-                            placeholder="Paste HTML or text here…"
+                            placeholder="Paste HTML, markdown or text here…"
                             spellCheck={false}
                             value={box}
                             onChange={(e) => setBox(e.target.value)}
@@ -532,6 +593,19 @@ export default function PastePage() {
                             <button id="readBtn" className="read-btn" onClick={readBox}>
                                 Read it
                             </button>
+                            <button className="open-file-btn" onClick={() => fileInputRef.current?.click()}>
+                                Open .md file…
+                            </button>
+                            <input
+                                ref={fileInputRef}
+                                type="file"
+                                accept=".md,.markdown,.mdown,.mkd,.txt,.html,.htm,text/markdown,text/plain,text/html"
+                                hidden
+                                onChange={(e) => {
+                                    void openFile(e.target.files?.[0]);
+                                    e.target.value = '';
+                                }}
+                            />
                             <span className="hint">Saved in this browser — nothing is uploaded.</span>
                         </div>
 
@@ -555,7 +629,6 @@ export default function PastePage() {
                                                     viewBox="0 0 24 24"
                                                     fill="none"
                                                     stroke="currentColor"
-                                                    strokeWidth="1.8"
                                                     strokeLinecap="round"
                                                     strokeLinejoin="round"
                                                     aria-hidden="true"
@@ -605,11 +678,10 @@ export default function PastePage() {
                                 viewBox="0 0 24 24"
                                 fill="currentColor"
                                 stroke="currentColor"
-                                strokeWidth="1.5"
                                 strokeLinejoin="round"
                             >
                                 <polygon points="19 20 9 12 19 4 19 20" />
-                                <line x1="5" y1="19" x2="5" y2="5" strokeWidth="2.4" strokeLinecap="round" />
+                                <line x1="5" y1="19" x2="5" y2="5" strokeLinecap="round" />
                             </svg>
                         </button>
                         <button
@@ -625,7 +697,6 @@ export default function PastePage() {
                                 viewBox="0 0 24 24"
                                 fill="currentColor"
                                 stroke="currentColor"
-                                strokeWidth="1.5"
                                 strokeLinejoin="round"
                             >
                                 <polygon points="7 4 20 12 7 20 7 4" />
@@ -642,11 +713,10 @@ export default function PastePage() {
                                 viewBox="0 0 24 24"
                                 fill="currentColor"
                                 stroke="currentColor"
-                                strokeWidth="1.5"
                                 strokeLinejoin="round"
                             >
                                 <polygon points="5 4 15 12 5 20 5 4" />
-                                <line x1="19" y1="5" x2="19" y2="19" strokeWidth="2.4" strokeLinecap="round" />
+                                <line x1="19" y1="5" x2="19" y2="19" strokeLinecap="round" />
                             </svg>
                         </button>
                         <button
@@ -691,7 +761,6 @@ export default function PastePage() {
                             viewBox="0 0 24 24"
                             fill="none"
                             stroke="currentColor"
-                            strokeWidth="1.8"
                             strokeLinecap="round"
                             strokeLinejoin="round"
                             aria-hidden="true"

@@ -19,7 +19,7 @@ export function formatSleepClock(ms: number) {
  * performance.now() rather than Date.now() so a wall-clock change can't move
  * the deadline mid-countdown.
  */
-export function useSleepTimer(playerRef: React.RefObject<TTSPlayer | null>, onVolumeChange?: () => void) {
+export function useSleepTimer(playerRef: React.RefObject<TTSPlayer | null>, onVolumeChange?: () => void, onSilentEnd?: () => void) {
     const [minutes, setMinutes] = useState(0);
     const [remaining, setRemaining] = useState('');
     const [popupOpen, setPopupOpen] = useState(false);
@@ -75,8 +75,10 @@ export function useSleepTimer(playerRef: React.RefObject<TTSPlayer | null>, onVo
         if (!player) return;
 
         const restore = player.masterVolume;
-        // Nothing playing — skip the fade and go straight to the prompt.
+        // Nothing playing — skip the fade and go straight to the prompt. The
+        // fade is what says "time's up" to a listener; a reader needs a sound.
         if (!player.isPlaying) {
+            onSilentEnd?.();
             showPopup();
             return;
         }
@@ -96,7 +98,7 @@ export function useSleepTimer(playerRef: React.RefObject<TTSPlayer | null>, onVo
                 showPopup();
             }
         }, SLEEP_FADE_MS / steps);
-    }, [onVolumeChange, playerRef, showPopup]);
+    }, [onSilentEnd, onVolumeChange, playerRef, showPopup]);
 
     const start = useCallback(
         (mins: number) => {

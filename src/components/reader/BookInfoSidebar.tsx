@@ -4,15 +4,16 @@
  * useBookInfo). Everything the reader knows about the book in one place, and
  * the things one reader adds to that record: tags, a rating, a note.
  */
-import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
+import { isValidElement, useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import CoverImg from '../common/CoverImg';
 import { useBookInfo, type BookPatch } from '../../hooks/useBookInfo';
-import { bookQuery, bookYear, fmtBytes, fmtDate, fmtNum, mergeTags, ratingWord } from '../../lib/bookInfo';
+import { bookQuery, bookYear, fmtAgo, fmtBytes, fmtDate, fmtNum, mergeTags, ratingWord } from '../../lib/bookInfo';
 import type { BookInfo, BookRatings } from '../../lib/types';
 import { LearnRailButton } from './LearnRail';
+import PanelClose from './PanelClose';
 
 const SEARCH_SVG = (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeLinecap="round" aria-hidden="true">
         <circle cx="10.5" cy="10.5" r="6.5" />
         <path d="M15.4 15.4 21 21" />
     </svg>
@@ -23,7 +24,7 @@ const STAR_SVG = (
     </svg>
 );
 const INFO_SVG = (
-    <svg className="ico" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <svg className="ico" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
         <circle cx="12" cy="12" r="9" />
         <path d="M12 11v5" />
         <path d="M12 8h.01" />
@@ -177,6 +178,33 @@ function Tags({ tags, suggestions, onSave, onFocus }: { tags: string[]; suggesti
     );
 }
 
+/** A date with "x days ago" beside it. */
+function DateValue({ value, withTime }: { value: unknown; withTime?: boolean }) {
+    const text = fmtDate(value, withTime);
+    if (!text) return null;
+    const ago = fmtAgo(value);
+    return (
+        <>
+            <span className={`bookinfo-date${withTime ? ' has-time' : ''}`}>{text}</span>
+            {ago ? <span className="bookinfo-ago">{ago}</span> : null}
+        </>
+    );
+}
+
+/** Five stars filled to a fractional rating (4.35 → 87%). */
+function StarBar({ rating }: { rating: number }) {
+    const pct = Math.max(0, Math.min(100, (rating / 5) * 100));
+    const row = [1, 2, 3, 4, 5].map((i) => <span key={i}>{STAR_SVG}</span>);
+    return (
+        <span className="bookinfo-starbar" aria-hidden="true">
+            <span className="bookinfo-starbar-bg">{row}</span>
+            <span className="bookinfo-starbar-fg" style={{ width: `${pct}%` }}>
+                {row}
+            </span>
+        </span>
+    );
+}
+
 function RatingCell({ site, ratings }: { site: 'goodreads' | 'amazon'; ratings: BookRatings | null | 'loading' | 'error' }) {
     if (ratings === 'loading' || ratings === null) return <dd className="bookinfo-public-rating">Looking up…</dd>;
     if (ratings === 'error') return <dd className="bookinfo-public-rating is-missing">Unavailable</dd>;
@@ -185,8 +213,9 @@ function RatingCell({ site, ratings }: { site: 'goodreads' | 'amazon'; ratings: 
     if (!hit || !hit.rating) return <dd className="bookinfo-public-rating is-missing" title={when}>Not found</dd>;
     return (
         <dd className="bookinfo-public-rating" title={when}>
+            <StarBar rating={Number(hit.rating)} />{' '}
             <a href={hit.url || undefined} target="_blank" rel="noopener noreferrer" title={`Open on ${site === 'amazon' ? 'Amazon' : 'Goodreads'}`}>
-                {hit.rating} / 5
+                {Number(hit.rating).toFixed(1)} / 5
             </a>
             {hit.count ? ` · ${fmtNum(hit.count)} rating${hit.count === 1 ? '' : 's'}` : ''}
         </dd>
@@ -194,10 +223,13 @@ function RatingCell({ site, ratings }: { site: 'goodreads' | 'amazon'; ratings: 
 }
 
 function Facts({ info, ratings, onRefreshRatings }: { info: BookInfo; ratings: BookRatings | null | 'loading' | 'error'; onRefreshRatings: () => void }) {
-    const rows: [string, string | null | undefined, string?][] = [];
+    const rows: [string, React.ReactNode, string?][] = [];
     const row = (label: string, value: unknown, cls?: string) => {
         if (value == null || value === '' || value === 0) return;
-        rows.push([label, String(value), cls]);
+        rows.push([label, isValidElement(value) ? value : String(value), cls]);
+    };
+    const date = (label: string, value: unknown, list = rows) => {
+        if (fmtDate(value, true)) list.push([label, <DateValue value={value} withTime />]);
     };
     const format = [info.type ? info.type.toUpperCase() : null, info.converter, info.fixedLayout ? 'fixed layout' : null].filter(Boolean).join(' · ');
     const length = [
@@ -210,11 +242,11 @@ function Facts({ info, ratings, onRefreshRatings }: { info: BookInfo; ratings: B
     const head: typeof rows = [];
     const pushTo = (list: typeof rows) => (label: string, value: unknown, cls?: string) => {
         if (value == null || value === '' || value === 0) return;
-        list.push([label, String(value), cls]);
+        list.push([label, isValidElement(value) ? value : String(value), cls]);
     };
     const h = pushTo(head);
     h('Author', info.author);
-    h('Published', fmtDate(info.publishDate) || info.publishDate);
+    h('Published', fmtDate(info.publishDate) ? <DateValue value={info.publishDate} /> : info.publishDate);
     h('Publisher', info.publisher);
     h('ISBN', info.isbn);
     row('Format', format);
@@ -223,10 +255,10 @@ function Facts({ info, ratings, onRefreshRatings }: { info: BookInfo; ratings: B
     row('File', info.originalFilename, 'is-path');
     row('File size', fmtBytes(info.fileSize));
     row('On disk', info.folderSize ? `${fmtBytes(info.folderSize)} (with pages, audio, covers)` : null);
-    row('File date', fmtDate(info.fileModified, true));
-    row('Imported', fmtDate(info.dateAdded, true));
-    row('Last opened', fmtDate(info.lastOpened, true));
-    row('Rated', fmtDate(info.reviewedAt, true));
+    date('File date', info.fileModified);
+    date('Imported', info.dateAdded);
+    date('Last opened', info.lastOpened);
+    date('Rated', info.reviewedAt);
     if (info.titleBefore && info.titleBefore !== info.title) row('Was titled', info.titleBefore);
     if (info.sourcePath) row('Source', info.sourcePath, 'is-path');
     row('Id', info.id, 'is-path');
@@ -514,6 +546,7 @@ export default function BookInfoSidebar({ open, bookId, onBookChanged }: Props) 
     return (
         <aside id="bookInfoSidebar" className={`ask-sidebar bookinfo-sidebar${open ? '' : ' hidden'}`} aria-label="Book info">
             <div className="sidebar-header">
+                <PanelClose />
                 <span>{INFO_SVG} Book</span>
                 <span id="bookInfoStatus" className={`bookinfo-status${b.status.kind ? ` is-${b.status.kind}` : ''}`} aria-live="polite">
                     {b.status.text}
@@ -532,8 +565,8 @@ export default function BookInfoSidebar({ open, bookId, onBookChanged }: Props) 
 /** The rail button (`#railBookInfoBtn`) that opens the panel. */
 export function BookInfoRailButton({ active, onClick }: { active: boolean; onClick: () => void }) {
     return (
-        <LearnRailButton id="railBookInfoBtn" active={active} title="Book — author, dates, size, tags, your rating and a note about the whole book" ariaLabel="Book info" onClick={onClick}>
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+        <LearnRailButton id="railBookInfoBtn" active={active} title="Book — author, dates, size, tags, your rating and a note about the whole book" ariaLabel="Book info" label="Book" onClick={onClick}>
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round">
                 <circle cx="12" cy="12" r="9" />
                 <path d="M12 11v5" />
                 <path d="M12 8h.01" />

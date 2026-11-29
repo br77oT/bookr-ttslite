@@ -5,6 +5,7 @@ import { APP_NAME, setPageTitle } from '../lib/config';
 import { usePageClass } from '../hooks/usePageClass';
 import TopNav from '../components/common/TopNav';
 import CoverImg from '../components/common/CoverImg';
+import { confirmDialog, promptDialog } from '../lib/dialog';
 
 const LEVELS = [
     { value: 'connections', label: 'My connections' },
@@ -95,7 +96,7 @@ export default function SharingPage() {
             setCopied(which);
             setTimeout(() => setCopied(null), 1500);
         } catch {
-            prompt('Copy this link:', text);
+            await promptDialog('Copy this link:', text);
         }
     }
 
@@ -220,8 +221,8 @@ export default function SharingPage() {
                                         className="sh-btn"
                                         id="rotateInvite"
                                         title="Make a new link; the old one stops working"
-                                        onClick={() => {
-                                            if (!confirm('Make a new invite link? The old one stops working.')) return;
+                                        onClick={async () => {
+                                            if (!await confirmDialog('Make a new invite link? The old one stops working.')) return;
                                             act(async () => {
                                                 await SharingApi.rotateInvite();
                                                 flash('New invite link ready.');
@@ -249,9 +250,9 @@ export default function SharingPage() {
                                                 <button
                                                     className="sh-btn danger"
                                                     data-disconnect={c.id}
-                                                    onClick={() => {
+                                                    onClick={async () => {
                                                         if (
-                                                            !confirm(
+                                                            !await confirmDialog(
                                                                 `Remove ${c.username} from your connections? They stop seeing what you share to connections, and you stop seeing theirs.`,
                                                             )
                                                         )

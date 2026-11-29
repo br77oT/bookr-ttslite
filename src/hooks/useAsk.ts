@@ -20,6 +20,7 @@ import { askBadge, groupAskTurns, type AskSidebarTurn } from '../lib/aiText';
 import { SseError } from '../lib/sse';
 import type { AskTurn } from '../lib/types';
 import type { NotesController } from './useNotes';
+import { confirmDialog } from '../lib/dialog';
 
 export interface AskStatus {
     text: string;
@@ -254,10 +255,10 @@ export function useAsk({ bookId, chapterIndex, getChapterTitle, getBookTitle, ge
 
     /** Delete a section's conversation (to the trash). Only stored turns can go. */
     const removeThread = useCallback(
-        (index: number, title: string, stored: number) => {
+        async (index: number, title: string, stored: number) => {
             const n = Math.ceil(stored / 2);
             if (!n) return;
-            if (!confirm(`Delete ${n} question${n === 1 ? '' : 's'} about “${title}”?`)) return;
+            if (!await confirmDialog(`Delete ${n} question${n === 1 ? '' : 's'} about “${title}”?`)) return;
             deps.current.notes?.removeAiThread(index);
             // The dialog may be showing the thread that just went; reload it so
             // the two views cannot disagree.

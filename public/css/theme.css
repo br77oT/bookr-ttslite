@@ -22,7 +22,7 @@
        bar sit side by side at the top of the reader, so they are pinned to one
        number rather than each settling on its own content: a title line in one
        and a row of 30px buttons in the other do not agree on their own. */
-    --pane-header-h: 59px;
+    --pane-header-h: 52px;   /* = the reader header bar (.reader-header pins itself to it) */
 
     --font-ui: "Plus Jakarta Sans", "Segoe UI", system-ui, -apple-system, Roboto, "Helvetica Neue", Arial, sans-serif;
 }
@@ -144,11 +144,12 @@
     /* elevation & overlays */
     --shadow-card: 0 1px 2px rgba(23, 25, 28, 0.05);
     --shadow-pop: 0 8px 24px rgba(23, 25, 28, 0.14);
+    --shadow-menu: 0 1px 2.5px rgba(23, 25, 28, 0.08);   /* dropdown menus: tight, barely there */
     --shadow-lift: 0 4px 14px rgba(0, 0, 0, 0.15);
     --scrim: rgba(15, 23, 42, 0.38);
 
     /* scrollbars — see the SCROLLBARS section at the foot of this file */
-    --sb-track: #E4E4E0;
+    --sb-track: #EDEDEA;   /* very light, opaque grey groove */
     --sb-thumb: #BFC4C9;
     --sb-thumb-hi: #9AA1A9;
     --veil: rgba(255, 255, 255, 0.95);   /* near-opaque chip / card wash */
@@ -163,7 +164,7 @@
     --surface-press: color-mix(in srgb, #000 18%, var(--surface));
     /* Chevron for the borderless <select>s, stroked in the theme's own grey so
        the caret is drawn by us rather than by the platform. */
-    --caret: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23697079' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'><polyline points='6 9 12 15 18 9'/></svg>");
+    --caret: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23697079' stroke-linecap='round' stroke-linejoin='round'><polyline points='6 9 12 15 18 9'/></svg>");
 
     /* syntax colors in book code blocks */
     --syn-kw: #1E88C7;
@@ -300,6 +301,7 @@
 
     --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.4);
     --shadow-pop: 0 8px 24px rgba(0, 0, 0, 0.55);
+    --shadow-menu: 0 1px 2.5px rgba(0, 0, 0, 0.35);
     --shadow-lift: 0 4px 14px rgba(0, 0, 0, 0.5);
     --scrim: rgba(0, 0, 0, 0.6);
 
@@ -313,7 +315,7 @@
     --tint-active: rgba(124, 176, 224, 0.16);
     --surface-hover: color-mix(in srgb, #000 26%, var(--surface));
     --surface-press: color-mix(in srgb, #000 42%, var(--surface));
-    --caret: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2397A1AD' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'><polyline points='6 9 12 15 18 9'/></svg>");
+    --caret: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2397A1AD' stroke-linecap='round' stroke-linejoin='round'><polyline points='6 9 12 15 18 9'/></svg>");
 
     --syn-kw: #5AA9E0;
     --syn-str: #7FBE6B;
@@ -435,16 +437,69 @@
    scroll container (the reading area, below) re-resolve the same declaration
    against its own tokens.
 
-   The ::-webkit-* block is a fallback for browsers predating standard
-   scrollbar properties; Chrome 121+, Firefox and Safari 18.2+ use the
-   standard ones above it and ignore the pseudo-elements entirely. */
-* {
-    scrollbar-color: var(--sb-thumb) var(--sb-track);
+   One scrollbar everywhere: 13px, the thumb filling the full width of the
+   bar (no inset), no arrow buttons. Chrome and Safari draw it from the
+   ::-webkit-* rules; they ignore those while scrollbar-color/-width is set
+   on an element, so the standard properties are given only to browsers
+   without the pseudo-elements (Firefox). Don't set scrollbar-width: thin or
+   scrollbar-color on a single element — that drops it back to the native
+   bar in Chrome and it stops matching. `scrollbar-width: none` to hide one
+   is fine. */
+/* EXPERIMENT — scrollbars in the panel's own colors: no groove (the track
+   is the panel showing through) and a thumb that is the panel shaded towards
+   the ink. Delete this :root block to go back to the grey --sb-* tokens set
+   in each theme above. */
+:root {
+    --sb-track: transparent;
+    --sb-thumb: color-mix(in srgb, var(--ink-900) 12%, var(--bg-panel));
+    --sb-thumb-hi: color-mix(in srgb, var(--ink-900) 28%, var(--bg-panel));
+}
+
+/* The thumb fades between its two shades while the pointer is over the
+   scroll container (and so whenever it is on the bar itself). The scrollbar
+   pseudo-elements can't transition, so they read --sb-thumb-now, a
+   registered <color> that the element transitions and the pseudo inherits.
+   :where() keeps this at zero specificity: an element that declares its own
+   `transition` wins, and simply doesn't fade its bar. */
+@property --sb-thumb-now {
+    syntax: '<color>';
+    inherits: true;
+    initial-value: transparent;
+}
+:where(*) {
+    --sb-thumb-now: var(--sb-thumb);
+    transition: --sb-thumb-now 0.25s ease;
+}
+:where(*):hover {
+    --sb-thumb-now: var(--sb-thumb-hi);
+}
+
+/* List rows, menu items and buttons ease their hover/selection background
+   instead of snapping — noticeable when the list scrolls under a still
+   pointer. Same zero specificity, so a component's own transition wins. */
+:where(button, a, li, summary, label, [role="option"], [role="menuitem"],
+       [role="treeitem"], [role="row"], [role="tab"]) {
+    transition: background-color 0.15s ease, color 0.15s ease,
+                border-color 0.15s ease, --sb-thumb-now 0.25s ease;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    :where(*) { transition-duration: 0s; }
+}
+
+@supports not selector(::-webkit-scrollbar) {
+    * {
+        scrollbar-color: var(--sb-thumb-now) var(--sb-track);
+    }
 }
 
 ::-webkit-scrollbar {
-    width: 12px;
-    height: 12px;
+    width: 13px;   /* 30% wider than the old 10px */
+    height: 13px;
+}
+
+::-webkit-scrollbar-button {
+    display: none;
 }
 
 ::-webkit-scrollbar-track,
@@ -453,17 +508,13 @@
 }
 
 ::-webkit-scrollbar-thumb {
-    background: var(--sb-thumb);
-    /* Transparent border + padding-box clip insets the thumb without painting
-       a ring, so it looks the same whether or not the track is showing. */
-    border: 3px solid transparent;
-    background-clip: padding-box;
-    border-radius: var(--r-pill);
+    background: var(--sb-thumb-now);
+    border: 0;
+    border-radius: 0;   /* flat ends */
 }
 
 ::-webkit-scrollbar-thumb:hover {
-    background: var(--sb-thumb-hi);
-    background-clip: padding-box;
+    background: var(--sb-thumb-now);
 }
 
 /* The reading area keeps its scrollbar in the page's own colors, so a sepia
@@ -471,7 +522,7 @@
    Skipped when the track is hidden, so the plain `transparent` inherited
    from <html> is not overridden here. */
 html:not(.no-scrollbar-track) .content-area {
-    --sb-track: color-mix(in srgb, var(--read-tx) 8%, var(--read-bg));
+    --sb-track: color-mix(in srgb, var(--read-tx) 6%, var(--read-bg));
 }
 
 .content-area {
@@ -486,3 +537,46 @@ html:not(.no-scrollbar-track) .content-area {
 html.no-scrollbar-track {
     --sb-track: transparent;
 }
+
+/* ==================== CHECKBOXES → TOGGLES ====================
+   Every checkbox draws as a toggle switch: a grey pill with a white knob
+   that slides right and turns the pill accent-blue when on. Pure CSS on the
+   native input, so labels, keyboard (Space), forms and settings all keep
+   working unchanged. */
+input[type="checkbox"] {
+    -webkit-appearance: none;
+    appearance: none;
+    flex: none;
+    position: relative;
+    width: 30px;
+    height: 17px;
+    margin: 0;
+    vertical-align: -4px;
+    border: none;
+    border-radius: 999px;
+    background: var(--grey-300, #c9ced6);
+    cursor: pointer;
+    transition: background-color 0.18s ease, box-shadow 0.18s ease;
+}
+input[type="checkbox"]::before {
+    content: '';
+    position: absolute;
+    top: 2px;
+    left: 2px;
+    width: 13px;
+    height: 13px;
+    border-radius: 50%;
+    background: #fff;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.25);
+    transition: transform 0.18s ease;
+}
+input[type="checkbox"]:checked { background: var(--ac); }
+input[type="checkbox"]:checked::before { transform: translateX(13px); }
+input[type="checkbox"]:indeterminate { background: color-mix(in srgb, var(--ac) 55%, var(--grey-300, #c9ced6)); }
+input[type="checkbox"]:indeterminate::before { transform: translateX(6.5px); }
+input[type="checkbox"]:hover:not(:disabled):not(:checked) { background: var(--grey-500); }
+input[type="checkbox"]:focus-visible {
+    outline: none;
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--ac) 30%, transparent);
+}
+input[type="checkbox"]:disabled { opacity: 0.45; cursor: not-allowed; }

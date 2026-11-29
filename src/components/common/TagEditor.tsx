@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { API } from '../../lib/api';
 import type { BookSummary } from '../../lib/types';
+import { appToast } from '../../lib/toast';
 
 interface Props {
     book: BookSummary;
@@ -54,7 +55,7 @@ export default function TagEditor({ book, tags, suggestions, anchor, onChange, o
             changedRef.current = true;
             onChange(result.tags);
         } catch (err) {
-            alert('Error: ' + (err as Error).message);
+            appToast('Error: ' + (err as Error).message);
         }
     }
 

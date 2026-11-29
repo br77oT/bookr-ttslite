@@ -4,13 +4,18 @@ import type { NotesController } from './useNotes';
 import type { NotesIntegrations } from './useNotesIntegrations';
 import type { ContextAction } from '../components/reader/SentenceContextMenu';
 import type { SentenceElement } from '../lib/decorations';
+import type { ComposerDraft } from './useMargin';
 import { sentenceLink } from '../lib/notesRecord';
 import { captureSelection as readSelection, clip, hasContentSelection as selectionInside, highlightSentences, type PickedSentence } from '../lib/selection';
 
 export interface NoteDraft {
     text: string;
+    /** The whole sentence(s), when `text` is just the selected phrase. */
+    context?: string;
     sentenceIndex: number;
     sentenceEndIndex: number;
+    /** Opened as a minor note (running commentary); the dialog's checkbox starts ticked. */
+    minor?: boolean;
 }
 
 interface Args {
@@ -23,8 +28,8 @@ interface Args {
     openNoteModal: (draft: NoteDraft) => void;
     /** A lone B with nothing selected. */
     quickBookmark: () => void;
-    /** The margin column: with it on, a note about a sentence is written there, not in the dialog. */
-    margin?: { isEnabled: () => boolean; addNoteFor: (el: SentenceElement, clientY?: number) => void };
+    /** The margin column: a note about a sentence is written there, beside the text, rather than in a dialog over it. */
+    margin?: { isEnabled: () => boolean; addNoteFor: (el: SentenceElement, clientY?: number, draft?: ComposerDraft) => boolean };
 }
 
 /**
@@ -117,16 +122,9 @@ export function useSentenceActions(args: Args) {
                 }
                 break;
             case 'remember':
-                notes.addRemember({
-                    chapterIndex,
-                    sentenceIndex: first.index,
-                    sentenceEndIndex: last.index,
-                    // The exact highlight is what becomes a flashcard; the full
-                    // sentence is kept as the context it came from.
-                    text: (raw || text).substring(0, 600),
-                    context: text.substring(0, 400),
-                    createdAt: new Date().toISOString(),
-                });
+                // A note filed under Things to Remember: the exact highlight
+                // is what to remember, the full sentence the quote it came from.
+                notes.addRememberNote({ chapterIndex, sentenceIndex: first.index, sentenceEndIndex: last.index, text: raw || text, context: text });
                 break;
             case 'no-read': {
                 const state = integrations.noReadState(chapterIndex, first.index);
@@ -138,11 +136,29 @@ export function useSentenceActions(args: Args) {
                 break;
             }
             case 'no-read-rule':
-                integrations.onNoReadRule(text);
+                // A heading offers to skip its whole section, not just the line.
+                integrations.onNoReadRule(text, first.element?._sentenceData?.heading ?? null);
                 break;
             case 'note':
-                openNoteModal({ text: clip(text, 500), sentenceIndex: first.index, sentenceEndIndex: last.index });
+            case 'minor-note': {
+                // The highlighted phrase is what the note is about; the full
+                // sentence is kept as the context it came from. A minor note
+                // is the same record flagged as running commentary.
+                const phrase = raw.trim();
+                const draft = {
+                    text: clip(phrase || text, 500),
+                    ...(phrase && phrase !== text ? { context: clip(text, 500) } : {}),
+                    sentenceEndIndex: last.index,
+                    ...(action === 'minor-note' ? { minor: true } : {}),
+                };
+                // Written in the margin beside the line, so the page stays
+                // readable while typing; the dialog only where the margin
+                // has no room to show.
+                const { margin } = argsRef.current;
+                if (margin && first.element && margin.addNoteFor(first.element, first.element.getBoundingClientRect().top + 10, draft)) break;
+                openNoteModal({ ...draft, sentenceIndex: first.index });
                 break;
+            }
             case 'find-picture': {
                 // What to picture is the highlighted words when there are any —
                 // a person's name, usually — and the whole sentence otherwise.
@@ -176,7 +192,7 @@ export function useSentenceActions(args: Args) {
                 // The selection touched no sentence span (a heading, a caption, a
                 // code block). Worth keeping anyway — it just has no sentence to
                 // navigate back to, so it anchors to the top of the section.
-                notes.addRemember({ chapterIndex: reader.currentChapterIndex, sentenceIndex: 0, text: rawText.substring(0, 600), createdAt: new Date().toISOString() });
+                notes.addRememberNote({ chapterIndex: reader.currentChapterIndex, sentenceIndex: 0, text: rawText });
             } else {
                 return;
             }

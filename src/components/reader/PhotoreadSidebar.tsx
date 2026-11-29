@@ -11,6 +11,8 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import type { PhotoreadController } from '../../hooks/usePhotoread';
 import { PHOTOREAD_STEPS, collectedGroups, composerQuote, formatDate, stepDef, stepHint, stepIndex, type Session } from '../../lib/photoread';
+import PanelClose from './PanelClose';
+import { PANEL_ICON } from './panelIcons';
 
 interface Props {
     open: boolean;
@@ -25,12 +27,13 @@ export default function PhotoreadSidebar({ open, photoread, onClose }: Props) {
     return (
         <aside id="photoreadSidebar" className={`photoread-sidebar${open ? '' : ' hidden'}`} aria-label="Photoreading">
             <div className="sidebar-header">
-                <span>Photoreading</span>
+                <PanelClose />
+                <span>{PANEL_ICON.photoread} Photoreading</span>
                 <span id="photoreadCount" className="sidebar-count">
                     {current ? `(${count})` : ''}
                 </span>
                 <button id="prSideCloseBtn" className="toc-close-btn pr-side-close" type="button" title="Close" aria-label="Close photoreading panel" onClick={onClose}>
-                    <svg className="ico" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                    <svg className="ico" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                         <path d="m6 6 12 12" />
                         <path d="m18 6-12 12" />
                     </svg>

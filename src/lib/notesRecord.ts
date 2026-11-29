@@ -10,6 +10,19 @@ import type { Bookmark, Note, NotesRecord, RememberItem, TrashItem, TrashKind } 
  */
 export const TRASH_MAX = 300;
 
+/**
+ * The reactions a note can carry — a fixed set, so an editor's pass over a
+ * manuscript reads the same on every note: agree, disagree, done, query,
+ * caution, idea, love it, funny.
+ */
+export const REACTIONS = ['👍', '👎', '✅', '❓', '⚠️', '💡', '❤️', '😂'] as const;
+
+/** Add the reaction if the note lacks it, take it off if it has it. Order of the rest is kept. */
+export function toggleReaction(reactions: string[] | undefined, emoji: string): string[] {
+    const cur = reactions || [];
+    return cur.includes(emoji) ? cur.filter((r) => r !== emoji) : [...cur, emoji];
+}
+
 export const emptyRecord = (): NotesRecord => ({ bookmarks: [], notes: [], remember: [], trash: [] });
 
 /**

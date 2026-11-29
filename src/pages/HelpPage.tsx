@@ -149,7 +149,7 @@ export default function HelpPage() {
                         thrown away for good. A picture note&rsquo;s image waits with it and is only unlinked when you empty the trash.
                     </dd>
                     <dt>
-                        <svg className="ico" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true">
+                        <svg className="ico" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeLinecap="round" aria-hidden="true">
                             <circle cx="12" cy="12" r="9" />
                             <line x1="6.5" y1="17.5" x2="17.5" y2="6.5" />
                         </svg>{' '}
@@ -222,6 +222,10 @@ export default function HelpPage() {
                         <kbd>Ctrl</kbd> + scroll
                     </dt>
                     <dd>Zoom the page</dd>
+                    <dt>
+                        <kbd>Alt</kbd>+click a sentence
+                    </dt>
+                    <dd>Start reading from that sentence</dd>
                     <dt>Right-click a sentence</dt>
                     <dd>Play from here, bookmark, note, find a picture, or copy</dd>
                     <dt>

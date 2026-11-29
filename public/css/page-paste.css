@@ -183,3 +183,15 @@ body.page-paste .transport-bar .speed-select { max-width: 170px; }
 body.page-paste .tts-msg { color: var(--bad-ink); font-size: 0.8rem; font-weight: 600; }
 
 body.page-paste .hidden { display: none !important; }
+body.page-paste .paste-panel .open-file-btn {
+    padding: 0.55rem 1.1rem;
+    background: var(--surface);
+    color: inherit;
+    border: 1px solid var(--grey-200);
+    border-radius: var(--r-control);
+    font-size: 0.88rem;
+    font-weight: 600;
+    cursor: pointer;
+}
+body.page-paste .paste-panel .open-file-btn:hover { border-color: var(--ac); }
+body.page-paste .paste-panel.drag-over textarea { outline: 2px dashed var(--ac); outline-offset: 4px; }

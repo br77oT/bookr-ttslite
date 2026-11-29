@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import type { Note } from '../lib/types';
+import type { Note, SentenceHeading } from '../lib/types';
 import type { NoReadController } from './useNoRead';
 
 /** 'marked' = silenced by hand, 'rule' = silenced by a "never read lines like this" rule. */
@@ -26,8 +26,8 @@ export interface NotesIntegrations {
     onNoReadUndo: (chapterIndex: number, sentenceIndex: number) => void;
     /** Open the panel where a rule can be edited (its state was 'rule'). */
     onNoReadShow: () => void;
-    /** Start a rule from this line's opening words. */
-    onNoReadRule: (text: string) => void;
+    /** Start a rule from this line's opening words — or, given its heading, a section rule for the whole heading. */
+    onNoReadRule: (text: string, heading?: SentenceHeading | null) => void;
     /** "Search the web": open the web-search panel on this text. */
     onWebSearch: (text: string) => void;
     /** "Find a picture": the note has just been written; search and save into it. */
@@ -56,7 +56,7 @@ export function useNotesIntegrations({ noRead, showNoRead, webSearch, picture }:
             onNoReadCurrent: (sentenceIndex) => void noRead.markCurrent(sentenceIndex),
             onNoReadUndo: (chapterIndex, sentenceIndex) => void noRead.unmarkSentence(chapterIndex, sentenceIndex),
             onNoReadShow: showNoRead,
-            onNoReadRule: (text) => noRead.addRuleFromText(text),
+            onNoReadRule: (text, heading) => (heading ? noRead.addRuleFromText(heading.text, { mode: 'section' }) : noRead.addRuleFromText(text)),
             onWebSearch: (text) => webSearch.searchFor(text),
             onFindPicture: (note, subject) => picture.openFor(note, subject),
             noReadState: noRead.stateOf,

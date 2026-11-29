@@ -11,6 +11,7 @@ import { useEffect, useState } from 'react';
 import { store } from '../../lib/storage';
 import { BOOKMARK_GUTTER_KEY } from '../../hooks/useBookmarkGutter';
 import { MARGIN_LEADERS_KEY, MARGIN_NOUNS_KEY, settingOn } from '../../hooks/useMargin';
+import { NOTES_UNDERLINE_KEY } from '../../hooks/useSentenceMarks';
 
 interface BoxProps {
     id: string;
@@ -64,6 +65,9 @@ export default function MarginSettings() {
             </SettingBox>
             <SettingBox id="marginLeadersBox" settingKey={MARGIN_LEADERS_KEY} fallback={true}>
                 <strong>Arrows from margin notes</strong> — draw an arrow from each note to the margin's edge, level with the line it was written about, so a note pushed down by its neighbours still says which line it means
+            </SettingBox>
+            <SettingBox id="notesUnderlineBox" settingKey={NOTES_UNDERLINE_KEY} fallback={true}>
+                <strong>Underline noted sentences</strong> — underline the text each note was written about, in the note's colour, so the lines you have notes on stand out with the margin closed
             </SettingBox>
             <SettingBox id="marginNounsBox" settingKey={MARGIN_NOUNS_KEY} fallback={false}>
                 <strong>Names beside the text</strong> — the proper nouns of each sentence in the margin, level with the sentence and in light grey behind the notes, so a page can be skimmed for who and what is in it (“The”, “It”, “That” and the rest of the sentence-opening capitals are left out)

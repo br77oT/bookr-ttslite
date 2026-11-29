@@ -40,6 +40,7 @@ import { store } from '../lib/storage';
 import type { PickedSentence } from '../lib/selection';
 import type { NotesController } from './useNotes';
 import type { ReaderController } from './useReader';
+import { confirmDialog, promptDialog } from '../lib/dialog';
 
 export type PhotoreadTab = 'guide' | 'collected';
 
@@ -194,10 +195,10 @@ export function usePhotoread(args: Args) {
         }
     }, [bookId, open, setCurrent]);
 
-    const renameSession = useCallback(() => {
+    const renameSession = useCallback(async () => {
         const cur = currentNow();
         if (!cur) return;
-        const title = prompt('Session name', cur.title);
+        const title = await promptDialog('Session name', cur.title);
         if (title == null || !title.trim()) return;
         mutate((s) => ({ ...s, title: title.trim().slice(0, 120) }));
     }, [mutate]);
@@ -205,7 +206,7 @@ export function usePhotoread(args: Args) {
     const deleteSession = useCallback(async () => {
         const s = currentNow();
         if (!s) return;
-        if (!confirm(deleteConfirmText(s))) return;
+        if (!await confirmDialog(deleteConfirmText(s))) return;
         try {
             await API.deletePhotoreadSession(bookId, s.id);
         } catch (err) {

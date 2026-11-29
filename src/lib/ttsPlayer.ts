@@ -18,6 +18,7 @@
 import { tts } from './config';
 import { store } from './storage';
 import type { Mp3Timestamps, Sentence } from './types';
+import { appToast } from './toast';
 
 /**
  * Why onSentenceChange fired: 'jump' when the listener asked for the sentence
@@ -36,6 +37,14 @@ export interface TTSPlayerOptions {
     onChapterEnd?: (wasPlaying: boolean) => void;
     onError?: (err: unknown) => void;
     onServerError?: (msg: string) => void;
+    /**
+     * false: a secondary player (the second view) — it reads the saved
+     * settings once but never writes them or a position back, so it cannot
+     * overwrite the main player's voice, speeds or place. Default true.
+     */
+    persist?: boolean;
+    /** Asked before each sentence playback reaches; true stops there (paused, cursor on it). */
+    stopBefore?: (index: number) => boolean;
 }
 
 export type ReverbMode = 'off' | 'room' | 'hall';
@@ -51,6 +60,7 @@ export interface PlayerSettings {
     preloadEnabled: boolean;
     skipAttributions: boolean;
     skipCode: boolean;
+    headingsOnly: boolean;
     skipNoRead: boolean;
     plainCode: boolean;
     skipUrls: boolean;
@@ -127,7 +137,7 @@ export class TTSPlayer {
     /** Characters of a URL kept when shortenUrls is on (scheme and www. dropped). */
     static SHORT_URL_CHARS = 6;
 
-    options: Required<TTSPlayerOptions>;
+    options: Required<Omit<TTSPlayerOptions, 'persist' | 'stopBefore'>>;
 
     sentences: Sentence[] = [];
     elements: HTMLElement[] = [];
@@ -140,6 +150,8 @@ export class TTSPlayer {
     preloadEnabled = false;
     skipAttributions = false;
     skipCode = false;
+    /** Read only the section titles (sentences inside an h1–h6), passing over the body text. */
+    headingsOnly = false;
     /**
      * Sentences the reader has been told never to read — a hand mark or a
      * "begins with" rule tags them `noRead`. On by default: a line put on that
@@ -159,6 +171,9 @@ export class TTSPlayer {
     bookId: string | null = null;
     chapterIndex = 0;
     ttsServerAvailable: boolean | null = null;
+    /** Set when a voice engine (Kokoro) refused a clip; the health check then probes it too. */
+    engineDown = false;
+    private engineDownMessage = '';
 
     voiceAssignments: Record<string, string> = {};
     defaultVoice: string | null = null;
@@ -219,6 +234,9 @@ export class TTSPlayer {
     private segmentDone = 0;
     private segmentTotal = 1;
 
+    private readonly persist: boolean;
+    private readonly stopBefore: ((index: number) => boolean) | null;
+
     constructor(options: TTSPlayerOptions = {}) {
         this.options = {
             ttsServerUrl: options.ttsServerUrl ?? tts(''),
@@ -228,8 +246,10 @@ export class TTSPlayer {
             onProgressUpdate: options.onProgressUpdate ?? (() => {}),
             onChapterEnd: options.onChapterEnd ?? (() => {}),
             onError: options.onError ?? ((err) => console.error('TTS error:', err)),
-            onServerError: options.onServerError ?? ((msg) => alert(msg)),
+            onServerError: options.onServerError ?? ((msg) => appToast(msg)),
         };
+        this.persist = options.persist !== false;
+        this.stopBefore = options.stopBefore ?? null;
 
         this.audio = new Audio();
         this.audio.playbackRate = this.playbackSpeed;
@@ -304,10 +324,14 @@ export class TTSPlayer {
             return;
         }
 
-        if (this.ttsServerAvailable === null) await this.checkTTSServer();
+        // A failed check is not remembered: the server may have come up since
+        // (a restart takes a few seconds), so ask again on every play until it answers.
+        if (this.ttsServerAvailable !== true) await this.checkTTSServer();
         if (this.ttsServerAvailable === false) {
             this.options.onServerError(
-                `TTS Server at ${this.options.ttsServerUrl || 'the configured URL'} is not available. Please start the TTS server.`,
+                this.engineDown
+                    ? this.engineDownMessage
+                    : `TTS Server at ${this.options.ttsServerUrl || 'the configured URL'} is not available. Please start the TTS server.`,
             );
             return;
         }
@@ -417,6 +441,20 @@ export class TTSPlayer {
         this.saveSettings();
     }
 
+    /** Play only the section titles — every body sentence is passed over. */
+    setHeadingsOnly(enabled: boolean) {
+        this.headingsOnly = !!enabled;
+        this.preloadedUpTo = this.currentIndex;
+        this.markHeadingsOnly();
+        this.saveSettings();
+    }
+
+    /** body.play-headings-only marks the titles that will be read (main player only). */
+    private markHeadingsOnly() {
+        if (!this.persist || typeof document === 'undefined') return;
+        document.body.classList.toggle('play-headings-only', this.headingsOnly);
+    }
+
     /** Skip the sentences marked "do not read". */
     setSkipNoRead(enabled: boolean) {
         this.skipNoRead = !!enabled;
@@ -463,9 +501,23 @@ export class TTSPlayer {
             .trim();
     }
 
+    /**
+     * Mend words a publisher's line wrap broke in two. Reflowed EPUB/PDF text
+     * keeps the typesetter's wrap hyphen (U+2010, and sometimes a soft hyphen)
+     * followed by the space that used to be a line break: "necessitat‐ ing".
+     * Read literally that comes out as two stuttered half-words, so the hyphen
+     * and the space go and the word is spoken whole. Only the wrap glyphs are
+     * touched; an ASCII hyphen with a space after it ("well - known", "x - y")
+     * is ambiguous and left alone.
+     */
+    joinWrappedWords(text: string) {
+        return text.replace(/(\p{L})[\u2010\u00ad]\s+(?=\p{L})/gu, '$1').replace(/\u00ad/g, '');
+    }
+
     /** Text as it should be spoken, after the attribution, code and URL rewrites. */
     speechText(sentence: Sentence) {
         let text = this.skipAttributions && sentence.textForSpeech ? sentence.textForSpeech : sentence.text;
+        if (text) text = this.joinWrappedWords(text);
         if (sentence.isCode && text) text = this.commentMarkerText(text);
         if (this.plainCode && sentence.isCode && text) text = this.plainCodeText(text);
         if (this.urlsNeedRewrite && text) text = this.replaceUrls(text);
@@ -645,6 +697,8 @@ export class TTSPlayer {
         this.muted = !!muted;
         this.audio.muted = this.muted;
         this.saveSettings();
+        // The transport bar's muted badge listens for this
+        if (this.persist && typeof window !== 'undefined') window.dispatchEvent(new CustomEvent('tts-muted-change', { detail: this.muted }));
     }
 
     toggleMuted() {
@@ -1038,6 +1092,7 @@ export class TTSPlayer {
             preloadEnabled: this.preloadEnabled,
             skipAttributions: this.skipAttributions,
             skipCode: this.skipCode,
+            headingsOnly: this.headingsOnly,
             skipNoRead: this.skipNoRead,
             plainCode: this.plainCode,
             skipUrls: this.skipUrls,
@@ -1078,6 +1133,8 @@ export class TTSPlayer {
         this.preloadEnabled = store.getBool('tts-preload');
         this.skipAttributions = store.getBool('tts-skip-attributions');
         this.skipCode = store.getBool('tts-skip-code');
+        this.headingsOnly = store.getBool('tts-headings-only');
+        this.markHeadingsOnly();
         // Unlike the others this one defaults on — see the field comment.
         this.skipNoRead = store.get('tts-skip-noread') !== 'false';
         this.plainCode = store.getBool('tts-plain-code');
@@ -1110,9 +1167,11 @@ export class TTSPlayer {
     }
 
     private saveSettings() {
+        if (!this.persist) return;
         store.set('tts-preload', this.preloadEnabled);
         store.set('tts-skip-attributions', this.skipAttributions);
         store.set('tts-skip-code', this.skipCode);
+        store.set('tts-headings-only', this.headingsOnly);
         store.set('tts-skip-noread', this.skipNoRead);
         store.set('tts-plain-code', this.plainCode);
         store.set('tts-skip-urls', this.skipUrls);
@@ -1148,6 +1207,7 @@ export class TTSPlayer {
      */
     private isSkippedSentence(sentence: Sentence | undefined) {
         if (!sentence) return false;
+        if (this.headingsOnly && !sentence.heading) return true;
         if (this.skipCode && sentence.isCode) return true;
         if (this.skipNoRead && sentence.noRead) return true;
         return false;
@@ -1177,7 +1237,7 @@ export class TTSPlayer {
         // Skip over code snippets and "do not read" lines when enabled — jump
         // the whole run at once so a long block doesn't crawl by one line at a
         // time, and so a page of silenced preamble passes in one step.
-        if (this.skipCode || this.skipNoRead) {
+        if (this.skipCode || this.skipNoRead || this.headingsOnly) {
             while (this.currentIndex < this.sentences.length && this.isSkippedSentence(this.sentences[this.currentIndex])) {
                 this.currentIndex++;
             }
@@ -1203,6 +1263,11 @@ export class TTSPlayer {
         }
 
         this.updateProgress();
+        if (this.stopBefore?.(this.currentIndex)) {
+            this.isPlaying = false;
+            this.options.onPlayStateChange(false);
+            return;
+        }
         this.options.onSentenceChange(this.currentIndex, sentence, 'playback');
 
         if (this.browserVoice && hasSpeechSynthesis()) {
@@ -1231,7 +1296,11 @@ export class TTSPlayer {
 
     private async fetchTTSBlob(text: string, voice: string | null = null) {
         const response = await fetch(this.ttsUrl(text, voice));
-        if (!response.ok) throw new Error(`TTS Server error: ${response.status}`);
+        if (!response.ok) {
+            const body = (await response.json().catch(() => null)) as { error?: string; code?: string } | null;
+            if (body?.code === 'engine_down') throw new EngineDownError(body.error || 'A voice engine is not running.');
+            throw new Error(`TTS Server error: ${response.status}`);
+        }
         return response.blob();
     }
 
@@ -1256,7 +1325,8 @@ export class TTSPlayer {
             if (!this.isPlaying || this.currentIndex !== mySentence) return;
             this.playBlobUrl(URL.createObjectURL(blob), volume, role);
         } catch (err) {
-            this.onSpeechError(err);
+            if (err instanceof EngineDownError) this.onEngineDown(err.message);
+            else this.onSpeechError(err);
         }
     }
 
@@ -1281,7 +1351,8 @@ export class TTSPlayer {
             this.playBlobUrl(clips[0].url, clips[0].volume, clips[0].role);
             this.segmentTotal = clips.length;
         } catch (err) {
-            this.onSpeechError(err);
+            if (err instanceof EngineDownError) this.onEngineDown(err.message);
+            else this.onSpeechError(err);
         }
     }
 
@@ -1342,6 +1413,20 @@ export class TTSPlayer {
         this.advanceAndContinue();
     }
 
+    /**
+     * The voice engine for this clip is not running. Skipping on would fail
+     * every sentence in turn, so stop where we are and say why.
+     */
+    private onEngineDown(message: string) {
+        this.engineDown = true;
+        this.engineDownMessage = message;
+        this.ttsServerAvailable = false;
+        this.isPlaying = false;
+        this.stopSpeech();
+        this.options.onPlayStateChange(false);
+        this.options.onServerError(message);
+    }
+
     private onSpeechError(err: unknown) {
         this.options.onError(err);
         this.advanceAndContinue();
@@ -1400,7 +1485,7 @@ export class TTSPlayer {
     }
 
     private savePosition() {
-        if (!this.bookId) return;
+        if (!this.bookId || !this.persist) return;
         store.setJSON(`tts-position-${this.bookId}`, {
             chapterIndex: this.chapterIndex,
             sentenceIndex: this.currentIndex,
@@ -1409,7 +1494,7 @@ export class TTSPlayer {
     }
 
     private loadPosition(): number | null {
-        if (!this.bookId) return null;
+        if (!this.bookId || !this.persist) return null;
         const data = store.getJSON<{ chapterIndex?: number; sentenceIndex?: number } | null>(
             `tts-position-${this.bookId}`,
             null,
@@ -1422,16 +1507,26 @@ export class TTSPlayer {
         try {
             const controller = new AbortController();
             const timeoutId = setTimeout(() => controller.abort(), 3000);
-            const response = await fetch(`${this.options.ttsServerUrl}/api/health`, { signal: controller.signal });
+            const probe = this.engineDown ? '?probe=1' : '';
+            const response = await fetch(`${this.options.ttsServerUrl}/api/health${probe}`, { signal: controller.signal });
             clearTimeout(timeoutId);
-            this.ttsServerAvailable = response.ok;
-            return response.ok;
+            let ok = response.ok;
+            if (ok && this.engineDown) {
+                const info = (await response.json().catch(() => null)) as { engines?: { enabled: boolean; up?: boolean }[] } | null;
+                ok = !!info?.engines?.every((e) => !e.enabled || e.up !== false);
+                if (ok) this.engineDown = false;
+            }
+            this.ttsServerAvailable = ok;
+            return ok;
         } catch {
             this.ttsServerAvailable = false;
             return false;
         }
     }
 }
+
+/** The TTS server answered, but the engine behind the requested voice did not (HTTP 503 engine_down). */
+class EngineDownError extends Error {}
 
 function clamp01(n: number) {
     return Math.min(1, Math.max(0, n));

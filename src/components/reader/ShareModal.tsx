@@ -27,7 +27,7 @@ function CopyButton({ text }: { text: string }) {
 export default function ShareModal({ bookId, bookTitle, onClose }: { bookId: string; bookTitle: string | null | undefined; onClose: () => void }) {
     const s = useShare(bookId, bookTitle);
     const close = () => {
-        if (s.canClose()) onClose();
+        void s.canClose().then((ok) => ok && onClose());
     };
     useEscape(close);
     const dis = s.busy;

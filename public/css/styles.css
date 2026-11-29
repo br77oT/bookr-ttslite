@@ -54,7 +54,7 @@ button, input, select, textarea {
 /* Icons that have to be drawn by CSS (::before markers) live here as masks —
    see the .bookmark-start rule. Everything else uses the markup in js/icons.js. */
 :root {
-    --icon-bookmark: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="black" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 4.5A1.5 1.5 0 0 1 7.5 3h9A1.5 1.5 0 0 1 18 4.5V21l-6-4-6 4z"/></svg>');
+    --icon-bookmark: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="black" stroke-linecap="round" stroke-linejoin="round"><path d="M6 4.5A1.5 1.5 0 0 1 7.5 3h9A1.5 1.5 0 0 1 18 4.5V21l-6-4-6 4z"/></svg>');
     /* The flat, filled version: what a bookmarked sentence carries in the text
        and in the margin gutter. */
     --icon-bookmark-flat: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="black"><path d="M6 3.5A1.5 1.5 0 0 1 7.5 2h9A1.5 1.5 0 0 1 18 3.5V22l-6-4.2L6 22z"/></svg>');
@@ -364,7 +364,7 @@ html.fill-covers .book-cover img {
     background: var(--bg-panel);
     border: 1px solid var(--line);
     border-radius: 8px;
-    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25);
+    box-shadow: var(--shadow-menu);
     display: none;
     /* The spine settings make this a long menu; cap it rather than let it run
        off the bottom of the window */
@@ -1874,7 +1874,7 @@ body.dragging-book .tag-cart {
    width (see the mobile block). Rows: content flexes, bottom bars size to content. */
 .reader-layout {
     display: grid;
-    grid-template-columns: auto 1fr;   /* auto = the rail's own width (67/110px) */
+    grid-template-columns: auto 1fr;   /* auto = the rail's own width (52/110px) */
     grid-template-rows: minmax(0, 1fr) auto;
     grid-template-areas:
         "rail column"
@@ -1965,13 +1965,13 @@ body.dragging-book .tag-cart {
     display: flex;
     flex-direction: column;
     align-items: flex-end;
-    gap: 6px;
+    gap: 0;
     padding: 8px 0.9rem 10px;
     background: var(--hd-bg-a);
     backdrop-filter: blur(3px);
     border-top: 1px solid var(--hairline);
-    border-radius: 0 0 var(--r-card) var(--r-card);
-    box-shadow: var(--shadow-pop);
+    border-radius: 0 0 0 var(--r-card);   /* square bottom-right: flush with the window edge */
+    box-shadow: var(--shadow-menu);
     transition: opacity 0.2s ease, transform 0.25s ease, visibility 0.25s;
 }
 
@@ -1993,18 +1993,49 @@ body.dragging-book .tag-cart {
     flex-wrap: wrap;
     gap: 5px;
     width: 100%;
+    padding: 3px 0;
 }
 
-/* Row title on the left edge of the dropdown; buttons stay right-aligned */
+/* The menu's own title, ruled off from the rows under it */
+.tools-title {
+    align-self: stretch;
+    padding: 0 0 7px;
+    margin-bottom: 4px;
+    border-bottom: 1px solid var(--hairline);
+    font-size: 0.82rem;
+    font-weight: 800;
+    color: var(--tx-strong);
+    user-select: none;
+}
+
+/* A rule above each new section (a row with a visible label); the
+   continuation rows of a section carry an empty aria-hidden label. */
+.tools-row:has(> .tools-row-label:not([aria-hidden])) ~ .tools-row:has(> .tools-row-label:not([aria-hidden])) {
+    margin-top: 4px;
+    padding-top: 7px;
+    border-top: 1px solid var(--hairline);
+}
+
+/* Row title on the left edge of the dropdown, in a fixed column with a
+   vertical rule between it and the buttons. The label stretches the full
+   row height and the rows have no gap, so the rule runs unbroken through
+   a section's continuation rows. Buttons stay right-aligned. */
 .tools-row-label {
     margin-right: auto;
-    padding-right: 14px;
+    align-self: stretch;
+    display: flex;
+    align-items: center;
+    width: 6.6rem;
+    box-sizing: border-box;
+    padding-right: 10px;
+    margin-block: -3px;   /* through the row padding, so the rule joins up */
+    border-right: 1px solid var(--hairline);
+    line-height: 1.2;
     font-size: 0.7rem;
     font-weight: 700;
     text-transform: uppercase;
     letter-spacing: 0.05em;
     color: var(--tx-dim);
-    white-space: nowrap;
     user-select: none;
 }
 
@@ -2765,7 +2796,7 @@ mark.attribution-hl {
 
 /* Icon rail (far left): page navigation, tiimi-style */
 .side-rail {
-    width: 67px;   /* 20% wider than the old 56px */
+    width: 52px;
     background: var(--rail-bg); /* navy */
     border-left: 1px solid var(--rail-line); /* slightly lighter blue edge */
     border-right: 1px solid var(--rail-line);
@@ -2807,8 +2838,8 @@ mark.attribution-hl {
 /* Book-and-soundwaves logomark; inherits the tile's --logo-yellow via
    currentColor. The container supplies the navy tile. */
 .rail-logo .logo-mark {
-    width: 22px;
-    height: 22px;
+    width: 30.4px;   /* 15% up from 26.4px */
+    height: 30.4px;
     display: block;
 }
 
@@ -2942,7 +2973,6 @@ mark.attribution-hl {
     max-width: 70%;
     background: var(--blue-050);
     border-right: 1px solid var(--grey-200);
-    box-shadow: inset -1px 0 0 var(--groove-strong);
     display: flex;
     flex-direction: column;
     flex-shrink: 0;
@@ -2951,6 +2981,11 @@ mark.attribution-hl {
 
 .toc-sidebar.collapsed {
     margin-left: calc(-1 * var(--toc-width));
+    /* Slid out by its own width, the TOC lands exactly where the People &
+       Places panel (order: -1, the item before it) is drawn, and would paint
+       over it and swallow its clicks. Hide it once the slide has finished. */
+    visibility: hidden;
+    transition: margin-left 0.3s ease, visibility 0s linear 0.3s;
 }
 
 .toc-resize-handle {
@@ -3043,6 +3078,28 @@ body.immersive .toc-book { display: flex; }
     gap: 2px;
 }
 
+/* "Table of Contents" shrinks to "TOC" once the pane is too narrow to hold
+   the title beside the depth pills on one line — a two-line wrap of the
+   title looks broken. Measured on the pane itself (a container query), so a
+   dragged-narrow sidebar switches too. */
+.toc-sidebar {
+    container: toc-pane / inline-size;
+}
+.toc-title {
+    white-space: nowrap;
+}
+.toc-title-short {
+    display: none;
+}
+@container toc-pane (max-width: 400px) {
+    .toc-title-long {
+        display: none;
+    }
+    .toc-title-short {
+        display: inline;
+    }
+}
+
 .toc-depth-btn {
     border: 1px solid var(--grey-300);
     background: var(--surface);
@@ -3054,8 +3111,11 @@ body.immersive .toc-book { display: flex; }
     cursor: pointer;
 }
 
+/* Hover takes the rail's lit TOC button colours: logo yellow, navy glyph */
 .toc-depth-btn:hover {
-    border-color: var(--grey-500);
+    background: var(--logo-yellow);
+    border-color: var(--logo-yellow);
+    color: var(--rail-bg);
 }
 
 /* Sync-to-position button carries a flat pin glyph instead of a label */
@@ -3126,7 +3186,13 @@ body.immersive .toc-book { display: flex; }
     flex: 1;
     overflow-y: auto;
     padding: 0.5rem 0;
+    /* No visible scrollbar: its 13px column is reserved space the row
+       highlight can't paint under, so highlighted rows stopped short of the
+       edge. The list still scrolls (wheel, trackpad, keys) and follows the
+       reader to the current chapter. */
+    scrollbar-width: none;
 }
+.toc-list::-webkit-scrollbar { display: none; }
 
 /* Entries run the full width of the sidebar with square corners: the highlight
    is a "you are here" bar in the list, not a floating pill. */
@@ -3167,7 +3233,7 @@ body.immersive .toc-book { display: flex; }
     background: var(--tint-active);
     color: var(--ink-900);
     font-weight: 600;
-    box-shadow: inset 3px 0 0 var(--blue-900);
+    /* No bar on the left edge: the tint alone marks it (removed 2026-11-22). */
 }
 
 .toc-duration {
@@ -3180,6 +3246,26 @@ body.immersive .toc-book { display: flex; }
 
 .toc-item.active .toc-duration {
     color: rgba(255, 255, 255, 0.92);
+}
+
+/* The … toggle: every entry stays on one line, cut short with an ellipsis
+   (the full title is in the tooltip). The duration leaves the float and pins
+   to the right edge so the ellipsis stops before it. */
+.toc-sidebar.toc-nowrap .toc-item {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+.toc-sidebar.toc-nowrap .toc-item:has(.toc-duration) {
+    padding-right: 3.4rem;
+}
+.toc-sidebar.toc-nowrap .toc-duration {
+    float: none;
+    position: absolute;
+    right: 0.75rem;
+    top: 50%;
+    transform: translateY(-50%);
+    margin-left: 0;
 }
 
 /* Top-level entries are the book's chapters — bold so the spine of the book
@@ -4896,6 +4982,462 @@ body.noread-off [data-sentence].no-read {
     color: var(--tx-faint);
 }
 
+/* The bottom row of a note: its emoji reactions, and a "+" that unfolds the
+   rest of the set to pick from. An editor's mark on a note without typing. */
+.note-reactions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.2rem;
+    margin-top: 0.35rem;
+}
+
+.note-reaction,
+.note-reaction-add {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 1.5rem;
+    height: 1.35rem;
+    padding: 0 0.3rem;
+    border: 1px solid var(--line);
+    border-radius: 0;
+    background: var(--surface);
+    color: var(--tx-dim);
+    font-size: 0.8rem;
+    line-height: 1;
+    cursor: pointer;
+}
+
+.note-reaction.on {
+    border-color: var(--ac-line, var(--ac));
+    background: var(--ac-tint);
+}
+
+.note-reaction:hover,
+.note-reaction-add:hover {
+    border-color: var(--ac);
+}
+
+.note-reaction-add {
+    font-size: 0.9rem;
+    color: var(--tx-faint);
+}
+
+/* In the margin the "+" stays out of the way until the card is hovered,
+   like the delete cross; a reaction already on the note is always shown. */
+.margin-note-reactions .note-reaction-add {
+    opacity: 0;
+    transition: opacity 0.15s;
+}
+
+.margin-note:hover .margin-note-reactions .note-reaction-add,
+.margin-note:focus-within .margin-note-reactions .note-reaction-add,
+.margin-note-reactions.picking .note-reaction-add {
+    opacity: 1;
+}
+
+.margin-note-reactions:empty {
+    display: none;
+}
+
+/* A sentence a note was written about (Settings → "Underline noted
+   sentences"), underlined in the note's colour. */
+[data-sentence].noted {
+    text-decoration-line: underline;
+    text-decoration-color: var(--note-underline, var(--ac));
+    text-decoration-thickness: 2px;
+    text-underline-offset: 0.22em;
+    text-decoration-skip-ink: auto;
+}
+
+/* A note's category & colour (noteCategories). --note-tag is set inline on
+   the note, its button and each category row; the colour runs down the
+   note's left edge, and the button is the category's name beside a dot —
+   or, on a note with none, a "+" that files it. */
+.note-tinted {
+    border-left: 3px solid var(--note-tag) !important;
+}
+
+.note-item.note-tinted {
+    background: color-mix(in srgb, var(--note-tag) 7%, var(--bg-panel));
+}
+
+.note-tag-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+    height: 1.35rem;
+    max-width: 12rem;
+    padding: 0 0.4rem;
+    border: 1px dashed var(--line);
+    border-radius: 0;
+    background: var(--surface);
+    color: var(--tx-faint);
+    font-size: 0.72rem;
+    line-height: 1;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    cursor: pointer;
+}
+
+.note-tag-btn.tagged {
+    border: 1px solid color-mix(in srgb, var(--note-tag) 55%, var(--line));
+    background: color-mix(in srgb, var(--note-tag) 14%, var(--surface));
+    color: var(--tx-strong);
+    font-weight: 500;
+}
+
+.note-tag-btn:hover {
+    border-color: var(--ac);
+}
+
+.note-tag-dot {
+    flex: none;
+    width: 0.6rem;
+    height: 0.6rem;
+    border-radius: 50%;
+    background: var(--note-tag, conic-gradient(#e5484d, #ffc53d, #46a758, #0090ff, #6e56cf, #e5484d));
+}
+
+.note-tag-dot.none {
+    background: none;
+    border: 1px solid var(--tx-faint);
+}
+
+/* In the margin an unfiled note's "+" waits for hover, like the reaction "+". */
+.margin-note-reactions .note-tag-btn:not(.tagged) {
+    opacity: 0;
+    transition: opacity 0.15s;
+}
+
+.margin-note:hover .margin-note-reactions .note-tag-btn,
+.margin-note:focus-within .margin-note-reactions .note-tag-btn {
+    opacity: 1;
+}
+
+.note-tag-popover {
+    position: fixed;
+    z-index: 1200;
+    width: 15rem;
+    padding: 0.5rem;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    box-shadow: var(--shadow-pop);
+    font-size: 0.8rem;
+}
+
+.note-tag-section {
+    margin: 0.15rem 0 0.3rem;
+    font-size: 0.68rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--tx-faint);
+}
+
+.note-tag-cats {
+    display: flex;
+    flex-direction: column;
+    margin-bottom: 0.5rem;
+}
+
+.note-tag-cat {
+    display: flex;
+    align-items: center;
+    gap: 0.45rem;
+    padding: 0.3rem 0.4rem;
+    border: none;
+    background: none;
+    color: var(--tx-strong);
+    text-align: left;
+    cursor: pointer;
+}
+
+.note-tag-cat:hover {
+    background: var(--ac-tint);
+}
+
+.note-tag-cat.on {
+    background: color-mix(in srgb, var(--note-tag, var(--ac)) 16%, transparent);
+    font-weight: 600;
+}
+
+.note-tag-swatches,
+.note-cats-swatches {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.3rem;
+}
+
+.note-tag-swatch {
+    width: 1.25rem;
+    height: 1.25rem;
+    padding: 0;
+    border: 1px solid var(--line);
+    border-radius: 50%;
+    cursor: pointer;
+}
+
+.note-tag-swatch.on {
+    outline: 2px solid var(--tx-strong);
+    outline-offset: 1px;
+}
+
+.note-tag-custom {
+    position: relative;
+    overflow: hidden;
+    background: conic-gradient(#e5484d, #ffc53d, #46a758, #12a594, #0090ff, #6e56cf, #d6409f, #e5484d);
+}
+
+.note-tag-custom input,
+.note-cats-color input {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    opacity: 0;
+    cursor: pointer;
+}
+
+.note-tag-foot {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 0.4rem;
+    margin-top: 0.55rem;
+    padding-top: 0.4rem;
+    border-top: 1px solid var(--line);
+}
+
+.note-tag-link {
+    border: none;
+    background: none;
+    padding: 0;
+    color: var(--ac);
+    font-size: 0.75rem;
+    cursor: pointer;
+}
+
+.note-tag-link:hover {
+    text-decoration: underline;
+}
+
+.notes-cat-filter select {
+    margin-left: 0.4rem;
+    font-size: 0.75rem;
+}
+
+/* The Note categories flyout: the list to edit on the left, the book's notes
+   sorted into it on the right. */
+.library-flyout.note-cats-flyout {
+    width: 760px;
+    bottom: 12px;
+}
+
+.note-cats-body {
+    display: grid;
+    grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+    min-height: 0;
+    flex: 1;
+    overflow: hidden;
+}
+
+.note-cats-list,
+.note-cats-notes {
+    overflow-y: auto;
+    padding: 0.6rem 0.75rem;
+}
+
+.note-cats-list {
+    border-right: 1px solid var(--line);
+}
+
+.note-cats-list ol,
+.note-cats-notelist {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+
+.note-cats-row {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto auto auto;
+    align-items: center;
+    gap: 0.4rem;
+    padding: 0.45rem 0.4rem;
+    border-left: 3px solid var(--note-tag);
+}
+
+.note-cats-row:nth-child(even) {
+    background: var(--bg-panel);
+}
+
+.note-cats-color {
+    position: relative;
+    width: 1.4rem;
+    height: 1.4rem;
+    border-radius: 50%;
+    background: var(--note-tag);
+    border: 1px solid var(--line);
+}
+
+.note-cats-name {
+    min-width: 6rem;
+    padding: 0.25rem 0.35rem;
+    border: 1px solid transparent;
+    background: transparent;
+    color: var(--tx-strong);
+    font: inherit;
+    font-size: 0.85rem;
+}
+
+.note-cats-name:hover,
+.note-cats-name:focus {
+    border-color: var(--line);
+    background: var(--surface);
+    outline: none;
+}
+
+.note-cats-count {
+    min-width: 1.4rem;
+    text-align: right;
+    font-size: 0.75rem;
+    color: var(--tx-dim);
+    font-variant-numeric: tabular-nums;
+}
+
+.note-cats-moves button,
+.note-cats-del,
+.note-cats-confirm button,
+.note-cats-actions button,
+.note-cats-filters button {
+    border: 1px solid var(--line);
+    background: var(--surface);
+    color: var(--tx-dim);
+    font-size: 0.75rem;
+    padding: 0.15rem 0.4rem;
+    cursor: pointer;
+}
+
+.note-cats-moves button:disabled {
+    opacity: 0.35;
+    cursor: default;
+}
+
+.note-cats-del {
+    border: none;
+    background: none;
+    font-size: 1rem;
+    color: var(--tx-faint);
+}
+
+.note-cats-del:hover,
+.note-cats-confirm .danger {
+    color: var(--bad-ink);
+}
+
+.note-cats-confirm {
+    display: inline-flex;
+    gap: 0.2rem;
+}
+
+.note-cats-swatches {
+    grid-column: 2 / -1;
+}
+
+.note-cats-swatches .note-tag-swatch {
+    width: 0.95rem;
+    height: 0.95rem;
+}
+
+.note-cats-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+    margin-top: 0.6rem;
+}
+
+.note-cats-actions button:hover,
+.note-cats-filters button:hover,
+.note-cats-moves button:not(:disabled):hover {
+    border-color: var(--ac);
+    color: var(--tx-strong);
+}
+
+.note-cats-filters {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.3rem;
+    margin-bottom: 0.6rem;
+}
+
+.note-cats-filters button {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+}
+
+.note-cats-filters button span:last-child {
+    color: var(--tx-faint);
+    font-variant-numeric: tabular-nums;
+}
+
+.note-cats-filters button.on {
+    border-color: var(--note-tag, var(--ac));
+    background: color-mix(in srgb, var(--note-tag, var(--ac)) 14%, var(--surface));
+    color: var(--tx-strong);
+}
+
+.note-cats-notelist {
+    counter-reset: notecat;
+}
+
+.note-cats-note {
+    counter-increment: notecat;
+    position: relative;
+    padding: 0.45rem 0.6rem 0.45rem 2rem;
+    border-left: 3px solid transparent;
+    cursor: pointer;
+}
+
+.note-cats-note::before {
+    content: counter(notecat);
+    position: absolute;
+    left: 0.4rem;
+    top: 0.5rem;
+    font-size: 0.7rem;
+    color: var(--tx-faint);
+    font-variant-numeric: tabular-nums;
+}
+
+.note-cats-note:nth-child(even) {
+    background: var(--bg-panel);
+}
+
+.note-cats-note:hover {
+    background: var(--ac-tint);
+}
+
+.note-cats-note-head {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    margin-bottom: 0.25rem;
+}
+
+@media (max-width: 760px) {
+    .note-cats-body {
+        grid-template-columns: 1fr;
+        overflow-y: auto;
+    }
+    .note-cats-list {
+        border-right: none;
+        border-bottom: 1px solid var(--line);
+    }
+}
+
 /* Context Menu */
 .notes-context-menu {
     position: fixed;
@@ -4928,6 +5470,12 @@ body.noread-off [data-sentence].no-read {
 
 .context-menu-item:hover {
     background: var(--bg-hover);
+}
+
+.context-menu-sep {
+    border: none;
+    border-top: 1px solid var(--line);
+    margin: 0.3rem 0;
 }
 
 .context-icon {
@@ -5040,9 +5588,23 @@ body.noread-off [data-sentence].no-read {
     padding: 1rem 1.25rem;
     border-top: 1px solid var(--line);
     display: flex;
+    align-items: center;
     justify-content: flex-end;
     gap: 0.75rem;
 }
+
+/* "Minor note" — files the note as running commentary; sits left of the buttons. */
+.note-minor-toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    margin-right: auto;
+    color: var(--tx-dim);
+    font-size: 0.82rem;
+    cursor: pointer;
+}
+
+.note-minor-toggle input { cursor: pointer; }
 
 .note-btn {
     padding: 0.5rem 1rem;
@@ -5210,12 +5772,27 @@ body.highlight-dragging #contentViewer {
     color: var(--tx-dim);
     font-family: inherit;
     font-size: 0.74rem;
-    cursor: pointer;
+    cursor: text;
 }
 
-.settings-search-open:hover {
+.settings-search-open:hover,
+.settings-search-open:focus-within {
     color: var(--ac-ink);
     border-color: var(--ac);
+}
+
+.settings-search-open input {
+    width: 9.5em;
+    padding: 0;
+    border: 0;
+    outline: none;
+    background: transparent;
+    color: var(--tx);
+    font: inherit;
+}
+
+.settings-search-open input::placeholder {
+    color: var(--tx-dim);
 }
 
 /* The generic modal is a centred alert box; this one is a list. */
@@ -5467,7 +6044,7 @@ body.highlight-dragging #contentViewer {
    rule under it) with a little air. */
 .margin-notes,
 .glance-pane {
-    --panel-hint-top: 3.3rem;
+    --panel-hint-top: 4.2rem;   /* clears the 52px pane header */
 }
 
 /* …and again down in the corner, set large and turned on its side, behind
@@ -5761,8 +6338,11 @@ body.margin-picking .margin-noun-name:hover {
 /* Separator in the right-hand rail, between the Learn views and the margin
    toggle — they are not the same kind of button. */
 .learn-rail-sep {
+    /* Edge to edge across the rail, whatever its width or layout */
+    align-self: stretch;
+    flex: 0 0 1px;
     height: 1px;
-    margin: 4px 6px;
+    margin: 4px 0;
     background: var(--line);
 }
 
@@ -6529,13 +7109,163 @@ body.slideshow-mode .slide-unrevealed {
     }
 }
 
+/* Reader font override (Settings → Appearance → Font, lib/prefs.ts ReaderFont).
+   Self-hosted variable fonts, latin subset, all OFL-1.1 (from @fontsource-variable).
+   Only fetched once a .read-font-* rule actually uses the family. */
+@font-face { font-family: 'Literata'; font-style: normal; font-weight: 200 900; font-display: swap; src: url('/fonts/literata-latin-wght-normal.woff2') format('woff2'); }
+@font-face { font-family: 'Literata'; font-style: italic; font-weight: 200 900; font-display: swap; src: url('/fonts/literata-latin-wght-italic.woff2') format('woff2'); }
+@font-face { font-family: 'Source Serif 4'; font-style: normal; font-weight: 200 900; font-display: swap; src: url('/fonts/source-serif-4-latin-wght-normal.woff2') format('woff2'); }
+@font-face { font-family: 'Source Serif 4'; font-style: italic; font-weight: 200 900; font-display: swap; src: url('/fonts/source-serif-4-latin-wght-italic.woff2') format('woff2'); }
+@font-face { font-family: 'Atkinson Hyperlegible Next'; font-style: normal; font-weight: 200 800; font-display: swap; src: url('/fonts/atkinson-hyperlegible-next-latin-wght-normal.woff2') format('woff2'); }
+@font-face { font-family: 'Atkinson Hyperlegible Next'; font-style: italic; font-weight: 200 800; font-display: swap; src: url('/fonts/atkinson-hyperlegible-next-latin-wght-italic.woff2') format('woff2'); }
+@font-face { font-family: 'Lexend'; font-style: normal; font-weight: 100 900; font-display: swap; src: url('/fonts/lexend-latin-wght-normal.woff2') format('woff2'); }
+/* Vanity fonts (Settings → Font, the Vanity group). Display faces, single weight. OFL / Apache-2.0. */
+@font-face { font-family: 'Gloock'; font-weight: 400; font-display: swap; src: url('/fonts/Gloock-Regular.woff2') format('woff2'); }
+@font-face { font-family: 'Cal Sans'; font-weight: 400; font-display: swap; src: url('/fonts/CalSans-Regular.woff2') format('woff2'); }
+@font-face { font-family: 'Special Elite'; font-weight: 400; font-display: swap; src: url('/fonts/SpecialElite-Regular.woff2') format('woff2'); }
+@font-face { font-family: 'Homemade Apple'; font-weight: 400; font-display: swap; src: url('/fonts/HomemadeApple-Regular.woff2') format('woff2'); }
+/* JetBrains Mono (OFL, variable weight) — the Rice skin's monospace and a reading font. */
+@font-face {
+    font-family: 'JetBrains Mono';
+    font-style: normal;
+    font-weight: 100 800;
+    font-display: swap;
+    src: url('/fonts/jetbrains-mono-latin-wght-normal.woff2') format('woff2-variations');
+}
+@font-face {
+    font-family: 'JetBrains Mono';
+    font-style: italic;
+    font-weight: 100 800;
+    font-display: swap;
+    src: url('/fonts/jetbrains-mono-latin-wght-italic.woff2') format('woff2-variations');
+}
+@font-face { font-family: 'Press Start 2P'; font-weight: 400; font-display: swap; src: url('/fonts/PressStart2P-Regular.woff2') format('woff2'); }
+/* BIZ UDPMincho is 6 MB of Japanese: Latin is split off so the big file only loads for CJK text. */
+@font-face { font-family: 'BIZ UDPMincho'; font-weight: 400; font-display: swap; src: url('/fonts/BIZUDPMincho-Regular-latin.woff2') format('woff2'); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: 'BIZ UDPMincho'; font-weight: 400; font-display: swap; src: url('/fonts/BIZUDPMincho-Regular-cjk.woff2') format('woff2'); unicode-range: U+0100-FFFF; }
+
 .content-viewer {
     padding: 2rem 3rem;
     font-family: var(--font-ui);
     font-size: 1.15rem;
-    line-height: 1.9;
+    line-height: var(--read-lh, 1.35);
     color: var(--read-tx);
 }
+
+/* Settings → Appearance → Line spacing (lib/prefs.ts ReaderLineHeight; Tight is the default). */
+html.read-lh-packed  { --read-lh: 0.9; }   /* below 1: tall letters can touch the line above */
+html.read-lh-dense   { --read-lh: 1.0; }
+html.read-lh-compact { --read-lh: 1.15; }
+html.read-lh-tight  { --read-lh: 1.35; }
+html.read-lh-snug   { --read-lh: 1.6; }
+html.read-lh-normal { --read-lh: 1.9; }
+html.read-lh-loose  { --read-lh: 2.2; }
+/* A chosen spacing also beats an EPUB's own stylesheet (pinned into <head>),
+   which often sets line-height on p/div itself. Normal leaves book CSS alone.
+   Code blocks keep their own spacing. */
+html:is(.read-lh-packed, .read-lh-dense, .read-lh-compact, .read-lh-tight, .read-lh-snug, .read-lh-loose) .content-viewer :where(p, div, li, blockquote, span, dd, dt, td, th):not(pre, pre *) {
+    line-height: var(--read-lh) !important;
+}
+
+/* Settings → Appearance → Letter spacing (lib/prefs.ts ReaderLetterSpacing).
+   Normal leaves the book's own tracking alone; the rest beat it. Code keeps
+   its monospace grid. */
+html.read-ls-tightest { --read-ls: -0.06em; }
+html.read-ls-tighter  { --read-ls: -0.04em; }
+html.read-ls-tight    { --read-ls: -0.02em; }
+html.read-ls-wide     { --read-ls: 0.03em; }
+html.read-ls-wider    { --read-ls: 0.06em; }
+html:is(.read-ls-tightest, .read-ls-tighter, .read-ls-tight, .read-ls-wide, .read-ls-wider) .content-viewer :where(p, div, li, blockquote, span, dd, dt, td, th, h1, h2, h3, h4, h5, h6, a, em, strong, i, b):not(pre, pre *, code) {
+    letter-spacing: var(--read-ls) !important;
+}
+
+/* Interface font (Settings ▸ Appearance ▸ Interface font, UiFont in prefs.ts):
+   re-points the chrome font. !important so it beats a skin's own --font-ui,
+   and Spec Sheet's private label font (--ss-mono) follows it too. The book
+   text is ReaderFont's business, below. */
+html.ui-font-plus-jakarta { --font-ui: 'Plus Jakarta Sans', system-ui, sans-serif !important; --ss-mono: 'Plus Jakarta Sans', system-ui, sans-serif !important; }
+html.ui-font-system { --font-ui: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif !important; --ss-mono: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif !important; }
+html.ui-font-atkinson { --font-ui: 'Atkinson Hyperlegible Next', system-ui, sans-serif !important; --ss-mono: 'Atkinson Hyperlegible Next', system-ui, sans-serif !important; }
+html.ui-font-lexend { --font-ui: 'Lexend', system-ui, sans-serif !important; --ss-mono: 'Lexend', system-ui, sans-serif !important; }
+html.ui-font-literata { --font-ui: 'Literata', Georgia, serif !important; --ss-mono: 'Literata', Georgia, serif !important; }
+html.ui-font-source-serif { --font-ui: 'Source Serif 4', Georgia, serif !important; --ss-mono: 'Source Serif 4', Georgia, serif !important; }
+html.ui-font-georgia { --font-ui: Georgia, 'Times New Roman', serif !important; --ss-mono: Georgia, 'Times New Roman', serif !important; }
+html.ui-font-jetbrains-mono { --font-ui: 'JetBrains Mono', 'DejaVu Sans Mono', ui-monospace, monospace !important; --ss-mono: 'JetBrains Mono', 'DejaVu Sans Mono', ui-monospace, monospace !important; }
+html.ui-font-share-tech-mono { --font-ui: 'Share Tech Mono', 'DejaVu Sans Mono', ui-monospace, monospace !important; --ss-mono: 'Share Tech Mono', 'DejaVu Sans Mono', ui-monospace, monospace !important; }
+html.ui-font-cal-sans { --font-ui: 'Cal Sans', system-ui, sans-serif !important; --ss-mono: 'Cal Sans', system-ui, sans-serif !important; }
+html.ui-font-special-elite { --font-ui: 'Special Elite', 'Courier New', monospace !important; --ss-mono: 'Special Elite', 'Courier New', monospace !important; }
+
+/* The Interface font control: label on top, the menu full width under it
+   (side by side, the label wrapped one word per line). */
+.settings-radio.ui-font-pick { display: flex; flex-direction: column; align-items: stretch; gap: 4px; }
+.settings-radio.ui-font-pick select { width: 100%; }
+/* Wide-lettered interface fonts clip the "Search all settings" placeholder at 9.5em. */
+html:is(.ui-font-jetbrains-mono, .ui-font-share-tech-mono, .ui-font-special-elite) .settings-search-open input { width: 19.5ch; }
+
+/* Font override: Book keeps the EPUB's fonts; the rest beat them. Code keeps monospace.
+   html.skin-font (Skin owns the font, under a skin) sets the override aside. */
+html.read-font-app          { --read-font: var(--font-ui); }
+html.read-font-literata     { --read-font: 'Literata', Georgia, serif; }
+html.read-font-source-serif { --read-font: 'Source Serif 4', Georgia, serif; }
+html.read-font-atkinson     { --read-font: 'Atkinson Hyperlegible Next', system-ui, sans-serif; }
+html.read-font-lexend       { --read-font: 'Lexend', system-ui, sans-serif; }
+html.read-font-georgia      { --read-font: Georgia, 'Times New Roman', serif; }
+html.read-font-gloock { --read-font: 'Gloock', Georgia, serif; }
+html.read-font-mincho { --read-font: 'BIZ UDPMincho', Georgia, serif; }
+html.read-font-cal-sans { --read-font: 'Cal Sans', system-ui, sans-serif; }
+html.read-font-special-elite { --read-font: 'Special Elite', 'Courier New', monospace; }
+html.read-font-homemade-apple { --read-font: 'Homemade Apple', cursive; }
+html.read-font-press-start { --read-font: 'Press Start 2P', monospace; }
+html.read-font-jetbrains-mono { --read-font: 'JetBrains Mono', 'DejaVu Sans Mono', ui-monospace, monospace; }
+html:not(.read-font-book):not(.skin-font) .content-viewer,
+html:not(.read-font-book):not(.skin-font) .content-viewer :where(p, div, li, blockquote, span, dd, dt, td, th, h1, h2, h3, h4, h5, h6, a, em, strong, i, b, cite, small, sup, sub):not(pre, pre *, code, code *, kbd, samp, tt) {
+    font-family: var(--read-font, inherit) !important;
+}
+/* Press Start 2P is enormous at text size; Homemade Apple runs tall. */
+html.read-font-press-start:not(.skin-font) .content-viewer { font-size: 0.8rem; }
+html.read-font-homemade-apple:not(.skin-font) .content-viewer { line-height: max(var(--read-lh, 1.35), 1.9); }
+/* Settings → Font picker: each option shows a pre-rendered sample (public/font-samples). */
+.font-pick > span { display: block; width: 100%; }
+.font-pick-btn, .font-pick-opt {
+    display: grid; grid-template-columns: 1fr auto; align-items: center; column-gap: 6px;
+    width: 100%; padding: 5px 8px; border: 1px solid var(--line); border-radius: 6px;
+    background: var(--bg-panel); color: var(--tx); font: inherit; text-align: left; cursor: pointer;
+}
+.font-pick-btn { margin-top: 5px; }
+.font-pick-btn .font-pick-img, .font-pick-btn .font-pick-book { grid-column: 1; }
+.font-pick-caret { grid-column: 2; grid-row: 1 / span 2; color: var(--tx-faint); }
+.font-pick-name { font-size: 0.72rem; color: var(--tx-faint); }
+.font-pick-img {
+    display: block; height: 26px; width: 100%; margin-top: 2px; background: currentColor;
+    mask-repeat: no-repeat; mask-size: contain; mask-position: left center;
+    -webkit-mask-repeat: no-repeat; -webkit-mask-size: contain; -webkit-mask-position: left center;
+}
+.font-pick-book { display: block; height: 26px; line-height: 26px; font-style: italic; }
+.font-pick-list {
+    display: flex; flex-direction: column; gap: 3px; margin-top: 4px; padding: 4px;
+    max-height: 360px; overflow-y: auto; border: 1px solid var(--line); border-radius: 8px; background: var(--bg-panel);
+}
+.font-pick-opt { grid-template-columns: 1fr; border-color: transparent; }
+.font-pick .font-pick-btn:hover { background: var(--bg-panel); border-color: var(--line-strong); }
+.font-pick .font-pick-opt:hover, .font-pick .font-pick-opt:focus-visible { background: var(--ac-tint); outline: none; }
+.font-pick-opt[aria-selected="true"] { border-color: var(--ac); }
+.font-pick-all {
+    margin-top: 4px; padding: 2px 8px; border: 1px solid var(--line); border-radius: 6px;
+    background: none; color: var(--tx-soft, var(--tx)); font: inherit; font-size: 0.75rem; cursor: pointer;
+}
+.font-pick-all:hover { border-color: var(--line-strong); background: var(--bg-panel); }
+/* The Fonts flyout beside Settings: every font, numbered, zebra-striped, a larger sample. */
+.library-flyout.fonts-flyout { width: 280px; border-left: 1px solid var(--grey-200); border-radius: 0 var(--r-card) var(--r-card) 0; }
+.fonts-panel-list { flex: 1; overflow-y: auto; padding: 0.5rem; }
+.fonts-panel-list ol { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 3px; counter-reset: font-row; }
+.fonts-panel-list li { counter-increment: font-row; }
+.fonts-panel-list li:nth-child(even) .fonts-panel-opt { background: var(--bg-panel); }
+.fonts-panel-list li:nth-child(odd) .fonts-panel-opt { background: transparent; }
+.fonts-panel-opt .font-pick-name::before { content: counter(font-row) ". "; }
+.fonts-panel-opt .font-pick-img, .fonts-panel-opt .font-pick-book { height: 34px; line-height: 34px; }
+.fonts-panel-list .fonts-panel-opt:hover, .fonts-panel-list .fonts-panel-opt:focus-visible { background: var(--ac-tint); outline: none; }
+.fonts-panel-opt[aria-pressed="true"] { border-color: var(--ac); }
+.font-pick-group { margin: 6px 4px 2px; font-size: 0.68rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; color: var(--tx-faint); }
 
 .content-viewer p {
     margin-bottom: 1.25rem;
@@ -6637,6 +7367,20 @@ body.slideshow-mode .slide-unrevealed {
     padding: 0;
 }
 
+/* The book's own "File: app/main.py" line, carried into the block it labels. */
+.content-viewer pre.code-auto .code-auto-caption {
+    display: block;
+    margin: 0 0 0.5em;
+    padding: 0 0 0.35em;
+    text-indent: 0;
+    font-family: inherit;
+    font-size: 0.85em;
+    line-height: inherit;
+    white-space: nowrap;
+    color: var(--tx-muted, inherit);
+    border-bottom: 1px dashed var(--line-strong);
+}
+
 /* The reconstructed indent. Selectable and copyable — it is real spaces — but
    never spoken: it sits outside the sentence spans the player reads. */
 .code-auto-indent {
@@ -6702,6 +7446,33 @@ body.slideshow-mode .slide-unrevealed {
 .code-auto-btn:hover {
     color: var(--ac-ink);
     border-color: var(--ac);
+}
+
+/* Copied: a tick, for a moment. */
+.code-auto-btn.is-done {
+    color: var(--ac-ink);
+    border-color: var(--ac);
+    opacity: 1;
+}
+
+/* The copy button on a code block the book shipped as <pre>: hangs in the top
+   right corner and shows on hover, like the listing tools. Never selectable,
+   so dragging across the block does not pick it up. */
+.content-viewer pre {
+    position: relative;
+}
+
+.content-viewer pre > .code-copy-float {
+    position: absolute;
+    top: 6px;
+    right: 6px;
+    opacity: 0;
+    user-select: none;
+}
+
+.content-viewer pre:hover > .code-copy-float,
+.content-viewer pre > .code-copy-float:focus-visible {
+    opacity: 1;
 }
 
 /* The re-format button stands where the listing is, since there is no block
@@ -6779,7 +7550,7 @@ body.slideshow-mode .slide-unrevealed {
     margin: 0 auto;
     /* Soften pdf2htmlEX's default page shadow (1px 1px 3px 1px #333 — a hard
        dark outline) to match the app's elevation style */
-    box-shadow: 0 2px 12px rgba(0, 0, 0, 0.12);
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.12);
 }
 .content-viewer .pc { position: relative; }
 .content-viewer .bi { position: absolute; top: 0; left: 0; }
@@ -6863,6 +7634,31 @@ body.invert-pages .content-viewer.pdf-hide-bg .pf span {
 }
 .content-viewer.pdf-two-up > :not(.page-container) { grid-column: 1 / -1; }
 .content-viewer.pdf-two-up > .page-container { min-width: 0; }
+
+/* Two columns on reflowed text (usePdfView layoutTwoCol). Each row of two
+   columns is one screen tall (--two-col-h, measured from the pane) and the
+   rows wrap downwards, so the pane keeps scrolling vertically: read down the
+   left column, then the right, then scroll on to the next row. Browsers
+   without column-wrap would run the whole chapter down two endless columns,
+   so they stay on one. Figures, code and tables are kept whole and no taller
+   than a column. */
+@supports (column-wrap: wrap) {
+    .content-viewer.two-col {
+        column-count: 2;
+        column-gap: 3.5rem;
+        column-rule: 1px solid var(--line);
+        column-height: var(--two-col-h);
+        column-wrap: wrap;
+        column-fill: auto;
+        row-gap: 3rem;
+    }
+    .content-viewer.two-col :is(img, svg, video, figure, pre, table, .table-scroll) {
+        break-inside: avoid;
+        max-height: var(--two-col-h);
+    }
+    .content-viewer.two-col :is(img, video) { max-width: 100%; object-fit: contain; }
+    .content-viewer.two-col :is(h1, h2, h3, h4) { break-after: avoid; }
+}
 
 /* One page at a time: only the page(s) at the cursor are laid out; the
    section-end card waits for the last page. */
@@ -7192,21 +7988,29 @@ body.debug-sentence-colors .sentence.snc3 { background: rgba(236, 72, 153, 0.22)
 
 /* Where the reader last double-clicked in this book: a rule across the column
    just above that sentence, so the spot can be found again after wandering.
-   One per book; reader.js inserts the element before the sentence. */
+   One per book; useLastClick inserts the element before the sentence. It is
+   out of the flow — absolute with top auto keeps the line where the sentence's
+   first line starts, and the negative margin lifts it into the gap above — so
+   the text below never shifts. The sentence's block carries .last-click-host
+   so left/right span the column. */
 .last-click-line {
-    display: block;
+    position: absolute;
+    left: 0;
+    right: 0;
     height: 0;
-    margin: 0.45em 0 0.35em;
+    /* The line box is 1.9 lines tall, so its top edge is mid-gap already */
+    margin-top: -0.1em;
     border-top: 2px solid var(--ac);
     opacity: 0.55;
     pointer-events: none;
-}
-/* On a converted PDF page the rule is pinned to the page box (see
-   applyLastClickIndicator), so no margins and no place in the flow. */
-.last-click-line.fixed {
-    position: absolute;
-    margin: 0;
     z-index: 2;
+}
+.last-click-host { position: relative; }
+/* On a converted PDF page the rule is pinned to the page box (see
+   applyLastClickLine) with its own left/top/width. */
+.last-click-line.fixed {
+    right: auto;
+    margin: 0;
 }
 
 /* ==================== BOOKMARK GUTTER ====================
@@ -7325,7 +8129,8 @@ body.photoread-mode .bookmark-gutter { display: none; }
         max-height: min(55vh, 520px);
         overflow-y: auto;
         transition: max-height 0.3s ease, padding 0.3s ease, opacity 0.25s ease,
-                    border-top-width 0.3s ease, visibility 0.3s;
+                    border-top-width 0.3s ease, visibility 0.3s,
+                    --sb-thumb-now 0.25s ease;   /* scrollbar fade, see theme.css */
     }
     body:not(.mobile-mode) .playback-bar.hidden {
         /* !important beats the global `.hidden { display:none !important }` —
@@ -7718,13 +8523,13 @@ body.mobile-mode .transport-minor .transport-btn { width: 34px; height: 34px; }
    play/pause icon swap, both of which belong to the one button that owns the
    play position. Hidden via Settings ▸ Appearance. */
 .transport-btn.mini-play-btn {
-    background: var(--fill-strong);
-    color: var(--fill-strong-tx);
+    background: var(--rail-bg);   /* the left rail's navy */
+    color: #fff;
     opacity: 1;
 }
 
 .transport-btn.mini-play-btn:hover {
-    background: var(--fill-strong-hi);
+    background: var(--rail-tile-hi);
     opacity: 1;
 }
 
@@ -7799,13 +8604,13 @@ body.mini-play-off .mini-play-btn { display: none; }
 }
 
 .transport-btn.play-btn::before {
-    inset: -5px;
+    inset: -3px;   /* the 3px ring sits flush against the button */
     /* green, matching the "in ch" readout */
     background: conic-gradient(var(--pos-600) calc(var(--chapter-ring, 0) * 1%), var(--grey-300) 0);
 }
 
 .transport-btn.play-btn::after {
-    inset: -10px;
+    inset: -6px;   /* flush against the chapter ring */
     /* blue, matching the "in book" readout */
     background: conic-gradient(var(--ac-ink) calc(var(--book-ring, 0) * 1%), var(--grey-300) 0);
 }
@@ -8120,6 +8925,115 @@ a.playback-link:hover { text-decoration: underline; }
     cursor: pointer;
 }
 
+/* ==================== APP DIALOG ====================
+   The in-page stand-in for window.alert/confirm/prompt (src/lib/dialog.ts):
+   a native <dialog>, so Esc, focus trapping and the backdrop come free, but
+   drawn with the app's tokens instead of the browser's chrome. */
+.app-dialog {
+    /* The global reset zeroes margins, which would pin a modal dialog to the
+       top-left; put the UA's centring back. */
+    position: fixed;
+    inset: 0;
+    margin: auto;
+    max-height: min(85vh, 600px);
+    overflow: auto;
+    border: 1px solid var(--grey-300);
+    border-radius: 12px;
+    padding: 0;
+    width: min(92vw, 420px);
+    background: var(--bg-panel);
+    color: var(--ink-900);
+    box-shadow: var(--shadow-pop);
+}
+
+.app-dialog::backdrop {
+    background: rgba(0, 0, 0, 0.35);
+    backdrop-filter: blur(1px);
+}
+
+.app-dialog-form {
+    display: flex;
+    flex-direction: column;
+    gap: 0.9rem;
+    padding: 1.4rem 1.5rem 1.25rem;
+    margin: 0;
+}
+
+.app-dialog-title {
+    margin: 0;
+    font-size: 1.05rem;
+    font-weight: 600;
+}
+
+.app-dialog-msg {
+    margin: 0;
+    font-size: 0.95rem;
+    line-height: 1.45;
+    white-space: pre-line;
+    color: var(--ink-700);
+}
+
+.app-dialog-input {
+    width: 100%;
+    box-sizing: border-box;
+    padding: 0.55rem 0.7rem;
+    font: inherit;
+    color: var(--ink-900);
+    background: var(--surface);
+    border: 1px solid var(--grey-300);
+    border-radius: var(--r-control);
+}
+
+.app-dialog-input:focus {
+    outline: 2px solid var(--fill-strong);
+    outline-offset: 1px;
+}
+
+.app-dialog-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 0.5rem;
+    margin-top: 0.25rem;
+}
+
+.app-dialog-btn {
+    padding: 0.55rem 1.1rem;
+    font: inherit;
+    font-weight: 600;
+    border: none;
+    border-radius: var(--r-control);
+    cursor: pointer;
+    background: var(--fill-strong);
+    color: var(--fill-strong-tx);
+}
+
+.app-dialog-btn:hover {
+    background: var(--fill-strong-hi);
+}
+
+.app-dialog-btn.app-dialog-cancel {
+    background: var(--surface);
+    color: var(--ink-900);
+    box-shadow: inset 0 0 0 1px var(--grey-300);
+}
+
+.app-dialog-btn.app-dialog-cancel:hover {
+    box-shadow: inset 0 0 0 1px var(--grey-500);
+}
+
+.app-dialog-btn.danger {
+    background: var(--bad);
+    color: #fff;
+}
+
+.app-dialog-btn.danger:hover {
+    filter: brightness(1.1);
+}
+
+.app-dialog [hidden] {
+    display: none;
+}
+
 .btn-secondary {
     background: var(--surface);
     color: var(--ink-900);
@@ -8230,6 +9144,17 @@ a.playback-link:hover { text-decoration: underline; }
 
     .toc-header > span:first-child {
         flex: 1 1 auto;
+    }
+
+    /* The pane is full-width here and the pills drop to their own row, so the
+       long title fits again. */
+    @container toc-pane (max-width: 400px) {
+        .toc-title-long {
+            display: inline;
+        }
+        .toc-title-short {
+            display: none;
+        }
     }
 
     .toc-close-btn {
@@ -8352,7 +9277,7 @@ a.playback-link:hover { text-decoration: underline; }
     .rail-btn.rail-extra { display: grid; }
     /* Center the learn rail's 36px icons on the left rail's 72px TOC button:
        12 + 68 logo + 8 margin + 36 (half of 72) - 18 - 1px border. */
-    .learn-rail { padding-top: 74px; }
+    .learn-rail { padding-top: 74px; width: 77px; }   /* = the mobile .side-rail */
 
     .nouns-sidebar {
         position: absolute;
@@ -8580,7 +9505,7 @@ body.mobile-mode .rail-btn svg { width: 28px; height: 28px; }
 body.mobile-mode .rail-user { width: 42px; height: 42px; font-size: 1.15rem; flex-shrink: 0; }
 body.mobile-mode .rail-help { font-size: 1.35rem; }
 body.mobile-mode #railBoardBtn, body.mobile-mode #railStatsBtn, body.mobile-mode #railUploadBtn, body.mobile-mode #railBrowseBtn, body.mobile-mode #railPasteBtn, body.mobile-mode #railThemeBtn, body.mobile-mode #railPhotoreadBtn { display: none; }
-body.mobile-mode .learn-rail { padding-top: 74px; }   /* center on the 72px TOC button */
+body.mobile-mode .learn-rail { padding-top: 74px; width: 77px; }   /* center on the 72px TOC button */
 body.mobile-mode .rail-btn.rail-extra { display: grid; }
 body.mobile-mode .extra-modes-flyout .rail-btn { width: 50px; height: 50px; }
 body.mobile-mode .extra-modes-flyout .rail-btn svg { width: 28px; height: 28px; }
@@ -8743,6 +9668,86 @@ body.progress-hidden .progress-bars-toggle { opacity: 0.45; }
     text-transform: uppercase;
     color: var(--grey-500);
 }
+
+/* Service lamps: TTS server / Kokoro status beside the listen clocks. A tiny
+   dot and a tag in the clocks' dim small caps; green up, red down, pulsing
+   while a restart is under way. Click restarts the service. */
+.service-lamps { display: inline-flex; align-items: center; gap: 2px; }
+.service-lamp {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    border: 0;
+    background: transparent;
+    padding: 4px 5px;
+    font-size: 0.58rem;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    color: var(--grey-500);
+    cursor: pointer;
+    border-radius: var(--r-pill);
+    -webkit-tap-highlight-color: transparent;
+}
+.service-lamp:hover:not(:disabled) { color: var(--ink-900); background: var(--surface); }
+.service-lamp:disabled { cursor: progress; }
+.lamp-dot { width: 6px; height: 6px; border-radius: 50%; background: transparent; box-shadow: inset 0 0 0 1px var(--grey-500); flex: none; }
+.lamp-up .lamp-dot, .lamp-down .lamp-dot, .lamp-busy .lamp-dot { box-shadow: none; }
+.lamp-up .lamp-dot { background: var(--ok); opacity: 0.85; }
+.lamp-down .lamp-dot { background: var(--bad); opacity: 1; }
+.lamp-down { color: var(--bad); }
+.lamp-busy .lamp-dot { background: var(--warn); opacity: 1; animation: lamp-pulse 0.9s ease-in-out infinite alternate; }
+@keyframes lamp-pulse { from { opacity: 0.3; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .lamp-busy .lamp-dot { animation: none; } }
+html[class*="skin-"] .lamp-dot { border-radius: 0; }
+/* GPU / CPU: which Kokoro container runs. Plain small caps, no box. */
+.compute-toggle {
+    border: 0;
+    background: transparent;
+    padding: 4px 5px;
+    font-size: 0.56rem;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    color: var(--grey-500);
+    cursor: pointer;
+    border-radius: var(--r-pill);
+}
+.compute-toggle:hover:not(:disabled) { color: var(--ink-900); background: var(--surface); }
+.compute-toggle:disabled { cursor: progress; opacity: 0.5; }
+
+/* Timer pill: the sleep timer as a countdown beside the listen clocks, with a
+   small menu of durations opening upward (it sits on the bottom edge). */
+.timer-pill-wrap { position: relative; display: inline-flex; }
+.timer-pill .listen-clock-face { min-width: 2.6em; text-align: center; }
+.timer-pill.active { background: var(--tint-active); }
+.timer-pill.active .listen-clock-glyph { color: var(--ac-ink); }
+.timer-menu {
+    position: absolute;
+    bottom: calc(100% + 6px);
+    left: 0;
+    z-index: 1200;
+    display: flex;
+    flex-direction: column;
+    min-width: 7.5rem;
+    padding: 0.3rem;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    background: var(--bg-panel);
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18);
+}
+.timer-menu-item {
+    border: 0;
+    background: none;
+    border-radius: 5px;
+    padding: 0.35rem 0.6rem;
+    text-align: left;
+    font-size: 0.82rem;
+    color: var(--tx-strong);
+    cursor: pointer;
+    white-space: nowrap;
+}
+.timer-menu-item:hover { background: var(--surface-hover); }
+.timer-menu-item.active { background: var(--tint-active); color: var(--ac-ink); font-weight: 600; }
+.timer-menu-off { border-top: 1px solid var(--line); border-radius: 0 0 5px 5px; margin-top: 0.2rem; padding-top: 0.45rem; color: var(--tx-faint); }
 
 /* Listening-stats rail flyout. Reuses .library-flyout chrome, but sizes to its
    (short) content instead of the full rail height, and lets the bar tooltips
@@ -8991,10 +9996,7 @@ body.mobile-mode .header-tools-overlay .tools-row {
 }
 
 .transport-toggle input[type="checkbox"] {
-    width: 14px;
-    height: 14px;
     cursor: pointer;
-    accent-color: var(--pos-600);
 }
 
 .transport-toggle span {
@@ -9058,13 +10060,8 @@ body.mobile-mode .header-tools-overlay .tools-row {
     }
 }
 
-/* Grooved edge (grey-200 border + lighter inner line) on the right-panel
-   dividers, matching the rail and TOC edges */
-.images-sidebar, .search-sidebar, .bookmarks-sidebar, .notes-sidebar,
-.remember-sidebar, .section-notes-sidebar, .summary-sidebar, .reports-sidebar, .websearch-sidebar,
-.picture-sidebar, .trash-sidebar {
-    box-shadow: inset 1px 0 0 var(--line);
-}
+/* Panel dividers are a single 1px border — no inner groove line, which read
+   as a doubled edge next to the border. */
 
 /* ==================== WEB SEARCH IFRAME VIEWER ==================== */
 /* Result pages load inside the panel; it widens while viewing. */
@@ -9350,12 +10347,9 @@ body.mobile-mode .header-tools-overlay .tools-row {
 /* A green dot on the rail icon when the board has books on it */
 .rail-btn.rail-board,
 .rail-btn.rail-bottomshelf { position: relative; }
-.rail-btn.rail-board.active,
-.rail-btn.rail-bottomshelf.active,
-.rail-btn.rail-chapters.active,
-.rail-btn.rail-collections.active,
-.rail-btn.rail-stats.active,
-.rail-btn.rail-extra.active {
+/* Every flyout button lights up while its panel is open (the mode buttons
+   above override this with the accent fill). */
+.rail-btn.active {
     background: var(--rail-tile);
     color: #fff;
 }
@@ -9369,7 +10363,7 @@ body.mobile-mode .header-tools-overlay .tools-row {
     height: 7px;
     border-radius: 50%;
     background: var(--ok-line);
-    box-shadow: 0 0 0 2px var(--surface, #fff);
+    box-shadow: none;   /* no white ring against the navy rail */
 }
 
 .board-flyout-head {
@@ -9920,7 +10914,6 @@ body.mobile-mode.books-docked .books-flyout { position: fixed; }
    the TOC entries that are on the list. The TOC right-click menu reuses the
    notes context-menu chrome. */
 .rail-btn.rail-toread { position: relative; }
-.rail-btn.rail-toread.active { background: var(--rail-tile); color: #fff; }
 .rail-btn.rail-toread.has-items::after {
     content: '';
     position: absolute;
@@ -10150,22 +11143,9 @@ html.shelf-strips .shelf-section-grid {
     overflow-x: auto;
     overscroll-behavior-x: contain;
     padding-bottom: 6px;
-    /* theme.css sets scrollbar-color on every element, and Chrome ignores the
-       ::-webkit-scrollbar sizing below while either standard property is set */
-    scrollbar-color: auto;
-    scrollbar-width: auto;
 }
-/* A tall thumb, easy to grab */
-html.shelf-strips .shelf-section-grid::-webkit-scrollbar { height: 20px; }
-html.shelf-strips .shelf-section-grid::-webkit-scrollbar-thumb {
-    background: var(--grey-300, #c9ced6);
-    border: 3px solid transparent;
-    background-clip: padding-box;
-    border-radius: 999px;
-}
-html.shelf-strips .shelf-section-grid::-webkit-scrollbar-thumb:hover {
-    background-color: var(--grey-500);
-}
+/* A tall thumb, easy to grab — the one deliberate exception to the 8px bar */
+html.shelf-strips .shelf-section-grid::-webkit-scrollbar { height: 14px; }
 /* The card: shared by Rows (strips) and Columns — the same tile, laid
    sideways in one and stacked in the other. */
 html.shelf-strips .shelf-section-grid .board-item,
@@ -10230,14 +11210,8 @@ html.shelf-columns .board-flyout .shelf-section-grid {
     overflow-x: hidden;
     overflow-y: auto;
     overscroll-behavior: contain;
-    scrollbar-width: thin;
     padding-bottom: 24px;
     padding-right: 4px;
-}
-html.shelf-columns .board-flyout .shelf-section-grid::-webkit-scrollbar { width: 8px; }
-html.shelf-columns .board-flyout .shelf-section-grid::-webkit-scrollbar-thumb {
-    background: var(--grey-300, #c9ced6);
-    border-radius: 0;
 }
 html.shelf-columns .shelf-section-grid .board-item {
     width: auto;               /* fills its column */
@@ -10251,13 +11225,7 @@ html.shelf-columns .board-flyout .library-flyout-list > .library-flyout-empty { 
 .board-flyout .library-flyout-list {
     min-height: 0;
     overscroll-behavior: contain;
-    scrollbar-width: thin;
     padding-bottom: 24px;
-}
-.board-flyout .library-flyout-list::-webkit-scrollbar { width: 8px; }
-.board-flyout .library-flyout-list::-webkit-scrollbar-thumb {
-    background: var(--grey-300, #c9ced6);
-    border-radius: 0;
 }
 
 /* Recent rows: a small pin pill where the pinned rows have their × */
@@ -11334,7 +12302,7 @@ body.highlight-terms.recolor-content .content-viewer:not(.page-image) .term-hl:n
    scanned PDF readable at night. `invert-pages` is a body class (theme.js) so
    it can be switched off for image-heavy books where inversion looks wrong. */
 [data-theme="dark"] .content-viewer .pf {
-    box-shadow: 0 2px 16px rgba(0, 0, 0, 0.6);
+    box-shadow: 0 1px 5px rgba(0, 0, 0, 0.6);
 }
 
 body.invert-pages .content-viewer .pf {
@@ -11403,6 +12371,13 @@ body.invert-pages .content-viewer.page-image .pf .sentence.current {
 }
 
 .theme-preset:hover { border-color: var(--ac); }
+/* The vanity row: a small caption, and the chips set in monospace like the screens they mimic. */
+.theme-presets-vanity { margin-top: -4px; }
+.theme-presets-vanity::before {
+    content: 'Vanity'; grid-column: 1 / -1;
+    font-size: 0.66rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; color: var(--tx-faint);
+}
+.theme-presets-vanity .theme-preset { font-family: ui-monospace, 'Cascadia Mono', Menlo, Consolas, monospace; font-size: 0.64rem; letter-spacing: -0.02em; }
 
 .theme-preset.active {
     border-color: var(--ac);
@@ -11865,6 +12840,46 @@ body.learn-docked .learn-flyout {
     box-shadow: none;
 }
 
+/* Desktop: the header runs the full width and the Learn column starts under
+   it. .reader-column spans the header row and the main row across both the
+   column and learn tracks; as a subgrid it puts the header across both and
+   the page in the left one, leaving the learn cell below the header to the
+   flyout. The flyout is made `relative` so it paints (and takes clicks)
+   above the positioned .reader-column box that overlaps it. */
+body.learn-docked:not(.mobile-mode) .reader-layout {
+    grid-template-rows: auto minmax(0, 1fr) auto;
+    grid-template-areas:
+        "rail column learn"
+        "rail column learn"
+        "rail bottom bottom";
+}
+body.books-docked.learn-docked:not(.mobile-mode) .reader-layout {
+    grid-template-areas:
+        "rail books column learn"
+        "rail books column learn"
+        "rail books bottom bottom";
+}
+body.learn-docked:not(.mobile-mode) .reader-column {
+    grid-area: auto;
+    grid-row: 1 / 3;
+    grid-column: column-start / learn-end;
+    display: grid;
+    grid-template-columns: subgrid;
+    grid-template-rows: subgrid;
+}
+body.learn-docked:not(.mobile-mode) .reader-column > .reader-header { grid-column: 1 / -1; grid-row: 1; }
+body.learn-docked:not(.mobile-mode) .reader-column > .reader-main { grid-column: 1; grid-row: 2; min-height: 0; }
+body.learn-docked:not(.mobile-mode) .learn-flyout {
+    grid-area: auto;
+    grid-column: learn;
+    grid-row: 2 / 3;   /* ends at the top of the transport bar, which runs full width below */
+    position: relative;
+    /* Below the Tools dropdown (500) so it drops over the rail, but above
+       the page's own positioned layers so every rail button takes clicks */
+    z-index: 450;
+    border-top: none;
+}
+
 /* ---- Rail only (panel closed, "keep the rail visible" on) ----
    The icon strip stays put so Code and Definitions are one click from the page;
    the panel body and its drag handle fold away. Docked, the grid column
@@ -11921,11 +12936,13 @@ body.learn-resizing {
     display: flex;
     flex-direction: column;
     gap: 4px;
-    /* Top padding lines the first icon up with the left rail's TOC button
-       (below the logo tile): 12px rail padding + 34px logo + 8px margin,
-       less the flyout's 1px border. The mobile blocks override this — the
-       logo is 68px there. */
-    padding: 53px 6px 8px;
+    /* The rail starts under the header (see body.learn-docked below), so
+       its icons start at the top. The mobile blocks override this. */
+    padding: 8px 0 8px;
+    /* Same width as the left rail (.side-rail), icons centred in it */
+    width: 52px;
+    box-sizing: border-box;
+    align-items: center;
     background: var(--bg-panel-2);
     border-left: 1px solid var(--line);
 }
@@ -11948,6 +12965,11 @@ body.learn-resizing {
     background: var(--bg-hover);
     color: var(--tx-strong);
 }
+
+/* Minor notes wears the margin icon in the warm tone, so the two columns
+   read as the same thing at two weights. Lit, it takes the accent fill like
+   the rest of the rail. */
+.learn-rail-btn:not(.active) .rail-icon-minor { color: var(--warn); }
 
 .learn-rail-btn.active {
     background: var(--ac);
@@ -12308,6 +13330,141 @@ body.learn-resizing {
 }
 
 .notes-showall input { cursor: pointer; }
+
+/* The Minor notes panel's composer: a comment on the line being read, typed
+   where the list is, so running commentary costs no more than typing it. */
+.notes-quick {
+    display: flex;
+    align-items: flex-end;
+    gap: 0.4rem;
+    padding: 8px 12px;
+    border-bottom: 1px solid var(--line);
+}
+
+.notes-quick-input {
+    flex: 1;
+    min-width: 0;
+    resize: vertical;
+    padding: 0.4rem 0.5rem;
+    border: 1px solid var(--line);
+    border-radius: var(--r-sm, 6px);
+    background: var(--bg-sunken);
+    color: var(--tx);
+    font: inherit;
+    font-size: 0.82rem;
+    line-height: 1.35;
+}
+
+.notes-quick-input:focus { outline: none; border-color: var(--ac); }
+
+.notes-quick-save {
+    padding: 0.35rem 0.7rem;
+    border: 1px solid var(--line);
+    border-radius: var(--r-sm, 6px);
+    background: var(--surface);
+    color: var(--tx);
+    font-size: 0.78rem;
+    cursor: pointer;
+}
+
+.notes-quick-save:hover:not(:disabled) { background: var(--ac-tint); }
+.notes-quick-save:disabled { opacity: 0.5; cursor: default; }
+
+/* The Minor notes column composes like the margin: a click on empty space
+   opens a card level with the click, for the sentence at that height. The
+   list fills the column so there is always empty space to click. */
+.notes-sidebar-minor { position: relative; }
+.notes-list-composable { flex: 1; cursor: text; }
+
+/* Pegged: rows are placed by script at the height of their line and the
+   column never scrolls on its own — the text's scroll moves them. */
+.notes-pegged { position: relative; overflow: hidden; padding: 0; }
+
+.notes-pegged-row {
+    position: absolute;
+    left: 0.4rem;
+    right: 0.4rem;
+}
+
+.notes-pegged .note-item {
+    margin: 0;
+    padding: 0.45rem 0.4rem 0.45rem 1.6rem;
+    border: 1px solid var(--line);
+    border-radius: var(--r-sm, 6px);
+    background: var(--surface);
+}
+
+.notes-pegged .note-item::before { top: 0.45rem; }
+
+/* The arrows from pegged rows to their lines: one fixed layer over the page,
+   drawn in the Minor column's warm tone; the margin's leader style otherwise. */
+.notes-leaders {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    z-index: 6;
+    pointer-events: none;
+    overflow: hidden;
+    color: var(--warn);
+}
+
+.notes-leaders #minorLeaderHead path { fill: currentColor; }
+
+.notes-leader {
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.5;
+    stroke-linejoin: round;
+    opacity: 0.5;
+    marker-end: url(#minorLeaderHead);
+    transition: opacity 0.15s;
+}
+
+.notes-leader.hot { opacity: 1; stroke-width: 2; }
+
+.notes-compose {
+    position: absolute;
+    left: 8px;
+    right: 8px;
+    z-index: 2;
+    padding: 0.5rem 0.6rem;
+    background: var(--surface);
+    border: 1px solid var(--ac);
+    border-radius: var(--r-sm, 6px);
+    box-shadow: var(--shadow-pop);
+    cursor: auto;
+}
+
+.notes-compose .note-quote { margin: 0 0 0.35rem; }
+
+.notes-compose-text {
+    display: block;
+    width: 100%;
+    border: none;
+    background: none;
+    color: var(--tx-strong);
+    font: inherit;
+    font-size: 0.84rem;
+    line-height: 1.35;
+    resize: vertical;
+}
+
+.notes-compose-text:focus { outline: none; }
+
+.notes-compose-hint {
+    margin-top: 0.3rem;
+    padding-top: 0.3rem;
+    border-top: 1px solid var(--line);
+    color: var(--tx-faint);
+    font-size: 0.66rem;
+}
+
+/* Minor notes read quieter than the notes that matter, in the panel and the margin. */
+.notes-sidebar-minor .note-item .note-content { color: var(--tx-dim); }
+.margin-note-minor { opacity: 0.72; }
+.margin-note-minor:hover, .margin-note-minor:focus-within { opacity: 1; }
+.note-kind-minor { background: var(--bg-sunken); color: var(--tx-dim); }
 
 /* The Notes panel is a numbered list of flat rows, not a stack of cards: a
    hairline between rows and a running number in the gutter. The badge says
@@ -12770,6 +13927,7 @@ body.mobile-mode .learn-panel {
     height: 26px;
     max-width: 34px;
     margin-right: 3px;
+    box-shadow: none;
 }
 
 .transport-cover {
@@ -12780,6 +13938,9 @@ body.mobile-mode .learn-panel {
 }
 
 body.covers-hidden .header-cover,
+/* The transport-bar cover is opt-in (Settings ▸ Cover in the transport bar,
+   TransportCoverShown in useChromeToggles.ts). */
+body:not(.transport-cover-on) .transport-cover { display: none !important; }
 body.covers-hidden .transport-cover {
     display: none;
 }
@@ -13135,6 +14296,19 @@ body.mobile-mode .code-sidebar {
     cursor: pointer;
 }
 
+.margin-bookmark {
+    padding-top: 0.3rem;
+    padding-bottom: 0.3rem;
+}
+.margin-bookmark .margin-bookmark-label {
+    font-size: 0.68rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--ac-ink);
+}
+.margin-bookmark .margin-note-quote { cursor: text; }
+
 .margin-report .margin-report-title {
     font-size: 0.72rem;
     font-weight: 700;
@@ -13221,6 +14395,35 @@ body.mobile-mode #zoomInBtn { display: inline-flex; }
 body.rail-hidden .side-rail,
 body.chrome-hidden .side-rail,
 body.chrome-hidden .reader-header { display: none !important; }
+
+/* ---- Titles only: skim a section by its headings (header button, Esc to leave) ----
+   Everything in the viewer goes except the headings, whatever they are nested
+   in, and the end-of-section card, so the Next button is still there to skim
+   the section after. Clicking a heading (ReaderPage) brings the text back
+   with that heading at the top. */
+body.titles-only .content-viewer *:not(:is(h1, h2, h3, h4, h5, h6), :is(h1, h2, h3, h4, h5, h6) *, :has(h1, h2, h3, h4, h5, h6), .section-end, .section-end *) {
+    display: none !important;
+}
+body.titles-only .content-viewer :is(h1, h2, h3, h4, h5, h6) {
+    margin-top: 0.6rem;
+    margin-bottom: 0.6rem;
+}
+body:is(.titles-only, .titles-fade) .content-viewer :is(h1, h2, h3, h4, h5, h6) { cursor: pointer; }
+body:is(.titles-only, .titles-fade) .content-viewer :is(h1, h2, h3, h4, h5, h6):hover { color: var(--ac-ink); }
+
+/* Fade text: the same skim with the text left in place at 20%. Only the
+   outermost non-heading blocks are faded — a block inside a faded block would
+   otherwise be faded twice (0.2 × 0.2) — so the rule takes the children of
+   the viewer and of every wrapper that holds a heading. */
+body.titles-fade :is(.content-viewer, .content-viewer :has(h1, h2, h3, h4, h5, h6)) > *:not(:is(h1, h2, h3, h4, h5, h6), :has(h1, h2, h3, h4, h5, h6), .section-end) {
+    opacity: 0.2;
+}
+body.titles-only .content-viewer:not(:has(h1, h2, h3, h4, h5, h6))::before {
+    content: 'This section has no titles to skim.';
+    display: block;
+    color: var(--tx-faint);
+    font-style: italic;
+}
 
 /* ---- Immersive: the chrome steps aside while something is playing ----
    Play options ▸ Scrolling ▸ "Clear the screen". Five seconds into playback
@@ -13437,7 +14640,7 @@ body.mobile-mode .reader-bottom { z-index: 1250; }
         min-height: 34px;
     }
     .playback-scroll .transport-toggle input[type="checkbox"],
-    .playback-scroll .speed-label > input[type="checkbox"] { flex: 0 0 14px; width: 14px; height: 14px; margin: 0; }
+    .playback-scroll .speed-label > input[type="checkbox"] { flex: 0 0 30px; width: 30px; height: 17px; margin: 0; }
     .playback-scroll .speed-label:has(> select) { flex: 0 0 100%; }
 }
 body.mobile-mode .playback-scroll .transport-toggle,
@@ -13449,7 +14652,7 @@ body.mobile-mode .playback-scroll .speed-label:has(> input[type="checkbox"]) {
     min-height: 34px;
 }
 body.mobile-mode .playback-scroll .transport-toggle input[type="checkbox"],
-body.mobile-mode .playback-scroll .speed-label > input[type="checkbox"] { flex: 0 0 14px; width: 14px; height: 14px; margin: 0; }
+body.mobile-mode .playback-scroll .speed-label > input[type="checkbox"] { flex: 0 0 30px; width: 30px; height: 17px; margin: 0; }
 body.mobile-mode .playback-scroll .speed-label:has(> select) { flex: 0 0 100%; }
 
 /* Transport buttons warm to the logo yellow under the pointer, with a soft fade. */
@@ -13982,7 +15185,6 @@ body.mobile-mode .bookinfo-sidebar { width: 100%; }
     overflow: hidden;
     background: var(--read-bg);
     border-left: 1px solid var(--line);
-    box-shadow: inset 1px 0 0 var(--read-line);
     /* so the watermark can be sized in the column's own width */
     container-type: inline-size;
 }
@@ -14031,18 +15233,25 @@ body.mobile-mode .bookinfo-sidebar { width: 100%; }
     align-items: center;
     gap: 6px;
     flex: none;
-    padding: 0.45rem 0.5rem 0.45rem 0.7rem;
+    /* Same as every other pane header: height of the header bar, title style */
+    min-height: var(--pane-header-h);
+    box-sizing: border-box;
+    padding: 0.35rem 0.5rem 0.35rem 1rem;
     border-bottom: 1px solid var(--line);
-    background: var(--bg-panel);
+    background: color-mix(in srgb, var(--panel-c, transparent) 7%, var(--bg-panel));
 }
 
-.glance-kind {
-    font-size: 0.72rem;
-    font-weight: 700;
-    letter-spacing: 0.1em;
-    text-transform: lowercase;
-    color: var(--tx-dim);
+.glance-head .glance-kind {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: inherit;
+    font-weight: 600;
+    letter-spacing: normal;
+    text-transform: none;
+    color: var(--tx-strong);
 }
+.glance-kind svg { width: 16px; height: 16px; flex: none; }
 
 /* How far behind the reading the thing in the column now is — the one number
    that says why it is still there. */
@@ -14371,4 +15580,1235 @@ body.mobile-mode .bookinfo-sidebar { width: 100%; }
 @keyframes muteNoticeIn {
     from { opacity: 0; transform: translateY(10px); }
     to   { opacity: 1; transform: translateY(0); }
+}
+
+/* Reading log flyout: four day columns, today first */
+.reading-log-flyout .rlog-col { width: 128px; }
+/* Tiles edge to edge: no list padding, no gaps, no tile border. The current
+   and pinned books keep an inset ring so they still stand out. */
+.reading-log-flyout .books-col-list { padding: 0; gap: 0; }
+.reading-log-flyout .library-flyout-item,
+.reading-log-flyout .library-flyout-item.current { border: none; border-radius: 0; box-shadow: none; }
+.reading-log-flyout .library-flyout-item:hover { box-shadow: none; }
+/* An inset shadow paints under the cover image and only showed along the
+   tile's bottom; an inset outline draws over it, all the way round. */
+.reading-log-flyout .library-flyout-item.current { outline: 2px solid var(--ink-900); outline-offset: -2px; }
+.reading-log-flyout .library-flyout-empty { padding: 10px; }
+/* Covers fill the column's width at their own aspect ratio, so no letterbox
+   band shows around them; a book with no cover keeps the fixed-height box. */
+.reading-log-flyout .books-col-list .library-flyout-cover { height: auto; background: none; display: block; }
+.reading-log-flyout .books-col-list .library-flyout-cover:not(:has(img)) { height: 126px; display: flex; background: var(--grey-200); }
+.reading-log-flyout .library-flyout-cover img { display: block; width: 100%; height: auto; }
+.reading-log-flyout .rlog-hidden-toggle { margin: 6px; }
+/* One-line day headings: the label gives way before the total does */
+.reading-log-flyout .books-col-head { white-space: nowrap; padding: 7px 8px; letter-spacing: 0.03em; }
+.reading-log-flyout .books-col-head > span:first-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.rlog-total { flex: none; margin-left: auto; font-weight: 500; letter-spacing: 0; text-transform: none; color: var(--grey-500); }
+.rlog-tile { position: relative; }
+.reading-log-flyout .rlog-tile.pinned .library-flyout-item { outline: 2px solid var(--ok-line); outline-offset: -2px; }
+.rlog-tile.hidden-book { opacity: 0.5; }
+.rlog-tile-btns {
+    position: absolute;
+    top: 4px;
+    left: 4px;
+    display: flex;
+    gap: 3px;
+    z-index: 2;
+}
+.rlog-btn {
+    width: 22px;
+    height: 22px;
+    padding: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: 1px solid var(--hd-line);
+    border-radius: 50%;
+    background: var(--veil);
+    color: var(--ink-900);
+    cursor: pointer;
+    opacity: 0;
+    transition: opacity 0.3s ease;
+}
+.library-flyout-item:hover .rlog-btn,
+.rlog-btn:focus-visible,
+.rlog-btn.on { opacity: 1; }
+.rlog-btn.on { background: var(--ok-tint); border-color: var(--ok-line); }
+.rlog-hidden-toggle {
+    padding: 4px 6px;
+    border: 1px dashed var(--grey-300, var(--grey-200));
+    border-radius: 6px;
+    background: none;
+    font: inherit;
+    font-size: 0.66rem;
+    color: var(--grey-500);
+    cursor: pointer;
+}
+.rlog-hidden-toggle:hover { color: var(--ink-900); background: var(--bg-panel-2); }
+
+/* Column scrollbars: a faint thumb at rest that fades up to full while the
+   pointer is over the column. scrollbar-color itself does not transition, so
+   it reads a registered <color> property, which does. */
+@property --rlog-sb-thumb {
+    syntax: '<color>';
+    inherits: false;
+    initial-value: transparent;
+}
+.reading-log-flyout .books-col-list {
+    --rlog-sb-thumb: color-mix(in srgb, var(--sb-thumb) 35%, transparent);
+    transition: --rlog-sb-thumb 0.3s ease;
+}
+@supports not selector(::-webkit-scrollbar) {
+    .reading-log-flyout .books-col-list { scrollbar-color: var(--rlog-sb-thumb) transparent; }
+}
+.reading-log-flyout .books-col-list::-webkit-scrollbar-track { background: transparent; }
+.reading-log-flyout .books-col-list::-webkit-scrollbar-thumb,
+.reading-log-flyout .books-col-list::-webkit-scrollbar-thumb:hover { background: var(--rlog-sb-thumb); }
+.reading-log-flyout .books-col-list:hover { --rlog-sb-thumb: var(--sb-thumb-hi); }
+
+/* Book info: "x days ago" after each date, and star bars on the public ratings */
+/* Fixed-width date column (tabular digits) so every "x days ago" starts at
+   the same x; date-only values get the same width as date + time. */
+.bookinfo-date {
+    display: inline-block;
+    min-width: 10.5em;
+    margin-right: 0.6em;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+.bookinfo-ago { color: var(--tx-dim); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.bookinfo-starbar {
+    position: relative;
+    display: inline-flex;
+    vertical-align: -2px;
+    margin-right: 4px;
+}
+.bookinfo-starbar-bg,
+.bookinfo-starbar-fg { display: inline-flex; white-space: nowrap; }
+.bookinfo-starbar-bg { color: var(--grey-300, #c9ced6); }
+.bookinfo-starbar-fg {
+    position: absolute;
+    inset: 0 auto 0 0;
+    overflow: hidden;
+    color: var(--warn, #e0a100);
+}
+.bookinfo-starbar svg { width: 13px; height: 13px; flex: 0 0 13px; display: block; }
+
+/* The rightmost header button (the account icon) sits centred over the right rail below it: the same 36px
+   as a rail button, and the header's right padding = (52px rail - 36px) / 2. */
+body.learn-docked:not(.mobile-mode) .reader-header { padding-right: 8px; }
+body.learn-docked:not(.mobile-mode) .header-tools-btn {
+    width: 36px;
+    min-width: 36px;
+    padding-left: 0;
+    padding-right: 0;
+    justify-content: center;
+}
+
+/* Muted badge on the play button's top-right, above the progress rings —
+   only there while audio is muted */
+.play-muted-badge {
+    position: absolute;
+    top: -8px;
+    right: -8px;
+    z-index: 1;
+    width: 22px;
+    height: 22px;
+    display: grid;
+    place-items: center;
+    border-radius: 50%;
+    background: var(--bad-ink, #c43d21);
+    color: #fff;
+    box-shadow: 0 0 0 2px var(--bg-panel, #fff);
+    cursor: pointer;
+}
+
+/* Every pane header — TOC, side panels, Learn, Arrange notes — is the height
+   of the reader's header bar, so their bottom rules line up across the row
+   and with the bar's. min-height, not height, so a header whose controls
+   wrap still grows. */
+.reader-header { min-height: var(--pane-header-h); box-sizing: border-box; justify-content: center; }
+.toc-header,
+.sidebar-header,
+.learn-head,
+.nb-head {
+    min-height: var(--pane-header-h);
+    box-sizing: border-box;
+    padding-top: 0.35rem;
+    padding-bottom: 0.35rem;
+}
+
+/* Desktop: the rail's logo tile sits centred on the header bar's row and the
+   first rail button (TOC) centred on the pane-header row below it.
+   Logo 34px centred in 52px → 9px top; TOC 36px centred in the next 52px →
+   starts at 52 + 8 = 60px, so 60 - (9 + 34) - 10px gap = 7px under the logo. */
+@media (min-width: 769px) {
+    /* Both keep their full size; on a short window the rail's other buttons
+       flex-shrink to fit, and these two would otherwise drift off-centre. */
+    body:not(.mobile-mode) .rail-logo,
+    body:not(.mobile-mode) .rail-btn.rail-toc { flex-shrink: 0; }
+    body:not(.mobile-mode) .side-rail { padding-top: calc((var(--pane-header-h) - 34px) / 2); }
+    body:not(.mobile-mode) .rail-logo { margin-bottom: calc(var(--pane-header-h) + (var(--pane-header-h) - 36px) / 2 - (var(--pane-header-h) - 34px) / 2 - 34px - 10px); }
+}
+
+/* ==================== Right rail: one colour per tool ====================
+   Each button wears its own colour: the icon at rest, a light tint on hover,
+   a solid fill when lit — and the panel it opens takes a faint wash of the
+   same colour, so the open panel reads as belonging to its button. */
+.learn-rail-btn[data-view="code"]        { --rail-c: #2f6fd6; }
+.learn-rail-btn[data-view="definitions"] { --rail-c: #12968a; }
+#railGlanceBtn        { --rail-c: #6b5bd6; }
+#railStructureBtn     { --rail-c: #0e86b8; }
+#railNoReadBtn        { --rail-c: #d1495b; }
+#railMarginBtn        { --rail-c: #0ea5e9; }
+#railBookInfoBtn      { --rail-c: #3f9a4a; }
+#railMinorNotesBtn    { --rail-c: #e07b26; }
+#railAskBtn           { --rail-c: #a24bc4; }
+#railArrangeNotesBtn  { --rail-c: #d4467e; }
+#railSecondViewBtn    { --rail-c: #3f6fb0; }
+
+/* Each tool colour is muted: mixed part-way to the rail's neutral grey, so
+   the column reads as tinted rather than a row of bright swatches. */
+.learn-rail-btn { --rail-c-soft: color-mix(in srgb, var(--rail-c, var(--tx-dim)) 62%, var(--tx-faint)); }
+.learn-rail-btn:not(.active) { color: var(--rail-c-soft); }
+.learn-rail-btn:not(.active) .rail-icon-minor { color: inherit; }
+.learn-rail-btn:not(.active):hover {
+    background: color-mix(in srgb, var(--rail-c, var(--tx-dim)) 10%, transparent);
+    color: var(--rail-c, var(--tx-strong));
+}
+.learn-rail-btn.active {
+    background: color-mix(in srgb, var(--rail-c, var(--ac)) 78%, var(--tx-dim));
+    border-color: transparent;
+    color: #fff;
+}
+.learn-rail-btn.active .learn-rail-badge { color: var(--rail-c, var(--ac)); }
+
+/* The panels: a faint wash of their button's colour over the panel ground */
+.learn-flyout.learn-view-code         { --panel-c: #2f6fd6; }
+.learn-flyout.learn-view-definitions  { --panel-c: #12968a; }
+.glance-pane                          { --panel-c: #6b5bd6; }
+#structureSidebar                     { --panel-c: #0e86b8; }
+#noReadSidebar                        { --panel-c: #d1495b; }
+#marginNotes                          { --panel-c: #0ea5e9; }
+#bookInfoSidebar                      { --panel-c: #3f9a4a; }
+.notes-sidebar-minor                  { --panel-c: #e07b26; }
+#askSidebar                           { --panel-c: #a24bc4; }
+.notes-board                          { --panel-c: #d4467e; }
+#secondViewSidebar                    { --panel-c: #3f6fb0; }
+
+.learn-flyout .learn-panel,
+.glance-pane,
+#structureSidebar,
+#noReadSidebar,
+#marginNotes,
+#bookInfoSidebar,
+.notes-sidebar-minor,
+#askSidebar,
+.notes-board {
+    background-color: color-mix(in srgb, var(--panel-c) 3.5%, var(--bg-panel));
+}
+/* …and their scrollbars in the same colour: a soft thumb that deepens while
+   the pointer is over the panel (the fade itself is in theme.css). */
+.learn-flyout,
+.glance-pane,
+#structureSidebar,
+#noReadSidebar,
+#marginNotes,
+#bookInfoSidebar,
+.notes-sidebar-minor,
+#askSidebar,
+.notes-board,
+#secondViewSidebar {
+    --sb-track: transparent;
+    --sb-thumb: color-mix(in srgb, var(--panel-c, var(--ink-900)) 30%, var(--bg-panel));
+    --sb-thumb-hi: color-mix(in srgb, var(--panel-c, var(--ink-900)) 55%, var(--bg-panel));
+}
+/* Panel text a step softer than the app's full-strength ink, so a page of
+   panel text doesn't glare. Same tokens, re-pointed inside every side panel
+   and flyout (the reading column keeps its own --read-tx). */
+:is(aside[class*="sidebar"], aside[id$="Sidebar"], .learn-flyout, .glance-pane,
+    #marginNotes, .notes-board, #collPanel) {
+    --tx-strong: #3A3F46;
+    --tx: #565C64;
+    --tx-dim: #7E848C;
+    --ink-900: #3A3F46;
+    --ink-700: #4E545C;
+    --ink-600: #565C64;
+    --grey-600: #7E848C;
+    color: var(--tx);
+}
+[data-theme="dark"] :is(aside[class*="sidebar"], aside[id$="Sidebar"], .learn-flyout, .glance-pane,
+    #marginNotes, .notes-board, #collPanel) {
+    --tx-strong: #C8CFD7;
+    --tx: #AAB2BC;
+    --tx-dim: #8A939E;
+    --ink-900: #C8CFD7;
+    --ink-700: #AAB2BC;
+    --ink-600: #AAB2BC;
+    --grey-600: #8A939E;
+}
+/* Their header strips take a little more, so the colour is plain at a glance */
+.learn-flyout .learn-head,
+#structureSidebar > .sidebar-header,
+#noReadSidebar > .sidebar-header,
+#bookInfoSidebar > .sidebar-header,
+.notes-sidebar-minor > .sidebar-header,
+#askSidebar > .sidebar-header,
+.notes-board > .nb-head {
+    background-color: color-mix(in srgb, var(--panel-c) 7%, var(--bg-panel));
+}
+
+/* ---- Right rail: "Show names" ----
+   Off, each button is its icon alone. On, the rail widens and every button
+   carries its panel's short name under the icon. The toggle sits at the
+   foot of the rail. */
+.learn-rail-label { display: none; }
+.learn-rail.with-labels { width: 72px; }
+.learn-rail.with-labels .learn-rail-btn {
+    width: 100%;        /* edge to edge across the rail */
+    height: auto;
+    min-height: 58px;   /* near-square tiles */
+    border-radius: 0;
+    flex-direction: column;
+    justify-content: center;
+    gap: 4px;
+    padding: 6px 2px;
+}
+.learn-rail.with-labels .learn-rail-label {
+    display: block;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 0.62rem;
+    font-weight: 500;
+    line-height: 1.1;
+}
+.learn-rail.with-labels .learn-rail-btn:not(.active) .learn-rail-label { color: var(--tx-dim); }
+.learn-rail.with-labels .learn-rail-btn:not(.active):hover .learn-rail-label { color: var(--tx-strong); }
+
+.learn-rail-names-toggle {
+    margin-top: auto;
+    display: grid;
+    place-items: center;
+    padding: 0;
+    width: 36px;
+    height: 36px;
+    border: 1px solid transparent;
+    border-radius: var(--r-control);
+    background: none;
+    color: var(--tx-faint, var(--tx-dim));
+    font: inherit;
+    font-size: 0.6rem;
+    font-weight: 600;
+    line-height: 1.15;
+    cursor: pointer;
+}
+.learn-rail-names-toggle:hover { background: var(--bg-hover); color: var(--tx-strong); }
+
+/* The header's account icon stays centred over the wider rail: (72 - 36) / 2 */
+body.learn-docked.learn-rail-labels:not(.mobile-mode) .reader-header { padding-right: 18px; }
+
+/* ---- Left rail: "Show names" ----
+   Same switch as the right rail. Labels come from CSS (::before, placed under
+   the icon) so the rail markup stays icon-only; ::after is taken by the
+   has-items dots. The rail scrolls if the labelled tiles outrun the window. */
+.side-rail .learn-rail-names-toggle {
+    margin-top: 0;
+    color: var(--grey-500);
+}
+.side-rail .learn-rail-names-toggle:hover { background: var(--rail-tile); color: #fff; }
+.side-rail.with-labels {
+    width: 72px;
+    overflow-y: auto;
+    scrollbar-width: none;
+}
+.side-rail.with-labels::-webkit-scrollbar { display: none; }
+.side-rail.with-labels .rail-btn {
+    width: 100%;
+    height: auto;
+    min-height: 58px;
+    flex-shrink: 0;
+    border-radius: 0;
+    grid-auto-flow: row;
+    align-content: center;
+    gap: 4px;
+    padding: 6px 2px;
+}
+.side-rail.with-labels .rail-btn::before {
+    grid-row: 2;
+    max-width: 62px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 0.62rem;
+    font-weight: 500;
+    line-height: 1.1;
+    color: inherit;
+}
+.side-rail.with-labels #railTocBtn::before            { content: 'Contents'; }
+.side-rail.with-labels #railBooksBtn::before          { content: 'Books'; }
+.side-rail.with-labels #railBoardBtn::before          { content: 'Shelf'; }
+.side-rail.with-labels #railToreadMenuBtn::before     { content: 'To read'; }
+.side-rail.with-labels #railLibraryBtn::before        { content: 'Library'; }
+.side-rail.with-labels #railModesBtn::before          { content: 'Modes'; }
+.side-rail.with-labels #railMoreBtn::before           { content: 'More'; }
+.side-rail.with-labels #railExtraBtn::before          { content: 'Extra'; }
+/* The foot of the rail — names toggle, Theme, Settings, the account chip —
+   keeps the same row pitch as the buttons above it, icon-only rows included,
+   instead of bunching up. */
+.side-rail.with-labels #railThemeBtn,
+.side-rail.with-labels #railSettingsBtn,
+.side-rail.with-labels #sideRailLabelsBtn {
+    width: 100%;
+    min-height: 58px;
+    flex-shrink: 0;
+    display: grid;
+    place-items: center;
+}
+/* Account: a rail button like the rest, its name the username ("Local"
+   for the no-login account) */
+.side-rail.with-labels #railUserChip::before { content: attr(data-label); }
+.side-rail.with-labels #railUserChip { flex-shrink: 0; }
+#railUserChip { flex-shrink: 0; }
+.side-rail.with-labels .rail-help::before             { content: 'Help'; }
+
+/* ==================== Analysis panel ====================
+   A table: one row per chapter, Total and Average in the foot. Wide enough
+   for eight columns; the numbers are right-aligned in tabular figures. */
+#railAnalysisBtn  { --rail-c: #5a6b80; }
+#analysisSidebar  { --panel-c: #5a6b80; }
+#analysisSidebar { background-color: color-mix(in srgb, var(--panel-c) 3.5%, var(--bg-panel)); }
+#analysisSidebar > .sidebar-header { background-color: color-mix(in srgb, var(--panel-c) 7%, var(--bg-panel)); }
+
+.analysis-sidebar {
+    width: 620px;
+    max-width: 60vw;
+    border-left: 1px solid var(--line);
+    display: flex;
+    flex-direction: column;
+    flex-shrink: 0;
+    min-height: 0;
+}
+.analysis-sidebar.hidden { display: none; }
+.analysis-title { display: inline-flex; align-items: center; gap: 6px; }
+.analysis-title svg { width: 16px; height: 16px; }
+.analysis-body {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow: auto;
+    padding: 10px 12px 24px;
+    font-size: 0.8rem;
+    color: var(--tx);
+}
+.analysis-note { color: var(--tx-dim); margin: 0.5rem 0; }
+.analysis-note.is-bad { color: var(--bad-ink); }
+.analysis-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-variant-numeric: tabular-nums;
+}
+.analysis-table th,
+.analysis-table td {
+    padding: 5px 6px;
+    text-align: right;
+    white-space: nowrap;
+    border-bottom: 1px solid var(--grey-200);
+}
+.analysis-table th {
+    position: sticky;
+    top: -10px;
+    z-index: 1;
+    background: var(--bg-panel);
+    font-size: 0.7rem;
+    font-weight: 700;
+    color: var(--tx-dim);
+    border-bottom: 1px solid var(--line-strong);
+}
+.analysis-table .col-num { width: 1.5em; color: var(--tx-faint, var(--tx-dim)); }
+.analysis-table .col-title {
+    text-align: left;
+    white-space: normal;
+    min-width: 9rem;
+    color: var(--tx-strong);
+}
+.analysis-table tbody tr { cursor: pointer; }
+.analysis-table tbody tr:nth-child(even) { background: color-mix(in srgb, var(--panel-c) 4%, transparent); }
+.analysis-table tbody tr:hover { background: color-mix(in srgb, var(--panel-c) 12%, transparent); }
+.analysis-table td.is-zero { color: var(--tx-faint, var(--tx-dim)); }
+.analysis-table tfoot td { font-weight: 700; color: var(--tx-strong); }
+.analysis-table tfoot .analysis-total td { border-top: 2px solid var(--line-strong); }
+.analysis-table tfoot .analysis-avg td { font-weight: 600; color: var(--tx); border-bottom: none; }
+.analysis-foot { margin-top: 12px; font-size: 0.72rem; line-height: 1.45; color: var(--tx-dim); }
+
+/* Rail only (panel closed): the flyout's own left border is the edge, so the
+   rail drops its one — two side by side drew a 2px line. */
+.learn-flyout.learn-collapsed .learn-rail { border-left: none; }
+.analysis-main-toggle {
+    margin-left: auto;
+    margin-right: 10px;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 0.75rem;
+    font-weight: 500;
+    color: var(--tx-dim);
+    cursor: pointer;
+}
+
+/* The left-rail hide chevron in the header: just the glyph, no button chrome */
+.toc-toggle.rail-toggle-btn,
+.toc-toggle.rail-toggle-btn:hover,
+.toc-toggle.rail-toggle-btn.active {
+    background: none;
+    border-color: transparent;
+    box-shadow: none;
+}
+.toc-toggle.rail-toggle-btn { color: var(--tx-dim); }
+.toc-toggle.rail-toggle-btn:hover { color: var(--tx-strong); }
+
+/* Learn panel: the drag-to-resize strip overlays the panel's left edge
+   instead of taking 8px of layout (it read as a stray gap). */
+.learn-resizer {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    width: 6px;
+    z-index: 3;
+}
+
+/* Items are plain numbered rows with alternating backgrounds, not boxed cards */
+.learn-body { counter-reset: learn-item; gap: 0; padding: 0 0 12px; }
+.learn-item {
+    counter-increment: learn-item;
+    border: none;
+    border-radius: 0;
+    background: transparent;
+    padding: 9px 12px 9px 2.4em;
+    position: relative;
+    border-bottom: 1px solid var(--grey-200);
+}
+.learn-item::before {
+    content: counter(learn-item);
+    position: absolute;
+    left: 0.6em;
+    top: 10px;
+    min-width: 1.4em;
+    text-align: right;
+    font-size: 0.72rem;
+    font-weight: 600;
+    color: var(--tx-faint, var(--tx-dim));
+    font-variant-numeric: tabular-nums;
+}
+.learn-body > div:nth-child(even) > .learn-item {
+    background: color-mix(in srgb, var(--panel-c, var(--ac)) 5%, transparent);
+}
+
+/* Trial: TOC header buttons without borders (hover/active fills still show) */
+.toc-depth-btn { border-color: transparent; }
+
+/* Right rail starts below the pane-header row, level with the panels' content:
+   icon-only, the first button lines up with the left rail's TOC button
+   (8px into that row); with names, the first tile sits flush under it.
+   Labelled tiles stack with no gaps between them. */
+@media (min-width: 769px) {
+    body:not(.mobile-mode) .learn-rail { padding-top: calc(var(--pane-header-h) + 8px); }
+    body:not(.mobile-mode) .learn-rail.with-labels { padding-top: var(--pane-header-h); }
+}
+.learn-rail.with-labels { gap: 0; }
+.learn-rail.with-labels .learn-rail-sep { margin: 6px 0; }
+/* Hug the left edge: a narrow glyph-only button, the cover right beside it */
+.toc-toggle.rail-toggle-btn {
+    min-width: 0;
+    width: 18px;
+    padding: 0;
+    margin-left: -0.55rem;
+    margin-right: -3px;
+    justify-content: center;
+}
+
+/* Learn panel's close ×: just the glyph, no pill */
+.learn-close,
+.learn-close:hover {
+    border-color: transparent;
+    background: none;
+}
+.learn-close:hover { color: var(--tx-strong); }
+
+/* Play button progress rings, drawn as SVG (see TransportBar). The old
+   ::before/::after conic-gradient rings stay off — their hard mask edge
+   could not anti-alias and looked pixelated. */
+.transport-btn.play-btn::before,
+.transport-btn.play-btn::after { display: none; }
+.play-rings {
+    position: absolute;
+    inset: -6px;
+    width: calc(100% + 12px);
+    height: calc(100% + 12px);
+    transform: rotate(-90deg);   /* start at 12 o'clock */
+    pointer-events: none;
+    overflow: visible;
+}
+.play-rings circle {
+    fill: none;
+    stroke-width: 3;
+}
+.play-rings .ring-track { stroke: var(--grey-300); }
+.play-rings .ring-chapter,
+.play-rings .ring-book {
+    stroke-linecap: butt;
+    transition: stroke-dasharray 0.35s ease;
+}
+.play-rings .ring-chapter { stroke: var(--pos-600); stroke-dasharray: calc(var(--chapter-ring, 0) * 1) 100; }
+.play-rings .ring-book    { stroke: var(--ac-ink);  stroke-dasharray: calc(var(--book-ring, 0) * 1) 100; }
+
+/* Left rail with names ("square mode"): no right edge, the logo becomes a
+   square tile filling the header row, and the tiles stack with no gaps so
+   Contents fills exactly the TOC header's row beside it. */
+.side-rail.with-labels {
+    border-right: none;
+    box-shadow: none;
+    gap: 0;
+}
+body:not(.mobile-mode) .side-rail.with-labels { padding-top: 0; }
+.side-rail.with-labels .rail-logo,
+body:not(.mobile-mode) .side-rail.with-labels .rail-logo {
+    width: 100%;
+    height: var(--pane-header-h);
+    margin-bottom: 0;
+    border-radius: 0;
+    flex-shrink: 0;
+}
+/* The mark fills the full-width header tile rather than sitting small in it */
+.side-rail.with-labels .rail-logo .logo-mark { width: 48px; height: 48px; }
+.side-rail.with-labels .rail-btn.rail-toc {
+    min-height: var(--pane-header-h);
+    height: var(--pane-header-h);
+    box-sizing: border-box;
+}
+
+/* TOC header buttons ease between rest, hover (yellow) and selected (navy) */
+.toc-depth-btn {
+    transition: background-color 0.18s ease, border-color 0.18s ease, color 0.18s ease, box-shadow 0.18s ease;
+}
+
+/* Corner buttons (hide chrome / raise bottom): borderless, styled like the
+   TOC header buttons — yellow on hover, navy when on — and easing between. */
+.corner-btn {
+    border-color: transparent;
+    transition: opacity 0.18s ease, background-color 0.18s ease, color 0.18s ease;
+}
+.corner-btn:hover,
+.corner-btn:focus-visible {
+    background: var(--logo-yellow);
+    color: var(--rail-bg);
+}
+.corner-btn.active {
+    background: var(--rail-bg);
+    color: #fff;
+}
+.corner-btn.active:hover { background: var(--logo-yellow); color: var(--rail-bg); }
+.analysis-ratios {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    row-gap: 6px;
+    align-items: baseline;
+    margin: 10px 0 0;
+    padding: 8px 6px;
+    border-top: 1px solid var(--grey-200);
+    border-bottom: 1px solid var(--grey-200);
+    font-variant-numeric: tabular-nums;
+}
+.analysis-ratios dt { font-weight: 600; color: var(--tx-strong); }
+.analysis-ratios dd { margin: 0; font-weight: 700; color: var(--tx-strong); text-align: right; }
+
+/* Larger transport icons (buttons stay the same size) */
+.transport-controls .transport-btn svg:not(.play-rings) { width: 25px; height: 25px; }
+.transport-controls .transport-btn.play-btn > svg:not(.play-rings) { width: 32px; height: 32px; }
+.transport-controls .transport-minor .transport-btn svg { width: 22px; height: 22px; }
+.transport-controls .transport-btn-jump { font-size: 1.22rem; gap: 1px; }
+/* «5 / 5» drawn as real rewind / fast-forward glyphs with the count beside them */
+.transport-controls .transport-btn-jump svg.jump-icon { width: 20px; height: 20px; flex-shrink: 0; }
+.transport-btn-jump .jump-n { font-size: 0.85rem; font-weight: 700; line-height: 1; }
+/* A clear break between the main transport and the minor cluster */
+.transport-controls .transport-minor { margin-left: 0.9rem; }
+/* "Play from top of viewer" sits last in the cluster, a size up from its neighbours */
+.transport-controls .transport-minor .transport-btn.mini-play-btn { width: 40px; height: 40px; margin-left: 0.15rem; }
+.transport-controls .transport-minor .transport-btn.mini-play-btn svg { width: 24px; height: 24px; }
+/* Transport buttons sit closer together */
+.transport-controls { gap: 0.35rem; }
+.transport-controls .transport-minor { gap: 0.2rem; }
+.transport-controls .transport-btn.play-btn { margin: 0 4px; }   /* room for the rings (6px overhang) */
+
+/* Transport readouts: the counter and both times at one size, the file type
+   at the end of the line, and a larger cover. */
+.transport-info .progress-text,
+.transport-info .time-remaining,
+.transport-info .book-time-remaining,
+.transport-info .time-separator { font-size: 0.875rem; }
+.transport-info .progress-line { white-space: nowrap; }
+.transport-info .transport-type { margin-left: 0.25rem; }
+.transport-cover {
+    height: 72px;
+    max-width: 62px;
+    /* 10px to the chapter title instead of the bar's full column gap */
+    margin-right: calc(10px - clamp(0.5rem, 1.4vw, 1.5rem));
+    /* Lays out as 56px tall (the play button's height) so the bar keeps its
+       old height; the extra 8px top and bottom hang into the bar's padding. */
+    margin-top: -8px;
+    margin-bottom: -8px;
+}
+
+/* Header bar buttons (zoom, Fit, TOC, Page, …, the Tools chevron): no border,
+   no background at rest (hover tint and the .active fill still show) */
+.reader-header .header-row .toc-toggle,
+.reader-header .header-row .toc-toggle:hover {
+    border-color: transparent;
+}
+.reader-header .header-row .toc-toggle:not(.active),
+.reader-header .header-row .toc-toggle:disabled:hover {
+    background: transparent;
+}
+.reader-header .header-row .toc-toggle:not(.active):not(:disabled):hover {
+    background: var(--hd-hover);
+}
+
+/* "<" to tuck the TOC away, the same plain chevron as the header's rail toggle */
+.toc-collapse-btn {
+    flex: none;
+    display: grid;
+    place-items: center;
+    width: 18px;
+    height: 24px;
+    margin: 0 -0.35rem 0 -0.55rem;
+    padding: 0;
+    border: none;
+    background: none;
+    color: var(--tx-dim);
+    cursor: pointer;
+    transition: color 0.15s ease;
+}
+.toc-collapse-btn:hover { color: var(--tx-strong); }
+.toc-header > .toc-title { margin-right: auto; }
+
+/* Header cover 10px taller; the bar's vertical padding trims so the header
+   stays the 52px every pane header lines up with. */
+.header-cover { height: 36px; max-width: 46px; }
+.reader-header { padding-top: 0.4rem; padding-bottom: 0.4rem; }
+
+/* Left-rail names: use the whole tile width (the 62px cap clipped
+   "Categories" and "Collections"), tighten a hair so the long ones fit. */
+.side-rail.with-labels .rail-btn::before {
+    max-width: 100%;
+    letter-spacing: -0.01em;
+}
+.side-rail.with-labels .rail-btn { padding-left: 1px; padding-right: 1px; }
+
+/* Panel titles take a darker shade of their panel's colour (dark theme: a
+   lighter shade, so it still reads on the dark ground). */
+:root { --panel-title-mix: #000; --panel-title-amount: 62%; }
+[data-theme="dark"] { --panel-title-mix: #fff; --panel-title-amount: 70%; }
+#structureSidebar > .sidebar-header,
+#noReadSidebar > .sidebar-header,
+#bookInfoSidebar > .sidebar-header,
+#askSidebar > .sidebar-header,
+#analysisSidebar > .sidebar-header,
+.notes-sidebar-minor > .sidebar-header,
+.learn-flyout .learn-title,
+.glance-head .glance-kind,
+.notes-board .nb-title strong,
+.margin-notes .margin-notes-label {
+    color: color-mix(in srgb, var(--panel-c) var(--panel-title-amount), var(--panel-title-mix));
+}
+/* The margin's label set like the Beside header beside it: same size and
+   weight, its rail icon in front, centred in a header-bar's height */
+.margin-notes .margin-notes-label {
+    top: 0;
+    left: 1rem;
+    height: var(--pane-header-h);
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: var(--glance-title-size, 1rem);
+    font-weight: 600;
+    letter-spacing: normal;
+    text-transform: none;
+    opacity: 1;
+}
+.margin-notes .margin-notes-label svg { width: 16px; height: 16px; flex: none; }
+
+/* Rail names: room below the baseline so g / p / y aren't sliced off by the
+   label's overflow clip (line-height 1.1 cut the descenders). */
+.side-rail.with-labels .rail-btn::before,
+.learn-rail.with-labels .learn-rail-label {
+    line-height: 1.35;
+    padding-bottom: 1px;
+}
+
+/* Zoom − / 🔍100% / + as one joined control (header bar and Tools menu):
+   no gap, inner corners square, one hairline between each pair. The two
+   separators are drawn *inside* the middle button (inset shadows), and the
+   middle button's own side borders are dropped — the old outer shadows plus
+   +'s inset line stacked up to 4px next to +. */
+#zoomLevelBtn, #zoomInBtn { margin-left: -5px; }        /* the tools row's 5px gap */
+#hdrZoomLevelBtn, #hdrZoomInBtn { margin-left: -4px; }  /* .header-zoom's 4px gap */
+#zoomOutBtn, #hdrZoomOutBtn { border-top-right-radius: 0; border-bottom-right-radius: 0; }
+#zoomLevelBtn, #hdrZoomLevelBtn {
+    border-radius: 0;
+    border-left: none !important;
+    border-right: none !important;
+    box-shadow: inset 1px 0 0 var(--hd-line), inset -1px 0 0 var(--hd-line) !important;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+}
+#zoomInBtn, #hdrZoomInBtn { border-top-left-radius: 0; border-bottom-left-radius: 0; }
+.zoom-mag { flex: none; opacity: 0.6; }
+
+
+/* Minor notes quick box: transparent textarea with the Save button sitting
+   inside its bottom-right corner. */
+.notes-quick { position: relative; display: block; }
+.notes-quick-input {
+    display: block;
+    width: 100%;
+    box-sizing: border-box;
+    background: transparent;
+    padding-right: 4.2rem;          /* text never runs under the button */
+    padding-bottom: 0.5rem;
+    min-height: 3.4rem;
+}
+.notes-quick-save {
+    position: absolute;
+    right: calc(12px + 6px);
+    bottom: calc(8px + 6px);
+    padding: 0.2rem 0.6rem;
+    border-color: transparent;
+    background: var(--ac);
+    color: var(--ac-on, #fff);
+    font-weight: 600;
+    transition: opacity 0.15s ease, background-color 0.15s ease;
+}
+.notes-quick-save:hover:not(:disabled) { background: var(--ac-ink, var(--ac)); }
+.notes-quick-save:disabled { background: var(--grey-300); color: #fff; opacity: 0.7; }
+/* Small icons inside the header's text buttons (Fit, Fit H, Page) */
+.reader-header .toc-toggle:has(> .hdr-btn-ico) { display: inline-flex; align-items: center; gap: 5px; }
+.hdr-btn-ico { flex: none; }
+/* Set the Tools chevron apart from the button row, the room "Local" used to give it */
+.reader-header .header-tools-btn { margin-left: 1.1rem; }
+
+/* Ask panel box: full width, no fill (a hairline outlines it), the Ask
+   button sitting inside its bottom-right corner — like the Minor notes box. */
+.ask-sidebar-foot {
+    position: relative;
+    padding-right: 12px;
+}
+.ask-panel-field,
+.ask-panel-field:focus {
+    box-sizing: border-box;
+    background: transparent;
+    border: 1px solid var(--line);
+    padding-right: 5rem;           /* typed text stops short of the button */
+    padding-bottom: 0.6rem;
+}
+.ask-panel-field:focus { border-color: var(--ac); }
+.btn.ask-panel-send {
+    position: absolute;
+    right: calc(12px + 7px);
+    bottom: calc(10px + 8px);
+    padding: 0.3rem 0.9rem;
+}
+/* …and edge to edge: no border, no surrounding gap; the status line keeps its inset */
+.ask-sidebar-foot { padding: 0; gap: 0; }
+.ask-sidebar-foot .ask-status { padding: 6px 12px 0; }
+.ask-panel-field,
+.ask-panel-field:focus {
+    border: none;
+    border-radius: 0;
+    margin: 0;
+    padding-left: 12px;
+}
+.btn.ask-panel-send { right: 10px; bottom: 10px; }
+/* Ask wears the panel's purple, square-cornered */
+.btn.ask-panel-send { background: var(--panel-c, #a24bc4); color: #fff; border-radius: 0; }
+.btn.ask-panel-send:hover:not([disabled]) { background: color-mix(in srgb, #000 15%, var(--panel-c, #a24bc4)); }
+/* No empty status line pushing the box down; the field starts right at the rule */
+.ask-sidebar-foot .ask-status:empty { display: none; }
+.ask-panel-field,
+.ask-panel-field:focus { margin-top: 0; padding-top: 0.45rem; }
+/* AI online / offline: just the dot and the word, no pill around them */
+.ai-state { border: none; background: none; padding: 0; }
+/* Ask panel: the "Whole book" switch sits in the header beside the title */
+#askSidebar > .sidebar-header { justify-content: flex-start; gap: 0.75rem; }
+#askSidebar > .sidebar-header .ask-sidebar-scope { font-weight: 500; }
+/* …and the chapter list runs edge to edge: no side gutter, the inset lives
+   inside each heading and card instead */
+.ask-sidebar-list { padding: 0 0 16px; }
+.ask-group + .ask-group { margin-top: 0; padding-top: 0; }
+.ask-group-head { margin: 0 0 0.5rem; padding: 8px 12px; border-bottom: 1px solid var(--line); }
+.ask-turn-card { margin: 0; padding: 0 12px; border-radius: 0; }
+
+/* Learn panel buttons: no outlines — the fill alone marks each one — and
+   gently rounded corners rather than full pills */
+.learn-open,
+.learn-scan,
+.learn-kind,
+.learn-seg {
+    border: none;
+    border-radius: 4px;
+}
+.learn-open,
+.learn-scan,
+.learn-kind { background: var(--bg-sunken); }
+.learn-open:hover,
+.learn-scan:hover { background: var(--line-strong); }
+.learn-open.active { background: var(--ac-tint-2); }
+.learn-seg { gap: 1px; background: var(--bg-sunken); }
+.learn-seg-btn { background: var(--bg-sunken); }
+.learn-seg-btn + .learn-seg-btn { border-left: none; }
+.learn-seg-btn:hover:not(:disabled) { background: var(--line-strong); }
+.learn-seg-btn.active { background: var(--ac); }
+.learn-action { border: none; border-radius: 4px; background: var(--bg-sunken); }
+.learn-action:hover { background: var(--line-strong); }
+
+/* Panel header ×: plain glyph at the right end of every panel header */
+.panel-close {
+    order: 99;
+    flex: none;
+    margin-left: auto;
+    display: grid;
+    place-items: center;
+    width: 26px;
+    height: 26px;
+    padding: 0;
+    border: none;
+    border-radius: var(--r-control);
+    background: none;
+    color: var(--tx-dim);
+    cursor: pointer;
+    transition: color 0.15s ease, background-color 0.15s ease;
+}
+.panel-close:hover { color: var(--tx-strong); background: var(--bg-hover); }
+.sidebar-header > .sidebar-count, .sidebar-header > .bookinfo-status { margin-left: auto; }
+.sidebar-header:has(> .sidebar-count, > .bookinfo-status) > .panel-close { margin-left: 8px; }
+/* A header that already has its own close keeps just that one */
+:is(.sidebar-header, .search-header, .images-header):has(.picture-close) > .panel-close { display: none; }
+/* The older .toc-close-btn × only shows on phones; there it stands in for this one */
+@media (max-width: 768px) {
+    :is(.sidebar-header, .search-header, .images-header):has(.toc-close-btn) > .panel-close { display: none; }
+}
+body.mobile-mode :is(.sidebar-header, .search-header, .images-header):has(.toc-close-btn) > .panel-close { display: none; }
+
+/* The margin notes column has no header bar: its × floats in the top-right corner */
+.margin-notes > .panel-close { position: absolute; top: 6px; right: 6px; z-index: 2; }
+
+/* ==================== Second view (SecondViewPanel.tsx) ====================
+   The same book in its own panel: own scroll, own section, own player. The
+   viewer is a .content-viewer so book markup (and PDF sheets) style as in the
+   main reader; it sits on the reading surface's own colours. */
+.second-view-sidebar {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    flex-shrink: 0;
+    min-width: 320px;
+    border-left: 1px solid var(--line);
+    background: color-mix(in srgb, var(--panel-c) 3.5%, var(--bg-panel));
+}
+.second-view-sidebar.hidden { display: none; }
+.second-view-sidebar > .sidebar-header {
+    justify-content: flex-start;
+    gap: 0.6rem;
+    background-color: color-mix(in srgb, var(--panel-c) 7%, var(--bg-panel));
+}
+.second-view-title { white-space: nowrap; }
+.second-view-section {
+    flex: 1 1 auto;
+    min-width: 0;
+    max-width: 100%;
+    padding: 3px 6px;
+    border: none;
+    border-radius: 4px;
+    background: var(--bg-sunken);
+    color: var(--tx);
+    font: inherit;
+    font-size: 0.8rem;
+    font-weight: 500;
+}
+.second-view-area {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow: auto;
+    background: var(--read-bg, var(--bg-panel));
+    color: var(--read-tx, var(--tx));
+    outline: none;
+}
+.second-view-area.loading { opacity: 0.55; }
+.second-view-area .content-viewer.second-viewer {
+    max-width: none;
+    margin: 0;
+    padding: 16px 20px 40vh;
+}
+.second-view-resizer {
+    position: absolute;
+    left: -3px;
+    top: 0;
+    bottom: 0;
+    width: 6px;
+    cursor: col-resize;
+    z-index: 5;
+}
+.second-view-resizer:hover,
+body.second-view-resizing .second-view-resizer { background: color-mix(in srgb, var(--panel-c) 45%, transparent); }
+body.second-view-resizing { cursor: col-resize; user-select: none; }
+
+.second-view-transport {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px;
+    padding: 8px 10px;
+    border-top: 1px solid var(--line);
+    background-color: color-mix(in srgb, var(--panel-c) 7%, var(--bg-panel));
+}
+.second-view-transport .sv-btn {
+    display: grid;
+    place-items: center;
+    width: 34px;
+    height: 34px;
+    border: none;
+    border-radius: 50%;
+    background: var(--surface);
+    color: var(--ink-900);
+    cursor: pointer;
+}
+.second-view-transport .sv-btn:hover:not(:disabled) { background: var(--surface-hover); }
+.second-view-transport .sv-btn:disabled { opacity: 0.35; cursor: default; }
+.second-view-transport .sv-play {
+    width: 42px;
+    height: 42px;
+    background: var(--panel-c);
+    color: #fff;
+}
+.second-view-transport .sv-play:hover { background: color-mix(in srgb, #000 15%, var(--panel-c)) !important; }
+.second-view-transport .sv-toggle {
+    margin-left: 6px;
+    padding: 5px 9px;
+    border: none;
+    border-radius: 4px;
+    background: var(--bg-sunken);
+    color: var(--tx-dim);
+    font: inherit;
+    font-size: 0.75rem;
+    font-weight: 600;
+    cursor: pointer;
+}
+.second-view-transport .sv-toggle.active { background: var(--panel-c); color: #fff; }
+.second-view-transport .sv-count {
+    margin-left: auto;
+    color: var(--tx-dim);
+    font-size: 0.75rem;
+    font-variant-numeric: tabular-nums;
+}
+.second-view-transport .sv-voice {
+    flex: 1 1 100%;
+    min-width: 0;
+    padding: 4px 6px;
+    border: none;
+    border-radius: 4px;
+    background: var(--bg-sunken);
+    color: var(--tx);
+    font: inherit;
+    font-size: 0.78rem;
+}
+
+/* ---- Left rail: the More menu (Log, Stats, Categories, Files, Upload, Paste) ----
+   The rail's own list turned sideways: same navy ground, same grey icons with
+   the name under each, the same tile on hover — attached to the rail's edge
+   level with the More button, as if that row ran on out of the rail. */
+.rail-more-menu {
+    position: fixed;   /* the rail scrolls and would clip an absolute child */
+    z-index: 1500;
+    display: flex;
+    flex-direction: row;
+    align-items: stretch;
+    padding: 0 4px 0 0;
+    background: var(--rail-bg);
+    border-radius: 0;
+    box-shadow: 6px 4px 16px rgba(0, 0, 0, 0.22);
+}
+.rail-more-menu .rail-more-tile {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    width: 76px;
+    padding: 6px 4px;
+    border: none;
+    border-radius: 0;
+    background: transparent;
+    color: var(--grey-500);
+    font: inherit;
+    font-size: 0.7rem;
+    font-weight: 600;
+    line-height: 1.1;
+    white-space: nowrap;
+    text-decoration: none;
+    cursor: pointer;
+    transition: background 0.15s ease, color 0.15s ease;
+}
+.rail-more-menu .rail-more-tile svg { flex: none; width: 24px; height: 24px; }
+.rail-more-menu.icons-only .rail-more-tile { width: 48px; padding: 0; }
+.rail-more-menu.icons-only .rail-more-tile span { display: none; }
+.rail-more-menu.icons-only .rail-more-tile svg { width: 20px; height: 20px; }
+/* One empty button's height above To read and above More, splitting the
+   rail into book tools, reading lists, and the rest */
+#railToreadMenuBtn,
+#railMoreBtn { margin-top: 36px; flex-shrink: 0; }
+.side-rail.with-labels #railToreadMenuBtn,
+.side-rail.with-labels #railMoreBtn { margin-top: 58px; }
+.rail-more-menu .rail-more-tile:hover { background: var(--rail-tile); color: #fff; }
+/* The More button joins the strip while it is open */
+.rail-btn.rail-more[aria-expanded="true"] { background: var(--rail-tile); color: #fff; }
+/* A tile with something in it (to-read items, a collection picked): the
+   rail's green dot, in the tile's corner */
+.rail-more-menu .rail-more-tile { position: relative; }
+.rail-more-menu .rail-more-tile.has-dot::after {
+    content: '';
+    position: absolute;
+    top: 9px;
+    right: 18px;
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--ok-line);
+}
+/* Modes: the button and a tile take the mode yellow while that mode is on */
+.rail-btn.rail-modes.mode-on { background: var(--logo-yellow); color: var(--rail-bg); }
+.rail-more-menu .rail-more-tile.on { background: var(--logo-yellow); color: var(--rail-bg); }
+.rail-more-menu .rail-more-tile:disabled { opacity: 0.4; cursor: not-allowed; }
+.rail-more-menu .rail-more-tile:disabled:hover { background: transparent; color: var(--grey-500); }
+
+/* Header bar, far right: Log in / Log out as a user icon. It is the 36px
+   rightmost button, so the learn-docked header padding (see "The tools chevron
+   sits centred over the right rail") centres it over the right rail. */
+.reader-header .header-login {
+    flex: 0 0 auto;
+    display: grid;
+    place-items: center;
+    width: 36px;
+    height: 36px;
+    /* The button starts 8px inside the rail; with the header's 5px gap this
+       leaves the button before it (the tools chevron) 16px clear of the rail's edge */
+    margin-left: calc(8px + 16px - 5px);
+    padding: 0;
+    border: 1px solid var(--line);
+    border-radius: 50%;
+    background: var(--bg-panel-2);
+    color: var(--tx-dim);
+    cursor: pointer;
+}
+.reader-header .header-login:hover { background: var(--bg-hover); color: var(--tx-strong); }
+.reader-header .header-login.signed-in { background: var(--ac); border-color: var(--ac); color: var(--ac-on); }
+.reader-header .header-login.signed-in:hover { background: var(--ac-hover); }
+
+/* TOC entries: black text at normal weight (the zine skin's 700 on every
+   button, and the 600 on the active entry and its chapter, read as smudged).
+   .toc-sidebar raises specificity above html.skin-zine button. */
+.toc-sidebar .toc-item {
+    color: var(--tx-strong);
+    font-weight: 400;
+}
+.toc-sidebar .toc-item:is(.active, .toc-active-proxy) { color: #fff; }
+.toc-sidebar .toc-item.toc-ancestor:not(.active):not(.toc-active-proxy) { color: var(--tx-strong); font-weight: 400; }
+/* Chapter numbers, durations and twisties were --tx-faint grey: black too. */
+.toc-sidebar .toc-item:not(.active, .toc-active-proxy) :is(.toc-num, .toc-duration, .toc-twisty) { color: var(--tx-strong); }
+
+/* Right-rail names in black, not dimmed. */
+.learn-rail.with-labels .learn-rail-btn:not(.active) .learn-rail-label { color: var(--tx-strong); }
+/* TOC header controls (1 / 2 / All / # / … and the back chevron) in black too. */
+.toc-sidebar .toc-depth-btn:not(.active),
+.toc-sidebar .toc-header .toc-collapse-btn { color: var(--tx-strong); }
+
+/* ---- Rails as ruled columns of square tiles (every skin) ----
+   Each tile spans the rail edge to edge, is as tall as it is wide, and tiles
+   touch (gap 0) so neighbours share one rule: each draws only its bottom line.
+   The logo tile sits flush at the very top. Labelled rails keep their natural
+   tile height so the label fits under the icon. Skins recolour the rules. */
+.side-rail,
+.learn-rail {
+    gap: 0 !important;
+}
+.side-rail {
+    padding-top: 0 !important;
+}
+.side-rail :is(.rail-btn, .rail-logo, .theme-toggle),
+.learn-rail .learn-rail-btn {
+    width: 100% !important;
+    align-self: stretch;
+    margin-left: 0 !important;
+    margin-right: 0 !important;
+    border: none !important;
+    border-radius: 0 !important;
+    flex-shrink: 0;
+}
+.side-rail .rail-logo { margin-top: 0 !important; margin-bottom: 0 !important; }
+.side-rail :is(.rail-btn, .rail-logo, .theme-toggle) { border-bottom: 1px solid var(--rail-line) !important; }
+.learn-rail .learn-rail-btn { border-bottom: 1px solid var(--line) !important; }
+/* A rule above each rail's button stack: the right rail's first tile, and
+   under the left rail's logo (brighter than the tile rules so it reads). */
+.learn-rail > :first-child { border-top: 1px solid var(--line) !important; }
+.side-rail .rail-logo { border-bottom-color: color-mix(in srgb, var(--rail-line), #fff 30%) !important; }
+.side-rail:not(.with-labels) :is(.rail-btn, .rail-logo, .theme-toggle),
+.learn-rail:not(.with-labels) .learn-rail-btn {
+    height: auto !important;
+    aspect-ratio: 1;
+}
+/* The right rail's tiles start flush under the pane-header row. */
+@media (min-width: 769px) {
+    body:not(.mobile-mode) .learn-rail { padding-top: var(--pane-header-h); }
+}
+/* Tiles already draw rules, so the group separator is just a small gap. */
+.learn-rail .learn-rail-sep { flex-basis: 8px; height: 8px; margin: 0; background: none; }
+/* Square tiles make the right rail taller: on a short window it scrolls
+   rather than clipping its last buttons. */
+.learn-rail { overflow-y: auto; scrollbar-width: none; }
+.learn-rail::-webkit-scrollbar { display: none; }
+
+/* No fake bold. Special Elite, Cal Sans, Gloock, Homemade Apple, Press Start 2P,
+   Share Tech Mono and BIZ UDPMincho ship one weight (400); without this the
+   browser smears a synthetic bold onto every 600/700 label set in them. Fonts
+   with real bold faces are unaffected. The book text keeps synthesis: there,
+   bold carries the author's emphasis and must not vanish. */
+html { font-synthesis-weight: none; }
+.content-viewer { font-synthesis-weight: auto; }
+
+/* Home page Recent Books: the filter sits between the heading and the links. */
+#recent .section-header #recentFilterInput {
+    margin: 0 1rem;
+    flex: 0 1 260px;
+}
+.book-recency {
+    margin-top: 0.15rem;
+}
+.book-recency span { white-space: nowrap; }
+
+/* Zoom − / 100% / + (Tools menu and header): borderless in every skin —
+   the glyphs alone, a fill only on hover. */
+:is(#zoomOutBtn, #zoomLevelBtn, #zoomInBtn, #hdrZoomOutBtn, #hdrZoomLevelBtn, #hdrZoomInBtn) {
+    border: none !important;
+    box-shadow: none !important;
+    background-color: transparent;
+}
+
+/* Play ▸ Section titles only: mark the headings that will be read aloud, so
+   it is clear what playback will stop on. The body text is left as it is. */
+body.play-headings-only .content-viewer :is(h1, h2, h3, h4, h5, h6) {
+    background: var(--hl);
+    color: var(--hl-tx);
+    box-shadow: inset 3px 0 0 var(--hl-line);
+    padding-left: 0.4em;
+    border-radius: 3px;
 }

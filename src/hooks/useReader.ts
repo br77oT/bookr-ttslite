@@ -33,6 +33,7 @@ import {
     wrapQuoteRuns,
     type SentenceElement,
 } from '../lib/decorations';
+import { buildSection, pinStylesheets, takeNodes, unpinStylesheets, type PreparedSection } from '../lib/sectionCache';
 import { currentNav, navIsCurrent } from '../lib/nav';
 import { clearSpeakerLegend, renderSpeakerLegend } from '../lib/speakerLegend';
 import { store } from '../lib/storage';
@@ -94,6 +95,33 @@ const NAV_HISTORY_LIMIT = 3;
 
 /** Teleprompter mode: the fraction of the viewer height the read sentence is pinned at. */
 const TELEPROMPTER_FOCUS = 0.38;
+
+/**
+ * Keep a pane scrolled to its foot while its content settles — page images
+ * and a late refit grow it after the landing scroll. Lets go at the reader's
+ * first wheel, key or touch, or after a couple of seconds. Returns the release.
+ */
+function pinToFoot(area: HTMLElement, content: HTMLElement): () => void {
+    const ro = new ResizeObserver(() => {
+        area.scrollTop = area.scrollHeight;
+    });
+    ro.observe(content);
+    const onInput = (e: Event) => {
+        // A wheel the reader page swallowed (section-change momentum) isn't the reader moving.
+        if (!e.defaultPrevented) release();
+    };
+    const release = () => {
+        ro.disconnect();
+        clearTimeout(timer);
+        for (const ev of RELEASE_EVENTS) area.removeEventListener(ev, onInput);
+        document.removeEventListener('keydown', release);
+    };
+    const timer = setTimeout(release, 2000);
+    for (const ev of RELEASE_EVENTS) area.addEventListener(ev, onInput, { passive: true });
+    document.addEventListener('keydown', release);
+    return release;
+}
+const RELEASE_EVENTS = ['wheel', 'touchstart', 'pointerdown'] as const;
 
 export function useReader(bookId: string) {
     // --- refs into the live DOM ---------------------------------------------
@@ -172,6 +200,8 @@ export function useReader(bookId: string) {
     const navBack = useRef<ReaderPosition[]>([]);
     const navForward = useRef<ReaderPosition[]>([]);
     const chapterAdvanceInProgress = useRef(false);
+    /** Section a finished one handed over to: read on once it has landed. */
+    const playOnLanding = useRef<number | null>(null);
     const positionServerTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
     const smoothRaf = useRef<number | null>(null);
     const chimeCtx = useRef<AudioContext | null>(null);
@@ -184,9 +214,17 @@ export function useReader(bookId: string) {
 
     // Set by loadChapter so the effect below knows what to paint; kept out of
     // React state because the HTML string is large and never re-renders.
-    const pendingChapter = useRef<{ index: number; html: string; sentences: Sentence[]; initial: number | null; toBottom: boolean } | null>(
-        null,
-    );
+    const pendingChapter = useRef<{
+        index: number;
+        html: string;
+        sentences: Sentence[];
+        initial: number | null;
+        toBottom: boolean;
+        section?: PreparedSection;
+    } | null>(null);
+    // The sections either side of the open one, fetched and built ahead of
+    // time (lib/sectionCache), keyed by chapter index.
+    const sectionCache = useRef(new Map<number, Promise<PreparedSection>>());
     const [chapterEpoch, setChapterEpoch] = useState(0);
 
     // ------------------------------------------------------------------------
@@ -506,12 +544,12 @@ export function useReader(bookId: string) {
                 const idx = chapterIndexRef.current;
                 if (idx >= chaptersRef.current.length - 1) return;
                 chapterAdvanceInProgress.current = true;
+                // The sentence wiring below starts the reading: play() here
+                // would still find the finished section's list and stop again.
+                playOnLanding.current = wasPlaying ? idx + 1 : null;
                 // Start the next section from its top — restoring its old saved
                 // position mid-flow would jump the listener around.
                 void loadChapterRef.current(idx + 1, 0)
-                    .then(() => {
-                        if (wasPlaying) void playerRef.current?.play();
-                    })
                     .finally(() => {
                         chapterAdvanceInProgress.current = false;
                     });
@@ -533,6 +571,30 @@ export function useReader(bookId: string) {
     // Chapter loading
     // ------------------------------------------------------------------------
 
+    /** A section's prepared nodes: the prefetched copy when there is one, else fetched now. */
+    const getSection = useCallback(
+        (index: number): Promise<PreparedSection> => {
+            const cached = sectionCache.current.get(index);
+            if (cached) return cached;
+            const p = API.getChapter(bookId, index).then((data) =>
+                buildSection(fixImagePaths(data.content, bookRef.current?.id || bookId), data.sentences ?? [], displayRef.current.keepBookStyles),
+            );
+            sectionCache.current.set(index, p);
+            p.catch(() => sectionCache.current.delete(index));
+            return p;
+        },
+        [bookId],
+    );
+
+    // A new book starts with an empty cache and none of the last one's stylesheets.
+    useEffect(() => {
+        const cache = sectionCache.current;
+        return () => {
+            cache.clear();
+            unpinStylesheets();
+        };
+    }, [bookId]);
+
     const loadChapter = useCallback(
         async (index: number, initialSentenceIndex: number | null = null, scrollToBottom = false) => {
             const chs = chaptersRef.current;
@@ -544,17 +606,22 @@ export function useReader(bookId: string) {
             chapterIndexRef.current = index;
 
             try {
-                const data =
-                    chs.length === 0
-                        ? { content: (await API.getBookContent(bookId)).content, sentences: [] as Sentence[], index: 0 }
-                        : await API.getChapter(bookId, index);
-                pendingChapter.current = {
-                    index,
-                    html: fixImagePaths(data.content, bookRef.current?.id || bookId),
-                    sentences: data.sentences ?? [],
-                    initial: initialSentenceIndex,
-                    toBottom: scrollToBottom,
-                };
+                if (chs.length === 0) {
+                    const content = (await API.getBookContent(bookId)).content;
+                    pendingChapter.current = {
+                        index,
+                        html: fixImagePaths(content, bookRef.current?.id || bookId),
+                        sentences: [],
+                        initial: initialSentenceIndex,
+                        toBottom: scrollToBottom,
+                    };
+                } else {
+                    const section = await getSection(index);
+                    // Its nodes are about to move into the viewer; a later
+                    // visit builds afresh.
+                    sectionCache.current.delete(index);
+                    pendingChapter.current = { index, html: section.html, sentences: section.sentences, initial: initialSentenceIndex, toBottom: scrollToBottom, section };
+                }
                 setChapterEpoch((e) => e + 1);
             } catch (err) {
                 console.error('Error loading chapter:', err);
@@ -568,7 +635,7 @@ export function useReader(bookId: string) {
                 setChapterEpoch((e) => e + 1);
             }
         },
-        [bookId],
+        [bookId, getSection],
     );
     loadChapterRef.current = loadChapter;
 
@@ -645,8 +712,15 @@ export function useReader(bookId: string) {
         const player = playerRef.current;
         if (!pending || !viewer || !player) return;
 
-        viewer.innerHTML = stripEmbeddedStyles(pending.html, displayRef.current.keepBookStyles);
-        unwrapIndexTerms(viewer);
+        const keepStyles = displayRef.current.keepBookStyles;
+        const nodes = pending.section ? takeNodes(pending.section, keepStyles) : null;
+        if (nodes) {
+            viewer.replaceChildren(...nodes);
+        } else {
+            viewer.innerHTML = stripEmbeddedStyles(pending.html, keepStyles);
+            unwrapIndexTerms(viewer);
+            pinStylesheets(viewer);
+        }
 
         const bk = bookRef.current;
         // Fixed-layout PDFs with rendered page images: the raster is the visible
@@ -680,6 +754,17 @@ export function useReader(bookId: string) {
         // Page books: fit / spreads / one-page view, before the landing scroll
         // below so the saved sentence's page is the one showing.
         pdfViewRef.current?.onSectionLoaded(pending.toBottom);
+
+        // Land at the section's edge now, before the first paint, so the new
+        // section never flashes its top on the way to its foot. Arriving from
+        // the section after, the foot stays pinned while late layout (images,
+        // a refit) grows the page, until the reader moves it themselves.
+        const landArea = contentAreaRef.current;
+        let unpinFoot = () => {};
+        if (landArea && (pending.initial === null || pending.initial <= 0)) {
+            landArea.scrollTop = pending.toBottom ? landArea.scrollHeight : 0;
+            if (pending.toBottom) unpinFoot = pinToFoot(landArea, viewer);
+        }
 
         player.setBookInfo(bookId, pending.index);
 
@@ -755,13 +840,33 @@ export function useReader(bookId: string) {
             }
         }, 100);
 
-        void loadChapterAudio(pending.index);
+        // Build the neighbours while the reader is still on this one; drop
+        // anything further away.
+        const prefetch = setTimeout(() => {
+            if (chapterIndexRef.current !== pending.index) return;
+            const keep = [pending.index + 1, pending.index - 1].filter((i) => i >= 0 && i < chaptersRef.current.length);
+            for (const i of sectionCache.current.keys()) if (!keep.includes(i)) sectionCache.current.delete(i);
+            keep.forEach((i) => void getSection(i).catch(() => {}));
+        }, 300);
+
+        // Any other section landing first cancels the hand-over.
+        const readOn = playOnLanding.current === pending.index;
+        playOnLanding.current = null;
+        if (readOn && player.getCurrentIndex() !== 0) player.goTo(0);
+        // MP3 mode needs the section's audio before it can play.
+        void loadChapterAudio(pending.index).then(() => {
+            if (readOn && chapterIndexRef.current === pending.index && !player.isPlaying) void player.play();
+        });
         savePosition(pending.index, pending.initial ?? 0);
 
         // Refresh the floating page badge once the new content has laid out.
         requestAnimationFrame(() => updatePageFloatRef.current());
 
-        return () => clearTimeout(timer);
+        return () => {
+            clearTimeout(timer);
+            clearTimeout(prefetch);
+            unpinFoot();
+        };
         // chapterEpoch is the trigger; everything else is read through refs.
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [chapterEpoch]);
@@ -844,7 +949,8 @@ export function useReader(bookId: string) {
             const map = new Map(data.speakers.map((x) => [x.index, x]));
             for (const el of sentenceElementsRef.current) {
                 const info = map.get(parseInt(el.dataset.sentence ?? ''));
-                if (!info) continue;
+                // A quoted string in a listing is not a line of dialogue.
+                if (!info || el.closest('pre, code')) continue;
                 const badge = document.createElement('span');
                 badge.className = 'speaker-label';
                 badge.textContent = info.speaker;
@@ -881,7 +987,10 @@ export function useReader(bookId: string) {
                 let runSpeaker: string | null = null;
                 for (const el of sentenceElementsRef.current) {
                     const info = map.get(parseInt(el.dataset.sentence ?? ''));
-                    const isQuote = info?.isDialogue && info.speaker && info.speaker !== 'Narrator';
+                    // The speaker guesser takes a quoted string in a listing
+                    // ('"/home"', '"<h1>Welcome…"') for a line of dialogue;
+                    // nobody speaks in a code block.
+                    const isQuote = info?.isDialogue && info.speaker && info.speaker !== 'Narrator' && !el.closest('pre, code');
                     if (!isQuote) {
                         runSpeaker = null;
                         continue;
@@ -1309,6 +1418,20 @@ export function useReader(bookId: string) {
         return isNaN(p) ? null : p;
     }, []);
 
+    /**
+     * Sentences after `index` in this chapter that won't be spoken: code
+     * (never worth timing — skipped, or read far faster than prose) and any
+     * the player passes over. The time estimates leave these out. Only the
+     * loaded chapter is tagged, so later chapters still count in full.
+     */
+    const unspokenAfter = useCallback((index: number): number => {
+        const p = playerRef.current;
+        if (!p) return 0;
+        let n = 0;
+        for (let i = index + 1; i < p.sentences.length; i++) if (p.sentences[i].isCode || p.isSkipped(i)) n++;
+        return n;
+    }, []);
+
     return {
         // refs
         contentViewerRef,
@@ -1380,6 +1503,7 @@ export function useReader(bookId: string) {
         savePosition,
         highlightSentence,
         currentPageForIndex,
+        unspokenAfter,
         updatePageFloat,
         pageBadge,
         lookahead,

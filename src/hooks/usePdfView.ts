@@ -6,14 +6,16 @@
  *   fit     — scale the page (or spread) to the pane's width and keep it there
  *             as the pane resizes; zooming by hand switches it off
  *   fitH    — scale so a whole page is on screen at once (exclusive with fit)
- *   twoUp   — lay pages out as side-by-side spreads
+ *   twoUp   — lay pages out as side-by-side spreads; on reflowed text, run
+ *             it in two columns (see layoutTwoCol)
  *   paged   — one page (or spread) at a time, turned rather than scrolled; the
  *             last page runs on into the next section like the end of a
  *             scrolled section does
  *   hideBg  — drop the page background so text painted into it reads as text
  *   vcenter — centre a short page vertically in the pane
- * Reflowed books have nothing to fit, pair or turn, so everything here is
- * inert until a loaded section actually has pages (`fixed`).
+ * Reflowed books have nothing to fit, pair or turn, so apart from two
+ * columns everything here is inert until a loaded section actually has pages
+ * (`fixed`).
  *
  * Content zoom lives here too, because fit-to-width *is* a zoom: a "precise"
  * factor allowed below the manual floor and never saved, since a fitted zoom
@@ -40,6 +42,9 @@ const PRECISE_FLOOR = 0.2;
 const EDGE_TOLERANCE = 8;
 /** Ctrl+PgDn/PgUp keep this much overlap between one screen and the next. */
 const SCREEN_OVERLAP = 60;
+/** Below this pane width two columns of reflowed text would be too narrow to read; it stays one. */
+export const TWO_COL_MIN_WIDTH = 720;
+
 /** Ctrl+click on the sentence buttons: at most this many sentences in a pageless book. */
 export const CTRL_JUMP_MAX = 20;
 
@@ -288,6 +293,46 @@ export function usePdfView(deps: PdfViewDeps) {
             v?.classList.toggle('pdf-hide-bg', f && st.hideBg);
             a?.classList.toggle('pdf-fit', f && (st.fit || st.fitH));
             a?.classList.toggle('pdf-vcenter', f && st.vcenter);
+            layoutTwoCol();
+        }
+
+        // Two columns on reflowed text: CSS multicol with column-height and
+        // column-wrap (styles.css .two-col), so each row of two columns is one
+        // screen of the pane tall and the rows stack downwards — the pane still
+        // scrolls vertically, which is what auto-scroll, the margin column and
+        // the bookmark gutter all assume. The row height is the pane's visible
+        // height (less the sticky foot bar) in the viewer's own unzoomed px.
+        // Flipping the layout moves every line, so the first line in view is
+        // brought back to the top afterwards.
+        function layoutTwoCol() {
+            const v = viewer();
+            const a = area();
+            if (!v || !a) return;
+            const on = !fixedRef.current && stateRef.current.twoUp && a.clientWidth >= TWO_COL_MIN_WIDTH;
+            if (on) {
+                const cs = getComputedStyle(v);
+                const pad = (parseFloat(cs.paddingTop) || 0) + (parseFloat(cs.paddingBottom) || 0);
+                const foot = document.getElementById('readerFoot');
+                const visible = a.clientHeight - (foot ? foot.offsetHeight : 0);
+                const h = Math.max(160, Math.floor(visible / (zoomRef.current || 1) - pad));
+                v.style.setProperty('--two-col-h', `${h}px`);
+            }
+            if (v.classList.contains('two-col') === on) return;
+            const anchor = a.scrollTop > 0 ? firstInView(v, a) : null;
+            v.classList.toggle('two-col', on);
+            if (!on) v.style.removeProperty('--two-col-h');
+            anchor?.scrollIntoView({ block: 'start' });
+            v.dispatchEvent(new CustomEvent('reader:pageturn', { bubbles: true }));
+        }
+
+        // The first sentence (or block) whose top is in view.
+        function firstInView(v: HTMLElement, a: HTMLElement): Element | null {
+            const top = a.getBoundingClientRect().top;
+            for (const el of v.querySelectorAll('.sentence, p, li, h1, h2, h3, h4')) {
+                const r = el.getBoundingClientRect();
+                if (r.height && r.top >= top) return el;
+            }
+            return null;
         }
 
         // Paged mode: lay out only the page(s) at the cursor.
@@ -320,6 +365,7 @@ export function usePdfView(deps: PdfViewDeps) {
             const v = viewer();
             if (v) v.style.zoom = String(next);
             if (!precise) store.set('readerContentZoom', next);
+            layoutTwoCol();
             depsRef.current.updatePageFloat();
         }
 
@@ -329,11 +375,25 @@ export function usePdfView(deps: PdfViewDeps) {
         // width. "Fit height": the page (with its marker line) becomes exactly
         // the pane's visible height — the part not covered by the sticky foot
         // bar — so a whole page is on screen at once.
+        // Measuring at zoom 1 shrinks the content for a moment, which clamps
+        // the pane's scroll offset; put the reader back where they were (or
+        // at the foot, if that is where they were) at the new zoom.
         function fit() {
+            const a = area();
+            const st = stateRef.current;
+            if (!a || !fixedRef.current || (!st.fit && !st.fitH)) return;
+            const top = a.scrollTop;
+            const atFoot = top > 0 && contentEdgesOf(top, a.scrollHeight, a.clientHeight).atBottom;
+            const before = zoomRef.current;
+            measureFit();
+            a.scrollTop = atFoot ? a.scrollHeight : top * (zoomRef.current / before);
+        }
+
+        function measureFit() {
             const v = viewer();
             const a = area();
             const st = stateRef.current;
-            if (!v || !a || !fixedRef.current || (!st.fit && !st.fitH)) return;
+            if (!v || !a) return;
             v.style.zoom = '1';
             const pf = Array.from(v.querySelectorAll<HTMLElement>(':scope > .page-container .pf')).find(
                 (el) => el.getBoundingClientRect().width > 0,
@@ -439,6 +499,7 @@ export function usePdfView(deps: PdfViewDeps) {
                 // goes back to the zoom the reader chose.
                 const saved = store.getNum('readerContentZoom', 1);
                 if (Math.abs(saved - zoomRef.current) > 1e-6) applyZoom(saved);
+                layoutTwoCol();
                 reflectControls();
                 return;
             }
@@ -598,7 +659,11 @@ export function usePdfView(deps: PdfViewDeps) {
 
         function refitIfResized() {
             const a = area();
-            if (!a || !fixedRef.current) return;
+            if (!a) return;
+            if (!fixedRef.current) {
+                layoutTwoCol();
+                return;
+            }
             const st = stateRef.current;
             if (st.fit && Math.abs(a.clientWidth - lastFit.current.w) > 1) fit();
             else if (st.fitH && Math.abs(a.clientHeight - lastFit.current.h) > 1) fit();

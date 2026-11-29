@@ -8,6 +8,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { API } from '../lib/api';
 import { bestMode, missingFor, repoSlug, summaryText, type ShareAudioMode, type ShareTab } from '../lib/share';
 import type { ExportPreview } from '../lib/types';
+import { confirmDialog } from '../lib/dialog';
 
 export interface ShareResult {
     url?: string;
@@ -218,7 +219,7 @@ export function useShare(bookId: string, bookTitle: string | null | undefined) {
     }, [bookId, ensureAudio, options, setStatus, vps]);
 
     /** True when the modal may close (asks first while a publish is running). */
-    const canClose = useCallback(() => !busyRef.current || confirm('A publish is still running. Close anyway?'), []);
+    const canClose = useCallback(async () => !busyRef.current || (await confirmDialog('A publish is still running. Close anyway?')), []);
 
     return {
         tab,

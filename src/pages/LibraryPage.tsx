@@ -36,6 +36,8 @@ import ThemeToggle from '../components/common/ThemeToggle';
 import TopNav from '../components/common/TopNav';
 import ShelfView from '../components/library/ShelfView';
 import ViewMenu, { ViewMenuGroup, ViewMenuItem } from '../components/common/ViewMenu';
+import { confirmDialog, promptDialog } from '../lib/dialog';
+import { appToast } from '../lib/toast';
 
 const TYPE_FILTERS = ['all', 'pdf', 'epub', 'mobi', 'txt', 'rtf', 'html', 'md'];
 const VARIANT_LABELS: Record<string, string> = { pdf2htmlex: 'Fixed', pdftohtml: 'Reflow' };
@@ -237,13 +239,13 @@ export default function LibraryPage() {
             setAllBooks((books) => books.map((b) => (result.tags[b.id] ? { ...b, tags: result.tags[b.id] } : b)));
             return result;
         } catch (err) {
-            alert('Error: ' + (err as Error).message);
+            appToast('Error: ' + (err as Error).message);
             return null;
         }
     }
 
     async function createTag() {
-        const name = prompt('New tag name:');
+        const name = await promptDialog('New tag name:');
         if (name === null) return;
         const tag = name.trim();
         if (!tag) return;
@@ -252,7 +254,7 @@ export default function LibraryPage() {
             setVocabTags(result.tags);
             setFilters({ tag: result.tag });
         } catch (err) {
-            alert('Error: ' + (err as Error).message);
+            appToast('Error: ' + (err as Error).message);
         }
     }
 
@@ -260,7 +262,7 @@ export default function LibraryPage() {
         const msg = count
             ? `Delete the tag "${tag}" and remove it from ${count} book${count === 1 ? '' : 's'}?`
             : `Delete the tag "${tag}"?`;
-        if (!confirm(msg)) return;
+        if (!await confirmDialog(msg)) return;
         try {
             await API.deleteTag(tag);
             const key = tag.toLowerCase();
@@ -268,7 +270,7 @@ export default function LibraryPage() {
             setAllBooks((books) => books.map((b) => ({ ...b, tags: (b.tags || []).filter((t) => t.toLowerCase() !== key) })));
             if (tagFilter.toLowerCase() === key) setFilters({ tag: 'all' });
         } catch (err) {
-            alert('Error: ' + (err as Error).message);
+            appToast('Error: ' + (err as Error).message);
         }
     }
 
@@ -281,9 +283,9 @@ export default function LibraryPage() {
             const result = await API.bulkShare([...selected], level);
             setAllBooks((books) => books.map((b) => (selected.has(b.id) && b.canEdit !== false ? { ...b, share: level } : b)));
             const skipped = (result as { skipped?: number }).skipped;
-            if (skipped) alert(`${skipped} book${skipped === 1 ? '' : 's'} skipped: only the owner can share a book.`);
+            if (skipped) appToast(`${skipped} book${skipped === 1 ? '' : 's'} skipped: only the owner can share a book.`);
         } catch (err) {
-            alert('Error: ' + (err as Error).message);
+            appToast('Error: ' + (err as Error).message);
         }
     }
 
@@ -441,7 +443,7 @@ export default function LibraryPage() {
                     title="Lite view: no card borders or gaps"
                     onClick={() => LiteBooks.toggle()}
                 >
-                    <svg className="ico" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                    <svg className="ico" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                         <rect x="3" y="3" width="8" height="8" />
                         <rect x="13" y="3" width="8" height="8" />
                         <rect x="3" y="13" width="8" height="8" />
@@ -528,7 +530,7 @@ export default function LibraryPage() {
                     title="Shelf view: your books as spines on a shelf"
                     onClick={() => ShelfViewPref.toggle()}
                 >
-                    <svg className="ico" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                    <svg className="ico" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                         <path d="M4 4v13M8 4v13M12.5 4.5l3.5-.6 2 12.8-3.5.6z" />
                         <path d="M2 20h20" />
                     </svg>{' '}
@@ -588,7 +590,7 @@ export default function LibraryPage() {
                         id="bulkCollAdd"
                         title="Add the selected books to this collection"
                         onClick={() => {
-                            if (!bulkCollId) return alert('Pick a collection first');
+                            if (!bulkCollId) return appToast('Pick a collection first');
                             if (selected.size) void coll.actions.addBooks(bulkCollId, [...selected]);
                         }}
                     >
@@ -599,7 +601,7 @@ export default function LibraryPage() {
                         id="bulkCollRemove"
                         title="Remove the selected books from this collection"
                         onClick={() => {
-                            if (!bulkCollId) return alert('Pick a collection first');
+                            if (!bulkCollId) return appToast('Pick a collection first');
                             if (selected.size) void coll.actions.removeBooks(bulkCollId, [...selected]);
                         }}
                     >
@@ -799,7 +801,7 @@ export default function LibraryPage() {
                             title="Add every book in the cart to this collection"
                             onClick={() => {
                                 const id = parseInt(cartColl, 10);
-                                if (!id) return alert('Pick a collection first');
+                                if (!id) return appToast('Pick a collection first');
                                 if (cart.length) void coll.actions.addBooks(id, [...cart]);
                             }}
                         >

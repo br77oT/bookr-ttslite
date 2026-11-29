@@ -1,6 +1,6 @@
 /**
  * Remote control bridge (port of reader.js 10574–10765). The phone remote
- * (the BookrRemoteControl project, its own server on :17674) drives this tab
+ * (the Bookr_AndroidAppToControlPC project, its own server on :17674) drives this tab
  * through window.BookrRemote and nothing else. Every entry maps to a
  * transport control that already exists in the foot bar, so the remote can
  * do exactly what a click here can do and no more.
@@ -74,6 +74,35 @@ declare global {
 
 export function notifyRemote(reason: RemoteReason) {
     window.dispatchEvent(new CustomEvent('bookr:state', { detail: { reason } }));
+}
+
+/**
+ * The relay's own client (rc-client.js) is what actually opens the socket to
+ * :17674 and registers this tab; it drives the bridge above and nothing else.
+ * It is served from the relay so it knows where to connect, and the relay runs
+ * on the same machine as the library backend, so the page's host is its host
+ * (a reader opened from the phone over the LAN connects too).
+ *
+ * If the relay is down the script fails to load, so the load is retried on a
+ * backoff capped at 10s — toggle-play.sh starts the relay and then waits that
+ * long for open tabs to report in before deciding none is open.
+ */
+export const RELAY_PORT = 17674;
+const RELAY_SCRIPT_ID = 'bookr-rc-client';
+const RELAY_RETRY_MIN_MS = 1000;
+const RELAY_RETRY_MAX_MS = 10000;
+
+export function loadRelayClient(retryMs = RELAY_RETRY_MIN_MS) {
+    if (document.getElementById(RELAY_SCRIPT_ID)) return;
+    const script = document.createElement('script');
+    script.id = RELAY_SCRIPT_ID;
+    script.async = true;
+    script.src = `http://${location.hostname}:${RELAY_PORT}/rc-client.js`;
+    script.onerror = () => {
+        script.remove();
+        setTimeout(() => loadRelayClient(Math.min(retryMs * 2, RELAY_RETRY_MAX_MS)), retryMs);
+    };
+    document.head.appendChild(script);
 }
 
 // Switching books reloads this tab on the other book. The position is saved
@@ -267,8 +296,13 @@ export function useRemoteBridge({ bookId, reader, addNoteForSentence, quickBookm
         };
         window.BookrRemote = bridge;
         notifyRemote('hello');
+        loadRelayClient();
         return () => {
-            if (window.BookrRemote === bridge) delete window.BookrRemote;
+            if (window.BookrRemote !== bridge) return;
+            delete window.BookrRemote;
+            // Tells the relay client this tab is no longer a reader, so the
+            // phone and the hotkeys stop targeting it.
+            notifyRemote('bye');
         };
     }, [bookId]);
 }

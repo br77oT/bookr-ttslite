@@ -1,8 +1,17 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { API } from '../../lib/api';
 import { lib } from '../../lib/config';
+import { REACTIONS } from '../../lib/notesRecord';
+import { noteColor, type NoteCategory } from '../../lib/noteCategories';
+import { useNoteCategories } from '../../hooks/useNoteCategories';
+import { NoteTagButton } from './NoteTagPicker';
+import { NOTES_UNDERLINE_KEY } from '../../hooks/useSentenceMarks';
 import { store } from '../../lib/storage';
 import type { BookImage, Bookmark, Note, RememberItem } from '../../lib/types';
+import type { SentenceElement } from '../../lib/decorations';
+import { firstLine } from '../../hooks/useMargin';
+import PanelClose from './PanelClose';
+import { PANEL_ICON } from './panelIcons';
 
 export function formatStamp(isoString: string) {
     const date = new Date(isoString);
@@ -24,7 +33,8 @@ export function BookmarksSidebar({
     return (
         <aside className={`bookmarks-sidebar${open ? '' : ' hidden'}`}>
             <div className="sidebar-header">
-                <span>Bookmarks</span>
+                <PanelClose />
+                <span>{PANEL_ICON.bookmarks} Bookmarks</span>
                 <span className="sidebar-count">({bookmarks.length})</span>
             </div>
             <div className="bookmarks-list">
@@ -55,6 +65,9 @@ export function BookmarksSidebar({
     );
 }
 
+/** The Notes column's "Hide minor notes" switch; '1' hides them. */
+export const NOTES_HIDE_MINOR_KEY = 'notes-hide-minor';
+
 type PanelKind = 'note' | 'bookmark' | 'remember';
 type PanelEntry = { kind: 'note'; entry: Note } | { kind: 'bookmark'; entry: Bookmark } | { kind: 'remember'; entry: RememberItem };
 
@@ -68,6 +81,7 @@ const KIND_LABEL: Record<PanelKind, string> = { note: 'Note', bookmark: 'Bookmar
  * view preferences, so they live in this browser rather than the account.
  */
 export function NotesSidebar({
+    minor = false,
     open,
     notes,
     bookmarks,
@@ -81,7 +95,15 @@ export function NotesSidebar({
     onRemoveRemember,
     onNavigate,
     onFindPicture,
+    onToggleReaction,
+    onQuickNote,
 }: {
+    /**
+     * The Minor notes panel: only the notes flagged `minor` (running commentary),
+     * which the main panel leaves out. Bookmarks and Things to Remember are
+     * never minor, so the merge switch is not offered.
+     */
+    minor?: boolean;
     open: boolean;
     notes: Note[];
     bookmarks: Bookmark[];
@@ -96,9 +118,35 @@ export function NotesSidebar({
     onRemoveRemember: (id: string) => void;
     onNavigate: (chapterIndex: number, sentenceIndex: number) => void;
     onFindPicture: (note: Note, subject: string) => void;
+    onToggleReaction: (id: string, emoji: string) => void;
+    /**
+     * The panel's own composers: save this text as a note on `target` — the
+     * sentence level with a click in the column — or, from the box at the top,
+     * on the sentence being read. False when there is no such sentence.
+     */
+    onQuickNote?: (text: string, target?: SentenceElement) => boolean;
 }) {
     const [visibleOnly, setVisibleOnlyState] = useState(() => store.get('notes-visible-only') !== '0');
     const [showAll, setShowAllState] = useState(() => store.get('notes-show-all') === '1');
+    const [hideMinor, setHideMinorState] = useState(() => store.get(NOTES_HIDE_MINOR_KEY) === '1');
+    const setHideMinor = (v: boolean) => {
+        setHideMinorState(v);
+        store.set(NOTES_HIDE_MINOR_KEY, v ? '1' : '0');
+        document.dispatchEvent(new CustomEvent('bkr:setting', { detail: { key: NOTES_HIDE_MINOR_KEY, value: v } }));
+    };
+    const [underline, setUnderlineState] = useState(() => store.get(NOTES_UNDERLINE_KEY) !== '0');
+    const setUnderline = (v: boolean) => {
+        setUnderlineState(v);
+        store.set(NOTES_UNDERLINE_KEY, v ? '1' : '0');
+        document.dispatchEvent(new CustomEvent('bkr:setting', { detail: { key: NOTES_UNDERLINE_KEY, value: v } }));
+    };
+    const { categories } = useNoteCategories();
+    // '' every note, '-' those with no category, else one category's id.
+    const [catFilter, setCatFilterState] = useState(() => store.get('notes-category-filter') || '');
+    const setCatFilter = (v: string) => {
+        setCatFilterState(v);
+        store.set('notes-category-filter', v);
+    };
     const setVisibleOnly = (v: boolean) => {
         setVisibleOnlyState(v);
         store.set('notes-visible-only', v ? '1' : '0');
@@ -112,6 +160,8 @@ export function NotesSidebar({
         const onSetting = (e: Event) => {
             const d = (e as CustomEvent<{ key: string; value: unknown }>).detail;
             if (d?.key === 'notes-show-all') setShowAllState(d.value === true || d.value === '1' || d.value === 'true');
+            if (d?.key === NOTES_UNDERLINE_KEY) setUnderlineState(d.value === true || d.value === '1' || d.value === 'true');
+            if (d?.key === NOTES_HIDE_MINOR_KEY) setHideMinorState(d.value === true || d.value === '1' || d.value === 'true');
         };
         document.addEventListener('bkr:setting', onSetting);
         return () => document.removeEventListener('bkr:setting', onSetting);
@@ -131,10 +181,162 @@ export function NotesSidebar({
 
     /** Its own notes, and — when asked — bookmarks and Things to Remember alongside them. */
     const all = useMemo<PanelEntry[]>(() => {
-        const out: PanelEntry[] = notes.map((entry) => ({ kind: 'note', entry }));
-        if (!showAll) return out;
+        const known = new Set(categories.map((c) => c.id));
+        const filed = (n: Note) => (catFilter === '-' ? !n.category || !known.has(n.category) : n.category === catFilter);
+        // The Minor column lists only the minor notes; the Notes column lists
+        // everything, or just the notes that matter once minor ones are hidden.
+        const own = notes.filter((n) => (minor ? !!n.minor : !n.minor || !hideMinor));
+        const out: PanelEntry[] = own.filter((n) => !catFilter || filed(n)).map((entry) => ({ kind: 'note', entry }));
+        // Bookmarks and Things to Remember have no category, so a category filter leaves them out.
+        if (minor || !showAll || catFilter) return out;
         return out.concat(bookmarks.map((entry) => ({ kind: 'bookmark', entry }))).concat(remember.map((entry) => ({ kind: 'remember', entry })));
-    }, [notes, bookmarks, remember, showAll]);
+    }, [notes, bookmarks, remember, showAll, catFilter, categories, minor, hideMinor]);
+
+    // The Minor panel's composer. Ctrl+Enter saves (plain Enter too, since a
+    // comment is a line, not an essay; Shift+Enter breaks the line).
+    const [quick, setQuick] = useState('');
+    const quickRef = useRef<HTMLTextAreaElement>(null);
+    const saveQuick = () => {
+        const text = quick.trim();
+        if (!text || !onQuickNote) return;
+        if (onQuickNote(text)) setQuick('');
+        quickRef.current?.focus();
+    };
+
+    // Like the margin: a click on empty space in the column opens a composer
+    // level with the click, for the sentence that sits at that height in the
+    // text. The panel and the reading pane share the main row, so a clientY is
+    // the same line in both.
+    const asideRef = useRef<HTMLElement>(null);
+    const [compose, setCompose] = useState<{ el: SentenceElement; quote: string; top: number } | null>(null);
+    const [composeText, setComposeText] = useState('');
+    const composeRef = useRef<HTMLTextAreaElement>(null);
+    const closeCompose = useCallback(() => {
+        setCompose((c) => {
+            c?.el.classList.remove('sentence-selected');
+            return null;
+        });
+        setComposeText('');
+    }, []);
+    useEffect(() => {
+        if (compose) composeRef.current?.focus();
+    }, [compose]);
+    // A chapter change or the panel closing takes the composer with it.
+    useEffect(() => {
+        if (!open || loadingChapter) closeCompose();
+    }, [open, loadingChapter, closeCompose]);
+    const sentenceAtY = (y: number): SentenceElement | null => {
+        const viewer = contentViewerRef.current;
+        const pane = contentAreaRef.current?.getBoundingClientRect();
+        if (!viewer || !pane || y < pane.top || y > pane.bottom) return null;
+        let best: SentenceElement | null = null;
+        let bestDist = Infinity;
+        for (const el of viewer.querySelectorAll<SentenceElement>('[data-sentence]')) {
+            const r = el.getBoundingClientRect();
+            if (!r.height) continue;
+            if (r.bottom < pane.top || r.top > pane.bottom) continue; // off screen
+            if (y >= r.top && y <= r.bottom) return el;
+            const d = y < r.top ? r.top - y : y - r.bottom;
+            if (d < bestDist) {
+                bestDist = d;
+                best = el;
+            }
+        }
+        return bestDist <= 40 ? best : null;
+    };
+    const composeAt = (e: React.MouseEvent) => {
+        if (!minor || !onQuickNote || e.target !== e.currentTarget) return;
+        const el = sentenceAtY(e.clientY);
+        if (!el) return;
+        const aside = asideRef.current?.getBoundingClientRect();
+        if (!aside) return;
+        compose?.el.classList.remove('sentence-selected');
+        el.classList.add('sentence-selected');
+        const quote = (el.textContent ?? '').trim();
+        setComposeText('');
+        setCompose({ el, quote: quote.length > 120 ? quote.slice(0, 120) + '…' : quote, top: Math.max(0, e.clientY - aside.top - 12) });
+    };
+    const saveCompose = () => {
+        const text = composeText.trim();
+        if (!compose || !text || !onQuickNote) return;
+        if (onQuickNote(text, compose.el)) closeCompose();
+    };
+
+    // Pegged rows: each sits at the height of its sentence's first line, in
+    // text order, pushed down just enough not to overlap the row above. Laid
+    // out straight onto the elements (no state) on every scroll frame.
+    const listRef = useRef<HTMLDivElement>(null);
+    const rowRefs = useRef(new Map<string, HTMLDivElement>());
+    // The arrows: a fixed SVG over the page, one path per placed row, from the
+    // row's left edge across the gutter to the end of the sentence's first line.
+    const leadersRef = useRef<SVGSVGElement>(null);
+    const layoutPegged = useCallback(() => {
+        const list = listRef.current;
+        const viewer = contentViewerRef.current;
+        const pane = contentAreaRef.current?.getBoundingClientRect();
+        const svg = leadersRef.current;
+        if (!list || !viewer || !pane) return;
+        const listTop = list.getBoundingClientRect().top;
+        const rows = [...rowRefs.current.values()].filter((r) => r.isConnected).sort((a, b) => Number(a.dataset.anchor) - Number(b.dataset.anchor));
+        const paths: SVGPathElement[] = [];
+        let floor = 0;
+        for (const row of rows) {
+            const idx = row.dataset.anchor ?? '';
+            const el = idx ? viewer.querySelector(`[data-sentence="${CSS.escape(idx)}"]`) : null;
+            const r = el?.getBoundingClientRect();
+            if (!r || !r.height || r.bottom < pane.top || r.top > pane.bottom) {
+                row.classList.add('hidden');
+                continue;
+            }
+            row.classList.remove('hidden');
+            const top = Math.max(r.top - listTop, floor);
+            row.style.top = `${top}px`;
+            floor = top + row.offsetHeight + 4;
+
+            const line = firstLine(el, 'right');
+            if (!svg || !line) continue;
+            const cy = line.top + line.height / 2;
+            if (cy < pane.top || cy > pane.bottom) continue;
+            const rowBox = row.getBoundingClientRect();
+            const x1 = rowBox.left - 1;
+            const y1 = rowBox.top + 12;
+            const x2 = Math.min(line.right + 6, pane.right - 2);
+            const xm = pane.right - 10; // the vertical leg runs in the pane's right padding
+            const rd = (n: number) => Math.round(n * 2) / 2;
+            const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+            path.setAttribute('class', `notes-leader${row.matches(':hover') ? ' hot' : ''}`);
+            path.dataset.for = row.dataset.id ?? '';
+            path.setAttribute('d', x2 >= xm - 4 ? `M${rd(x1)} ${rd(y1)} L${rd(x2)} ${rd(cy)}` : `M${rd(x1)} ${rd(y1)} H${rd(xm)} V${rd(cy)} H${rd(x2)}`);
+            paths.push(path);
+        }
+        if (svg) {
+            svg.querySelectorAll('.notes-leader').forEach((p) => p.remove());
+            svg.append(...paths);
+        }
+    }, [contentViewerRef, contentAreaRef]);
+    // Hovering a row lights its arrow and marks its line, as the margin does.
+    const hotRow = (id: string, anchor: string, on: boolean) => {
+        leadersRef.current?.querySelector(`.notes-leader[data-for="${CSS.escape(id)}"]`)?.classList.toggle('hot', on);
+        if (anchor) contentViewerRef.current?.querySelector(`[data-sentence="${CSS.escape(anchor)}"]`)?.classList.toggle('margin-anchor', on);
+    };
+    useLayoutEffect(() => {
+        if (!open || !pegged || loadingChapter) return;
+        layoutPegged();
+        const pane = contentAreaRef.current;
+        let raf = 0;
+        const schedule = () => {
+            cancelAnimationFrame(raf);
+            raf = requestAnimationFrame(layoutPegged);
+        };
+        pane?.addEventListener('scroll', schedule, { passive: true });
+        window.addEventListener('resize', schedule);
+        return () => {
+            cancelAnimationFrame(raf);
+            pane?.removeEventListener('scroll', schedule);
+            window.removeEventListener('resize', schedule);
+            leadersRef.current?.querySelectorAll('.notes-leader').forEach((p) => p.remove());
+        };
+    });
 
     // Watch what each listed entry is tied to. Only this chapter's entries —
     // a handful of elements — and only while the panel is open in on-screen
@@ -225,7 +427,11 @@ export function NotesSidebar({
         return (Number.isInteger(a) && visibleSentences.current.has(a as number)) || (Number.isInteger(b) && visibleSentences.current.has(b as number));
     };
 
-    const entries = visibleOnly ? all.filter((e) => onScreen(e.entry)) : [...all];
+    // The Minor column pegs each row level with its sentence, like the margin
+    // does, so "on screen" there means every note of this section — the
+    // layout pass hides the ones whose line is scrolled away.
+    const pegged = minor && visibleOnly;
+    const entries = pegged ? all.filter((e) => e.entry.chapterIndex === chapterIndex) : visibleOnly ? all.filter((e) => onScreen(e.entry)) : [...all];
     if (visibleOnly) {
         // In the order they sit in the text, since that is what the list is tracking.
         entries.sort((a, b) => (a.entry.sentenceIndex ?? -1) - (b.entry.sentenceIndex ?? -1));
@@ -238,43 +444,168 @@ export function NotesSidebar({
     const countText = visibleOnly ? `(${entries.length} of ${all.length})` : `(${all.length})`;
     const countTitle = visibleOnly && all.length ? `${entries.length} of ${all.length} on screen — untick "Only notes on screen" to list them all` : '';
     const unit = entryPages.current.size ? 'page' : 'screen';
+    const what = minor ? 'minor notes' : 'notes';
     const emptyText =
         visibleOnly && all.length > 0
-            ? `No notes on this ${unit}. Turn to a noted ${unit}, or untick "Only notes on screen".`
-            : 'No notes yet. Right-click or long-press a sentence to add one.';
+            ? `No ${what} on this ${unit}. Turn to a noted ${unit}, or untick "Only notes on screen".`
+            : catFilter && notes.some((n) => !!n.minor === minor)
+              ? `No ${what} in this category.`
+              : minor
+                ? pegged && notes.some((n) => n.minor)
+                    ? 'No minor notes in this section. Click here level with a line to add one.'
+                    : 'No minor notes yet. Click here level with a line to comment on it, or type in the box above.'
+                : 'No notes yet. Right-click or long-press a sentence to add one.';
 
     return (
-        <aside className={`notes-sidebar${open ? '' : ' hidden'}`}>
+        <aside ref={asideRef} className={`notes-sidebar${minor ? ' notes-sidebar-minor' : ''}${open ? '' : ' hidden'}`}>
             <div className="sidebar-header">
-                <span>Notes</span>
+                <PanelClose />
+                <span>{PANEL_ICON.notes} {minor ? 'Minor notes' : 'Notes'}</span>
                 <span className="sidebar-count" title={countTitle}>
                     {countText}
                 </span>
             </div>
+            {minor && onQuickNote && (
+                <div className="notes-quick" title="A comment on the line being read — saved as a minor note against that sentence">
+                    <textarea
+                        ref={quickRef}
+                        className="notes-quick-input"
+                        rows={2}
+                        placeholder="Comment on the current line… (Enter saves)"
+                        value={quick}
+                        onChange={(e) => setQuick(e.target.value)}
+                        onKeyDown={(e) => {
+                            if (e.key === 'Enter' && !e.shiftKey) {
+                                e.preventDefault();
+                                saveQuick();
+                            }
+                        }}
+                    />
+                    <button type="button" className="notes-quick-save" disabled={!quick.trim()} onClick={saveQuick} title="Save as a minor note (Enter)">
+                        Save
+                    </button>
+                </div>
+            )}
             <label
                 className="notes-showall"
-                title="List only the notes on the page in view (on a book with no pages, the notes whose sentence is on screen); untick to list every note in the book"
+                title={
+                    minor
+                        ? 'Each note sits level with its line and moves with the text; untick to list every minor note in the book'
+                        : 'List only the notes on the page in view (on a book with no pages, the notes whose sentence is on screen); untick to list every note in the book'
+                }
             >
                 <input type="checkbox" checked={visibleOnly} onChange={(e) => setVisibleOnly(e.target.checked)} />
-                <span>Only notes on screen</span>
+                <span>{minor ? 'Level with the text' : 'Only notes on screen'}</span>
             </label>
-            <label className="notes-showall" title="Show bookmarks and Things to Remember here too, each labelled">
-                <input type="checkbox" checked={showAll} onChange={(e) => setShowAll(e.target.checked)} />
-                <span>Show bookmarks &amp; things to remember</span>
+            {!minor && (
+                <label className="notes-showall" title="Show bookmarks and Things to Remember here too, each labelled">
+                    <input type="checkbox" checked={showAll} onChange={(e) => setShowAll(e.target.checked)} />
+                    <span>Show bookmarks &amp; things to remember</span>
+                </label>
+            )}
+            {!minor && (
+                <label className="notes-showall" title="Leave the minor notes — running commentary — to their own column; untick to list them here too, badged Minor">
+                    <input type="checkbox" checked={hideMinor} onChange={(e) => setHideMinor(e.target.checked)} />
+                    <span>Hide minor notes</span>
+                </label>
+            )}
+            <label className="notes-showall" title="Underline the text each note was written about, in the note's colour">
+                <input type="checkbox" checked={underline} onChange={(e) => setUnderline(e.target.checked)} />
+                <span>Underline noted sentences</span>
             </label>
-            <div className="notes-list">
-                {entries.map((row) => (
-                    <NotesPanelItem
-                        key={`${row.kind}-${row.entry.id}`}
-                        row={row}
-                        showBadge={showAll}
-                        onRemove={row.kind === 'note' ? onRemoveNote : row.kind === 'bookmark' ? onRemoveBookmark : onRemoveRemember}
-                        onNavigate={onNavigate}
-                        onFindPicture={onFindPicture}
-                    />
-                ))}
+            <label className="notes-showall notes-cat-filter" title="List only the notes filed under one category">
+                <span>Category</span>
+                <select value={catFilter} onChange={(e) => setCatFilter(e.target.value)}>
+                    <option value="">All notes</option>
+                    {categories.map((c) => (
+                        <option key={c.id} value={c.id}>
+                            {c.name || 'Untitled'}
+                        </option>
+                    ))}
+                    <option value="-">No category</option>
+                </select>
+            </label>
+            <div
+                ref={listRef}
+                className={`notes-list${minor && onQuickNote ? ' notes-list-composable' : ''}${pegged ? ' notes-pegged' : ''}`}
+                onClick={composeAt}
+                title={minor && onQuickNote ? 'Click level with a line to comment on it' : undefined}
+            >
+                {entries.map((row) => {
+                    const item = (
+                        <NotesPanelItem
+                            key={`${row.kind}-${row.entry.id}`}
+                            row={row}
+                            showBadge={showAll && !minor}
+                            inMinorColumn={minor}
+                            categories={categories}
+                            onRemove={row.kind === 'note' ? onRemoveNote : row.kind === 'bookmark' ? onRemoveBookmark : onRemoveRemember}
+                            onNavigate={onNavigate}
+                            onFindPicture={onFindPicture}
+                            onToggleReaction={onToggleReaction}
+                        />
+                    );
+                    if (!pegged) return item;
+                    return (
+                        <div
+                            key={`${row.kind}-${row.entry.id}`}
+                            className="notes-pegged-row hidden"
+                            data-anchor={row.entry.sentenceIndex ?? ''}
+                            data-id={row.entry.id}
+                            onMouseEnter={() => hotRow(row.entry.id, String(row.entry.sentenceIndex ?? ''), true)}
+                            onMouseLeave={() => hotRow(row.entry.id, String(row.entry.sentenceIndex ?? ''), false)}
+                            ref={(el) => {
+                                if (el) rowRefs.current.set(row.entry.id, el);
+                                else rowRefs.current.delete(row.entry.id);
+                            }}
+                        >
+                            {item}
+                        </div>
+                    );
+                })}
             </div>
-            {entries.length === 0 && <p className="toc-empty">{emptyText}</p>}
+            {entries.length === 0 && (
+                <p className="toc-empty" onClick={composeAt}>
+                    {emptyText}
+                </p>
+            )}
+            {pegged && (
+                <svg ref={leadersRef} className="notes-leaders" aria-hidden="true">
+                    <defs>
+                        <marker id="minorLeaderHead" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+                            <path d="M0 0 L10 5 L0 10 z" />
+                        </marker>
+                    </defs>
+                </svg>
+            )}
+            {compose && (
+                <div className="notes-compose" style={{ top: compose.top }} onClick={(e) => e.stopPropagation()}>
+                    <div className="note-quote">&ldquo;{compose.quote}&rdquo;</div>
+                    <textarea
+                        ref={composeRef}
+                        className="notes-compose-text"
+                        rows={2}
+                        placeholder="Minor note…"
+                        value={composeText}
+                        onChange={(e) => setComposeText(e.target.value)}
+                        onKeyDown={(e) => {
+                            if (e.key === 'Enter' && !e.shiftKey) {
+                                e.preventDefault();
+                                saveCompose();
+                            } else if (e.key === 'Escape') {
+                                e.preventDefault();
+                                e.stopPropagation();
+                                closeCompose();
+                            }
+                        }}
+                        onBlur={() => {
+                            // Nothing typed and focus gone: the card was a misclick.
+                            if (!composeText.trim()) closeCompose();
+                        }}
+                    />
+                    <div className="notes-compose-hint">Enter to save · Esc to discard</div>
+                </div>
+            )}
         </aside>
     );
 }
@@ -283,15 +614,22 @@ export function NotesSidebar({
 function NotesPanelItem({
     row,
     showBadge,
+    inMinorColumn = false,
+    categories,
     onRemove,
     onNavigate,
     onFindPicture,
+    onToggleReaction,
 }: {
     row: PanelEntry;
     showBadge: boolean;
+    /** Rendered in the Minor column, where every row is minor. */
+    inMinorColumn?: boolean;
+    categories: NoteCategory[];
     onRemove: (id: string) => void;
     onNavigate: (chapterIndex: number, sentenceIndex: number) => void;
     onFindPicture: (note: Note, subject: string) => void;
+    onToggleReaction: (id: string, emoji: string) => void;
 }) {
     const { kind, entry } = row;
     // The three differ only in which field carries the words; everything
@@ -302,17 +640,26 @@ function NotesPanelItem({
     // always says it is one, and shows the picture.
     const ai = kind === 'note' && entry.source === 'ai';
     const picture = kind === 'note' && entry.media === 'picture';
-    const label = ai ? (entry.role === 'assistant' ? 'AI' : 'You asked') : picture ? 'Picture' : KIND_LABEL[kind];
-    const badgeKind = ai ? 'ai' : picture ? 'picture' : kind;
+    // A minor note listed among the notes that matter says so (its own column needs no badge).
+    const minorBadge = kind === 'note' && !!entry.minor && !inMinorColumn;
+    const label = ai ? (entry.role === 'assistant' ? 'AI' : 'You asked') : picture ? 'Picture' : minorBadge ? 'Minor' : KIND_LABEL[kind];
+    const badgeKind = ai ? 'ai' : picture ? 'picture' : minorBadge ? 'minor' : kind;
     const cls = `note-item note-item-${kind}${ai ? ' note-item-ai' : ''}${picture ? ' note-item-picture' : ''}`;
-    const q = quote.trim();
     const b = body.trim();
+    // A whole sentence remembered is its own quote; once is enough.
+    const q = quote.trim() === b ? '' : quote.trim();
+    const tagged = kind === 'note' && !ai;
+    const color = tagged ? noteColor(entry, categories) : null;
 
     return (
-        <div className={cls} onClick={() => onNavigate(entry.chapterIndex, entry.sentenceIndex ?? 0)}>
+        <div
+            className={`${cls}${color ? ' note-tinted' : ''}`}
+            style={color ? ({ '--note-tag': color } as React.CSSProperties) : undefined}
+            onClick={() => onNavigate(entry.chapterIndex, entry.sentenceIndex ?? 0)}
+        >
             <div className="note-header">
                 <span className="note-chapter">
-                    {(showBadge || ai || picture) && <span className={`note-kind-badge note-kind-${badgeKind}`}>{label}</span>}
+                    {(showBadge || ai || picture || minorBadge) && <span className={`note-kind-badge note-kind-${badgeKind}`}>{label}</span>}
                     {entry.chapterTitle || ''}
                 </span>
                 <button
@@ -363,6 +710,56 @@ function NotesPanelItem({
                 </div>
             )}
             <div className="note-date">{formatStamp(entry.createdAt)}</div>
+            {tagged && <ReactionRow reactions={entry.reactions} onToggle={(emoji) => onToggleReaction(entry.id, emoji)} lead={<NoteTagButton note={entry} categories={categories} />} />}
+        </div>
+    );
+}
+
+/**
+ * The bottom row of a note: the reactions it has, each a chip that clicks
+ * off, and a "+" that unfolds the rest of the set to pick from. Meant for an
+ * editor or reviewer marking a pass over the notes without typing. `lead`
+ * goes first — the note's category button.
+ */
+export function ReactionRow({ reactions, onToggle, lead }: { reactions: string[] | undefined; onToggle: (emoji: string) => void; lead?: React.ReactNode }) {
+    const [picking, setPicking] = useState(false);
+    const have = reactions || [];
+    const rest = REACTIONS.filter((r) => !have.includes(r));
+    return (
+        <div className={`note-reactions${picking ? ' picking' : ''}`} onClick={(e) => e.stopPropagation()}>
+            {lead}
+            {have.map((r) => (
+                <button key={r} type="button" className="note-reaction on" title="Remove this reaction" onClick={() => onToggle(r)}>
+                    {r}
+                </button>
+            ))}
+            {rest.length > 0 && (
+                <button
+                    type="button"
+                    className="note-reaction-add"
+                    title={picking ? 'Close' : 'Add a reaction'}
+                    aria-label={picking ? 'Close the reaction picker' : 'Add a reaction'}
+                    aria-expanded={picking}
+                    onClick={() => setPicking((p) => !p)}
+                >
+                    {picking ? '×' : '+'}
+                </button>
+            )}
+            {picking &&
+                rest.map((r) => (
+                    <button
+                        key={r}
+                        type="button"
+                        className="note-reaction"
+                        title="Add this reaction"
+                        onClick={() => {
+                            onToggle(r);
+                            setPicking(false);
+                        }}
+                    >
+                        {r}
+                    </button>
+                ))}
         </div>
     );
 }
@@ -414,6 +811,7 @@ export function SectionNotesSidebar({
     return (
         <aside className={`section-notes-sidebar${open ? '' : ' hidden'}`}>
             <div className="sidebar-header">
+                <PanelClose />
                 <span>Section Notes</span>
                 <span className="sidebar-count">({entries.length})</span>
             </div>
@@ -478,6 +876,7 @@ export function ImagesSidebar({
     return (
         <aside className={`images-sidebar${open ? '' : ' hidden'}`}>
             <div className="images-header">
+                <PanelClose />
                 <span>Images</span>
                 <span className="images-count">{images ? `(${images.length})` : ''}</span>
             </div>

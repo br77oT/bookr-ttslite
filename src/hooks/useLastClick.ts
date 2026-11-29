@@ -36,10 +36,14 @@ export function lastClickLineGeometry(pc: Rect, pcOffsetWidth: number, first: Re
     };
 }
 
+/** The block the rule spans: the sentence's paragraph, list item, cell, heading… */
+const LINE_HOST = 'p, li, blockquote, td, th, dd, dt, figcaption, h1, h2, h3, h4, h5, h6, pre, div';
+
 /** Draw (or move) the rule above the last-clicked sentence of `chapterIndex`, if it is the one showing. */
 export function applyLastClickLine(viewer: HTMLElement | null, lastClick: LastClick | null, chapterIndex: number) {
     if (!viewer) return;
     viewer.querySelectorAll('.last-click-line').forEach((el) => el.remove());
+    viewer.querySelectorAll('.last-click-host').forEach((el) => el.classList.remove('last-click-host'));
     if (!lastClick || lastClick.chapterIndex !== chapterIndex) return;
     const el = viewer.querySelector<HTMLElement>(`[data-sentence="${CSS.escape(String(lastClick.sentenceIndex))}"]`);
     if (!el) return;
@@ -63,8 +67,11 @@ export function applyLastClickLine(viewer: HTMLElement | null, lastClick: LastCl
         pc.appendChild(line);
         return;
     }
-    // A block element just before the sentence, so the line runs the width of
-    // the column and the sentence starts under it.
+    // Just before the sentence, floated out of the flow (position: absolute,
+    // top auto) so it hangs over the gap above the sentence's first line and
+    // moves nothing. The enclosing block is made the containing block so the
+    // rule runs the width of the column, not the whole viewer.
+    el.parentElement?.closest(LINE_HOST)?.classList.add('last-click-host');
     el.before(line);
 }
 

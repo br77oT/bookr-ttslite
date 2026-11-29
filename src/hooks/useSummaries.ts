@@ -17,6 +17,7 @@ import { markAiDown, markAiUp } from '../lib/aiStatus';
 import { formatElapsedSeconds, statusWithElapsed } from '../lib/aiText';
 import { SseError } from '../lib/sse';
 import type { Summary } from '../lib/types';
+import { confirmDialog } from '../lib/dialog';
 
 export type SummaryStyle = 'full' | 'brief';
 
@@ -173,7 +174,7 @@ export function useSummaries({ bookId, chapterIndex, getChapterTitle }: Args) {
         const index = chapterRef.current;
         const entry = summaries[String(index)];
         if (!entry || !bookId) return;
-        if (!confirm(`Delete the summary for "${titleRef.current(index)}"?`)) return;
+        if (!await confirmDialog(`Delete the summary for "${titleRef.current(index)}"?`)) return;
         try {
             await API.deleteSummary(bookId, index);
             setSummaries((prev) => {

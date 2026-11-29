@@ -40,6 +40,8 @@ export interface ArrangeItem {
     bookId?: string;
     path?: string;
     name?: string;
+    /** A wishlist entry — a book not in the library yet. */
+    wishId?: string;
     note: string;
 }
 
@@ -81,6 +83,19 @@ export const ArrangeApi = {
         const res = await fetch(lib(`/api/me/arrange/${enc(name)}`), { method: 'DELETE' });
         if (!res.ok && res.status !== 404) throw new ApiError(`HTTP ${res.status}`, res.status);
     },
+};
+
+/** A book wanted but not owned yet: on the Arrange shelf, placeable on a board. */
+export interface Wish {
+    id: string;
+    title: string;
+    author: string;
+    addedAt: string;
+}
+
+export const WishesApi = {
+    get: () => libReq<{ wishes: Wish[] }>('/api/me/wishes', 'GET', undefined, 'Could not load the wishlist'),
+    put: (wishes: Wish[]) => libReq<{ wishes: Wish[] }>('/api/me/wishes', 'PUT', { wishes }, 'Could not save the wishlist'),
 };
 
 // --- indexed files & imports -------------------------------------------------

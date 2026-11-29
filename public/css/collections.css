@@ -638,7 +638,6 @@ body.dragging-book .coll-strip { border-style: dashed; }
     margin-top: 0.4rem;
     overflow-x: auto; overscroll-behavior-x: contain;
     padding-bottom: 0.25rem;
-    scrollbar-width: thin;
 }
 .coll-hbook {
     flex: none; width: 72px;

@@ -10,29 +10,60 @@
  * in a panel while the dialog is open shows here too.
  */
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { ENTRIES, groupSettings, optionsOf, primeImportConverter, searchSettings, SETTING_EVENT, type SettingEntry } from '../../lib/settingsRegistry';
 import { GLANCE_EVENT } from '../../hooks/useGlance';
 import { LEARN_RAIL_EVENT } from '../../hooks/useLearn';
 import { FORMAT_CODE_EVENT } from '../../hooks/useCodeFormat';
 import { onThemeChange } from '../../lib/theme';
+import { openSettingsSearch, takePendingSettingsQuery } from '../../hooks/useSettingsSearch';
 
 function SearchIcon({ size, className }: { size: number; className?: string }) {
     return (
-        <svg className={className ?? 'ico'} width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        <svg className={className ?? 'ico'} width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
             <circle cx="11" cy="11" r="7" />
             <line x1="21" y1="21" x2="16.65" y2="16.65" />
         </svg>
     );
 }
 
-/** The opener that sits in the settings flyout's head (reader.html #settingsSearchBtn). */
-export function SettingsSearchButton({ onClick }: { onClick: () => void }) {
+/**
+ * The opener in the settings flyout's head (reader.html #settingsSearchBtn).
+ * It is a real text field, focused when the flyout opens, so typing straight
+ * away searches: the first keystroke opens the dialog with that text in it.
+ * Being an input also keeps the reader's letter shortcuts out of the way.
+ */
+export function SettingsSearchButton() {
+    const ref = useRef<HTMLInputElement>(null);
+    useEffect(() => {
+        ref.current?.focus({ preventScroll: true });
+    }, []);
     return (
-        <button id="settingsSearchBtn" className="settings-search-open" type="button" title="Search every setting in the reader (Ctrl+K)" onClick={onClick}>
+        <label className="settings-search-open" title="Search every setting in the reader (Ctrl+K)">
             <SearchIcon size={15} />
-            Search all settings
-        </button>
+            <input
+                id="settingsSearchBtn"
+                ref={ref}
+                type="text"
+                placeholder="Search all settings"
+                aria-label="Search all settings"
+                autoComplete="off"
+                spellCheck={false}
+                value=""
+                onChange={(e) => {
+                    const typed = e.target.value;
+                    if (!typed) return;
+                    const box = document.getElementById('settingsSearchInput') as HTMLInputElement | null;
+                    if (!box) return openSettingsSearch(typed);
+                    // Already open (typing outran the focus hand-over): append there.
+                    box.focus();
+                    document.execCommand('insertText', false, typed);
+                }}
+                onKeyDown={(e) => {
+                    if (e.key === 'Enter') openSettingsSearch();
+                }}
+            />
+        </label>
     );
 }
 
@@ -120,11 +151,16 @@ export default function SettingsSearchModal({ open, onClose }: { open: boolean; 
     const rerender = () => bump((n) => n + 1);
     const inputRef = useRef<HTMLInputElement>(null);
 
-    // Opening: empty query, cursor in the box, account prefs primed.
-    useEffect(() => {
+    // Opening: the opener's query (usually empty), cursor in the box, account prefs primed.
+    // A layout effect, so the handed-over text is in the box before the next
+    // keystroke can arrive — a passive effect let fast typing overwrite it.
+    useLayoutEffect(() => {
         if (!open) return;
-        setQuery('');
+        setQuery(takePendingSettingsQuery());
         void primeImportConverter().then(rerender);
+        // Focus now, not a frame later: the flyout's field hands over on the
+        // first keystroke and the next ones must land here, not there.
+        inputRef.current?.focus();
         const id = requestAnimationFrame(() => inputRef.current?.focus());
         return () => cancelAnimationFrame(id);
     }, [open]);
@@ -174,7 +210,7 @@ export default function SettingsSearchModal({ open, onClose }: { open: boolean; 
                         {count}
                     </span>
                     <button id="settingsSearchClose" className="settings-search-close" type="button" aria-label="Close" onClick={onClose}>
-                        <svg className="ico" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                        <svg className="ico" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                             <path d="m6 6 12 12" />
                             <path d="m18 6-12 12" />
                         </svg>

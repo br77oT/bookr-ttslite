@@ -100,7 +100,7 @@ export interface UseGlanceOptions {
     onReveal: (el: HTMLElement) => void;
 }
 
-const SVG = 'width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"';
+const SVG = 'width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"';
 const ICON_PIN = `<svg ${SVG}><path d="M9 3h6l-1 5 3.5 3.5V14H6.5v-2.5L10 8z"/><path d="M12 14v7"/></svg>`;
 const ICON_JUMP = `<svg ${SVG}><path d="M14 4h6v6"/><path d="M20 4 10.5 13.5"/><path d="M18 14.5V19a1.5 1.5 0 0 1-1.5 1.5h-11A1.5 1.5 0 0 1 4 19V8a1.5 1.5 0 0 1 1.5-1.5H10"/></svg>`;
 const PIN_ON = 'Unpin — go back to following the reading';
@@ -332,8 +332,9 @@ export function useGlance(opts: UseGlanceOptions) {
     // ------------------------------------------------ what is in the chapter
 
     const usableImage = (img: HTMLImageElement) => {
-        // A rasterised PDF page is the page itself, not an illustration in it.
-        if (img.closest('.page-image, .pf')) return false;
+        // A rasterised PDF page is the page itself, not an illustration in it —
+        // but the import cuts a PDF's figures out as .pdf-figure images.
+        if (img.closest('.page-image, .pf') && !img.closest('.pdf-figure')) return false;
         if (img.closest('.glance-pane')) return false;
         const w = img.getBoundingClientRect().width || img.naturalWidth || 0;
         const h = img.getBoundingClientRect().height || img.naturalHeight || 0;

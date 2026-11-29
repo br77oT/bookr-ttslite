@@ -435,17 +435,33 @@ export function BookInfoModal({ book, chapterCount, sentenceCount, onClose }: { 
 }
 
 /** Sentence-anchored note composer, opened from the sentence context menu. */
-export function NoteModal({ text, onSave, onClose }: { text: string; onSave: (note: string) => void; onClose: () => void }) {
+export function NoteModal({
+    text,
+    minor: minorAtStart = false,
+    onSave,
+    onClose,
+}: {
+    text: string;
+    /** Start with "Minor note" ticked — opened from "Add minor note". */
+    minor?: boolean;
+    onSave: (note: string, minor: boolean) => void;
+    onClose: () => void;
+}) {
     useEscape(onClose);
     const [value, setValue] = useState('');
+    const [minor, setMinor] = useState(minorAtStart);
     const ref = useRef<HTMLTextAreaElement>(null);
     useEffect(() => ref.current?.focus(), []);
+    const save = () => {
+        if (!value.trim()) return ref.current?.focus();
+        onSave(value.trim(), minor);
+    };
 
     return (
         <div className="note-modal" onClick={(e) => e.target === e.currentTarget && onClose()}>
             <div className="note-modal-content">
                 <div className="note-modal-header">
-                    <h3>Add Note</h3>
+                    <h3>{minor ? 'Add minor note' : 'Add Note'}</h3>
                     <button className="note-modal-close" onClick={onClose}>
                         ×
                     </button>
@@ -461,19 +477,24 @@ export function NoteModal({ text, onSave, onClose }: { text: string; onSave: (no
                         placeholder="Write your note here..."
                         value={value}
                         onChange={(e) => setValue(e.target.value)}
+                        onKeyDown={(e) => {
+                            // Ctrl/Cmd+Enter saves; a plain Enter is a new line
+                            if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) {
+                                e.preventDefault();
+                                save();
+                            }
+                        }}
                     />
                 </div>
                 <div className="note-modal-footer">
+                    <label className="note-minor-toggle" title="Running commentary to keep up with the material — kept in the Minor notes panel, out of the way of the notes that matter">
+                        <input type="checkbox" checked={minor} onChange={(e) => setMinor(e.target.checked)} />
+                        <span>Minor note</span>
+                    </label>
                     <button className="note-btn note-btn-cancel" onClick={onClose}>
                         Cancel
                     </button>
-                    <button
-                        className="note-btn note-btn-save"
-                        onClick={() => {
-                            if (!value.trim()) return ref.current?.focus();
-                            onSave(value.trim());
-                        }}
-                    >
+                    <button className="note-btn note-btn-save" title="Save (Ctrl+Enter)" onClick={save}>
                         Save Note
                     </button>
                 </div>

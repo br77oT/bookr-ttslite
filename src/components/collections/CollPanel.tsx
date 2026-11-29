@@ -237,7 +237,7 @@ export default function CollPanel({ books }: { books: BookSummary[] }) {
                         title="One collection, its books listed down the column"
                         onClick={() => setMode('single')}
                     >
-                        <svg className="ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                        <svg className="ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                             <rect x="5" y="3.5" width="14" height="17" rx="2" />
                             <path d="M9 9h6" />
                             <path d="M9 13h6" />

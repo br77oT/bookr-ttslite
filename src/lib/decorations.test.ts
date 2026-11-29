@@ -2,6 +2,8 @@
 import { describe, expect, it } from 'vitest';
 import {
     applyAttributionHighlight,
+    applyCodeHighlighting,
+    codeTextOf,
     detectCodeLanguage,
     escapeHtml,
     fixImagePaths,
@@ -96,6 +98,50 @@ describe('detectCodeLanguage', () => {
     });
     it('returns null for prose', () => {
         expect(detectCodeLanguage('The ship drifted at the edge of the debris field.')).toBeNull();
+    });
+    it('dotted imports, classes, decorators and plain JSON', () => {
+        expect(detectCodeLanguage('from app.core.config import get_settings\nrouter = APIRouter()')).toBe('python');
+        expect(detectCodeLanguage('@router.get("/")\nasync def live():\nreturn {')).toBe('python');
+        expect(detectCodeLanguage('{\n"status": "ready",\n"app_name": "Gateway"\n}')).toBe('javascript');
+    });
+});
+
+describe('applyCodeHighlighting on a reader-built block', () => {
+    const line = (t: string) => `<p class="code-auto-line"><span class="sentence">${t}</span></p>`;
+    it('reads the lines one per line, names the language from the block, and leaves the caption alone', () => {
+        const root = document.createElement('div');
+        root.innerHTML =
+            '<pre class="code-auto"><p class="code-auto-caption">File: app/main.py</p>' +
+            line('from app.core.config import get_settings') +
+            line('def create_app():') +
+            line('return "x"') +
+            '<div class="code-auto-tools">undo</div></pre>';
+        const pre = root.querySelector<HTMLElement>('pre')!;
+        expect(codeTextOf(pre).split('\n')).toHaveLength(3);
+        applyCodeHighlighting(root);
+        expect([...pre.querySelectorAll('.tok-kw')].map((n) => n.textContent)).toEqual(['from', 'import', 'def', 'return']);
+        expect(pre.querySelector('.tok-str')?.textContent).toBe('"x"');
+        expect(pre.querySelector('.code-auto-caption .tok-kw, .code-auto-tools [class^=tok-]')).toBeNull();
+    });
+    it('tokenizes a publisher block whose <code class> is only a line wrapper, and leaves a tokenized one alone', () => {
+        const packt = (t: string) => `<span class="sentence"><code class="hljs-code">${t}</code></span>`;
+        const root = document.createElement('div');
+        root.innerHTML =
+            '<pre class="programlisting snippet-code">' + packt('from fastapi import APIRouter') + '\n' + packt('async def home():') + '</pre>' +
+            '<pre><code class="language-python"><span class="kn">from</span> x <span class="kn">import</span> y</code></pre>' +
+            '<pre><code class="hljs-code"><span class="hljs-keyword">from</span> x</code></pre>';
+        applyCodeHighlighting(root);
+        const pres = root.querySelectorAll('pre');
+        expect([...pres[0].querySelectorAll('.tok-kw')].map((n) => n.textContent)).toEqual(['from', 'import', 'async', 'def']);
+        expect(pres[1].querySelector('[class^=tok-]')).toBeNull();
+        expect(pres[2].querySelector('[class^=tok-]')).toBeNull();
+    });
+    it('honours the language the formatter stamped on it', () => {
+        const root = document.createElement('div');
+        root.innerHTML = '<pre class="code-auto" data-code-language="json">' + line('"status": "ok",') + line('"count": 3') + '</pre>';
+        applyCodeHighlighting(root);
+        expect(root.querySelectorAll('.tok-str')).toHaveLength(3);
+        expect(root.querySelector('.tok-num')?.textContent).toBe('3');
     });
 });
 

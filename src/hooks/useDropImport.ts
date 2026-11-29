@@ -10,6 +10,7 @@
 
 import { useEffect, useState } from 'react';
 import { API } from '../lib/api';
+import { appToast } from '../lib/toast';
 
 const ZONES = '.reader-header, .reader-bottom';
 
@@ -53,7 +54,7 @@ export async function importInNewTab(file: File, pdfConverter: string) {
             tab.document.body.innerHTML = '<div style="color:#b00">Import failed: </div>';
             tab.document.querySelector('div')!.append(msg);
         } else {
-            alert('Import failed: ' + msg);
+            appToast('Import failed: ' + msg);
         }
     }
 }

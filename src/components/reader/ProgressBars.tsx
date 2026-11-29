@@ -26,6 +26,8 @@ interface Props {
     chapterPages?: { startPage?: number; endPage?: number } | null;
     /** serverSpeed × playbackSpeed — drives every time estimate. */
     effectiveSpeed: number;
+    /** Sentences left in this chapter that won't be spoken (code, skipped) — out of the time estimates. */
+    unspoken?: number;
     /** rAF-interpolated fills while audio plays; null when paused. */
     smooth: { chapter: number; book: number } | null;
     onSeekChapter: (index: number) => void;
@@ -42,6 +44,7 @@ export default function ProgressBars({
     totalBookPages = 0,
     chapterPages = null,
     effectiveSpeed,
+    unspoken = 0,
     smooth,
     onSeekChapter,
     onSeekBook,
@@ -60,7 +63,7 @@ export default function ProgressBars({
     // The ETA is a countdown in fixed timer columns ("-00:45", "-1:06"); hours
     // are at least two digits, wider only when a row needs it.
     const bookRemaining = bookTotal > 0 ? bookTotal - bookCurrent : chapterTotal - chapterCurrent;
-    const hourWidth = etaHourWidth(chapterTotal - chapterCurrent, bookRemaining, avgSecondsPerSentence);
+    const hourWidth = etaHourWidth(chapterTotal - chapterCurrent - unspoken, bookRemaining - unspoken, avgSecondsPerSentence);
     // Pages: a PDF carries real page numbers (the book row against the whole
     // book, the chapter row against that section's own span); anything else
     // falls back to the words-per-page estimate.
@@ -112,7 +115,7 @@ export default function ProgressBars({
     // final two-digit field is always fully lit.
     function Label({ cur, tot, span }: { cur: number; tot: number; span: PageSpan | null }) {
         const pct = tot > 0 ? (cur / tot) * 100 : 0;
-        const eta = etaColumns(tot - cur, avgSecondsPerSentence, hourWidth);
+        const eta = etaColumns(tot - cur - unspoken, avgSecondsPerSentence, hourWidth);
         return (
             <>
                 <Padded n={cur} width={countWidth} /> / <Padded n={tot} width={countWidth} /> (

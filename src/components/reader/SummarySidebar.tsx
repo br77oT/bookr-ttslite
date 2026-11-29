@@ -10,6 +10,7 @@ import type { SummariesController, SummaryStyle } from '../../hooks/useSummaries
 import { summaryExcerpt, summaryMetaLine } from '../../lib/aiText';
 import { renderMiniMarkdown } from '../../lib/markdown';
 import AiStatusPill from './AiStatusPill';
+import PanelClose from './PanelClose';
 
 interface Props {
     open: boolean;
@@ -21,7 +22,7 @@ interface Props {
 }
 
 const SUMMARY_ICON = (
-    <svg className="ico" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <svg className="ico" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
         <path d="M12 3.2 13.7 9l5.8 1.7L13.7 12.5 12 18.3 10.3 12.5 4.5 10.7 10.3 9z" />
         <path d="M18.5 3.5v3" />
         <path d="M20 5h-3" />
@@ -67,6 +68,7 @@ export default function SummarySidebar({ open, summaries, chapterIndex, getChapt
     return (
         <aside id="summarySidebar" className={`summary-sidebar${open ? '' : ' hidden'}${busy ? ' working' : ''}`}>
             <div className="sidebar-header">
+                <PanelClose />
                 <span>{SUMMARY_ICON} Summary</span>
                 <span id="summaryCount" className="sidebar-count">
                     {count ? `(${count})` : ''}

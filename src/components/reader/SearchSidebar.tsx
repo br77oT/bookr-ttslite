@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { API } from '../../lib/api';
 import { escapeHtml, reEscape } from '../../lib/decorations';
 import type { Chapter } from '../../lib/types';
+import PanelClose from './PanelClose';
 
 interface IndexEntry {
     chapterIndex: number;
@@ -118,6 +119,7 @@ export default function SearchSidebar({
     return (
         <aside className={`search-sidebar${open ? '' : ' hidden'}`}>
             <div className="search-header">
+                <PanelClose />
                 <input
                     ref={inputRef}
                     type="text"

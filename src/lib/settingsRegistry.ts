@@ -19,7 +19,7 @@
 
 import { API } from './api';
 import { AvatarStyle } from './config';
-import { ShelfLibraryPins } from './prefs';
+import { ReaderFont, ReaderLetterSpacing, ReaderLineHeight, SKINS, ShelfLibraryPins, Skin, SkinOwnsFont, UI_FONTS, UiFont } from './prefs';
 import { store } from './storage';
 import * as theme from './theme';
 import type { TTSPlayer, VolumeKind } from './ttsPlayer';
@@ -28,6 +28,8 @@ import { MAX_KEEP, readGlanceSettings, setGlanceSetting } from '../hooks/useGlan
 import { LEARN_RAIL_KEY, readLearnRail, setLearnRailSetting } from '../hooks/useLearn';
 import { BOOKMARK_GUTTER_KEY } from '../hooks/useBookmarkGutter';
 import { MARGIN_LEADERS_KEY, MARGIN_NOUNS_KEY } from '../hooks/useMargin';
+import { NOTES_UNDERLINE_KEY } from '../hooks/useSentenceMarks';
+import { NOTES_HIDE_MINOR_KEY } from '../components/reader/NotesSidebars';
 import { SKIPPING_KEY } from './noread';
 import type { ReaderController } from '../hooks/useReader';
 import type { VoiceGroups } from '../hooks/useVoices';
@@ -302,6 +304,12 @@ export const ENTRIES: SettingEntry[] = [
         get: () => (live.noRead ? live.noRead.skipping : store.get(SKIPPING_KEY) !== '0'),
         set: (v) => live.noRead?.setSkipping(asBool(v)),
     },
+    playerSwitch(
+        { key: 'headingsOnly', group: RA, label: 'Section titles only', hint: 'Read just the section titles, skipping the text under them. Also on a right-click of Play.', words: 'headings skim outline chapters titles' },
+        'tts-headings-only',
+        (p) => p.headingsOnly,
+        (p, on) => p.setHeadingsOnly(on),
+    ),
     playerSwitch(
         { key: 'plainCode', group: RA, label: 'Plain code', hint: 'Read code with its brackets and terminators stripped, so it comes out as words.', words: 'punctuation brackets snippet' },
         'tts-plain-code',
@@ -626,6 +634,28 @@ export const ENTRIES: SettingEntry[] = [
         'notes-show-all',
         { format: 'bit', fallback: false },
     ),
+    storedSwitch(
+        {
+            key: 'notesUnderlineBox',
+            group: 'Notes',
+            label: 'Underline noted sentences',
+            hint: "Underline the text each note was written about, in the note's colour.",
+            words: 'underline note highlight sentence text color colour mark annotated',
+        },
+        NOTES_UNDERLINE_KEY,
+        { format: 'bit', fallback: true },
+    ),
+    storedSwitch(
+        {
+            key: 'notesHideMinor',
+            group: 'Notes',
+            label: 'Hide minor notes from the Notes column',
+            hint: 'Leave the minor notes — running commentary — to their own column. Off, they are listed among the other notes, badged Minor.',
+            words: 'minor notes hide commentary column separate tier unimportant',
+        },
+        NOTES_HIDE_MINOR_KEY,
+        { format: 'bit', fallback: false },
+    ),
 
     // --------------------------------------------------------------- slide show
     {
@@ -670,6 +700,17 @@ export const ENTRIES: SettingEntry[] = [
     },
 
     // ---------------------------------------------------------------- appearance
+    {
+        key: 'uiSkin',
+        group: AP,
+        label: 'Skin',
+        hint: 'Restyle the whole app — frames, type and colours — on top of the theme.',
+        words: 'skin look style console sci-fi terminal amber orange retro hud telemetry zine newsprint newspaper collage manga black white rice gruvbox linux tiling wm ricing powerline spec sheet industrial blueprint technical orange grotesk',
+        kind: 'select',
+        options: SKINS.map((k) => ({ value: k.value, text: k.label })),
+        get: () => Skin.get(),
+        set: (v) => Skin.set(String(v) as ReturnType<typeof Skin.get>),
+    },
     themeSwitch(
         { key: 'themeAuto', group: AP, label: 'Follow system', hint: 'Switch light and dark with your device.', words: 'dark night light mode automatic' },
         (t) => t.base === 'auto',
@@ -711,7 +752,13 @@ export const ENTRIES: SettingEntry[] = [
         'fit',
     ),
     pdfSwitch(
-        { key: 'pdfTwoUp', group: AP, label: 'PDF: pages side by side', hint: 'Show two pages across, like an open book.', words: 'spread facing two-up double fixed layout' },
+        {
+            key: 'pdfTwoUp',
+            group: AP,
+            label: 'Two columns / pages side by side',
+            hint: 'Run the text in two columns; a PDF shows two pages across, like an open book.',
+            words: 'spread facing two-up double fixed layout column columns 2 newspaper',
+        },
         'twoUp',
     ),
     pdfSwitch(
@@ -755,7 +802,102 @@ export const ENTRIES: SettingEntry[] = [
         (t) => t.tableRulesForce,
         theme.setTableRulesForce,
     ),
+    themeSwitch(
+        {
+            key: 'themeSkinOwnsPage',
+            group: AP,
+            label: 'Skin owns the page',
+            hint: 'The skin keeps its own page and text colours; every reading-colour preset, vanity and custom colours included, gives way to it.',
+            words: 'skin preset page colour color override background vanity',
+        },
+        (t) => t.skinOwnsPage,
+        theme.setSkinOwnsPage,
+    ),
+    {
+        key: 'uiFont',
+        group: AP,
+        label: 'Interface font',
+        hint: "Typeface of the buttons, labels and panels. Skin default keeps the skin's own; the book text has its own Font setting.",
+        words: 'interface ui font typeface chrome buttons labels menu app sans serif mono',
+        kind: 'select',
+        options: UI_FONTS.map((f) => ({ value: f.value, text: f.label })),
+        get: () => UiFont.get(),
+        set: (v) => UiFont.set(String(v) as ReturnType<typeof UiFont.get>),
+    },
+    {
+        key: 'skinOwnsFont',
+        group: AP,
+        label: 'Skin owns the font',
+        hint: "The skin's own typeface for the book text; the Font choice is set aside while a skin is on.",
+        words: 'skin font typeface override vanity',
+        kind: 'switch',
+        get: () => SkinOwnsFont.get(),
+        set: (v) => SkinOwnsFont.set(asBool(v)),
+    },
     themeSwitch({ key: 'themeTrack', group: AP, label: 'Scrollbar track', hint: 'Show the groove behind scrollbars.', words: 'scroll gutter thumb' }, (t) => t.track, theme.setTrack),
+    {
+        key: 'readerLineHeight',
+        group: AP,
+        label: 'Line spacing',
+        hint: 'Space between lines of the book text. Every choice but Normal overrides the book\'s own spacing.',
+        words: 'line height leading spacing epub text dense compact',
+        kind: 'select',
+        options: [
+            { value: 'packed', text: 'Packed' },
+            { value: 'dense', text: 'Dense' },
+            { value: 'compact', text: 'Compact' },
+            { value: 'tight', text: 'Tight' },
+            { value: 'snug', text: 'Snug' },
+            { value: 'normal', text: 'Normal' },
+            { value: 'loose', text: 'Loose' },
+        ],
+        get: () => ReaderLineHeight.get(),
+        set: (v) => ReaderLineHeight.set(String(v) as ReturnType<typeof ReaderLineHeight.get>),
+    },
+    {
+        key: 'readerFont',
+        group: AP,
+        label: 'Font',
+        hint: 'Typeface of the book text. Every choice but Book\'s own overrides the book\'s fonts; code stays monospace.',
+        words: 'font typeface serif sans literata source atkinson hyperlegible lexend georgia dyslexia vanity gloock mincho cal special elite typewriter homemade apple handwriting press start pixel retro jetbrains mono monospace code',
+        kind: 'select',
+        options: [
+            { value: 'book', text: "Book's own" },
+            { value: 'app', text: 'Plus Jakarta Sans' },
+            { value: 'literata', text: 'Literata' },
+            { value: 'source-serif', text: 'Source Serif' },
+            { value: 'atkinson', text: 'Atkinson Hyperlegible' },
+            { value: 'lexend', text: 'Lexend' },
+            { value: 'georgia', text: 'Georgia' },
+            { value: 'gloock', text: 'Gloock (vanity)' },
+            { value: 'mincho', text: 'BIZ UDPMincho (vanity)' },
+            { value: 'cal-sans', text: 'Cal Sans (vanity)' },
+            { value: 'special-elite', text: 'Special Elite (vanity)' },
+            { value: 'homemade-apple', text: 'Homemade Apple (vanity)' },
+            { value: 'press-start', text: 'Press Start 2P (vanity)' },
+            { value: 'jetbrains-mono', text: 'JetBrains Mono (vanity)' },
+        ],
+        get: () => ReaderFont.get(),
+        set: (v) => ReaderFont.set(String(v) as ReturnType<typeof ReaderFont.get>),
+    },
+    {
+        key: 'readerLetterSpacing',
+        group: AP,
+        label: 'Letter spacing',
+        hint: 'How close the letters of the book text sit. Normal leaves the book\'s own spacing.',
+        words: 'kerning tracking letter spacing characters tight wide dense',
+        kind: 'select',
+        options: [
+            { value: 'tightest', text: 'Tightest' },
+            { value: 'tighter', text: 'Tighter' },
+            { value: 'tight', text: 'Tight' },
+            { value: 'normal', text: 'Normal' },
+            { value: 'wide', text: 'Wide' },
+            { value: 'wider', text: 'Wider' },
+        ],
+        get: () => ReaderLetterSpacing.get(),
+        set: (v) => ReaderLetterSpacing.set(String(v) as ReturnType<typeof ReaderLetterSpacing.get>),
+    },
     {
         key: 'shelfLibraryPinsBox',
         group: AP,

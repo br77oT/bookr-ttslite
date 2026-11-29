@@ -9,6 +9,7 @@ export type ContextAction =
     | 'no-read'
     | 'no-read-rule'
     | 'note'
+    | 'minor-note'
     | 'find-picture'
     | 'copy'
     | 'copy-link'
@@ -18,13 +19,14 @@ export type ContextAction =
 // they inherit the menu's text tone and stay crisp at any zoom.
 const icon = (paths: React.ReactNode) => (
     <span className="context-icon">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
             {paths}
         </svg>
     </span>
 );
 
-const ITEMS: { action: ContextAction; label: string; icon: React.ReactNode }[] = [
+// null marks a divider between groups: playback · save · skip · copy · look up.
+const ITEMS: ({ action: ContextAction; label: string; icon: React.ReactNode } | null)[] = [
     { action: 'play-from-here', label: 'Play from here', icon: icon(<polygon points="6 4 20 12 6 20 6 4" />) },
     {
         action: 'move-play-position',
@@ -40,6 +42,7 @@ const ITEMS: { action: ContextAction; label: string; icon: React.ReactNode }[] =
             </>,
         ),
     },
+    null,
     { action: 'bookmark', label: 'Add Bookmark', icon: icon(<path d="M6 3h12a1 1 0 0 1 1 1v17l-7-4-7 4V4a1 1 0 0 1 1-1z" />) },
     {
         action: 'remember',
@@ -51,6 +54,7 @@ const ITEMS: { action: ContextAction; label: string; icon: React.ReactNode }[] =
             </>,
         ),
     },
+    null,
     {
         action: 'no-read',
         label: 'Do not read this',
@@ -83,16 +87,11 @@ const ITEMS: { action: ContextAction; label: string; icon: React.ReactNode }[] =
         ),
     },
     {
-        action: 'find-picture',
-        label: 'Find a picture…',
-        icon: icon(
-            <>
-                <rect x="3" y="3" width="18" height="18" rx="2" />
-                <circle cx="8.5" cy="8.5" r="1.5" />
-                <path d="m21 15-5-5L5 21" />
-            </>,
-        ),
+        action: 'minor-note',
+        label: 'Add minor note',
+        icon: icon(<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />),
     },
+    null,
     {
         action: 'copy',
         label: 'Copy Text',
@@ -110,6 +109,18 @@ const ITEMS: { action: ContextAction; label: string; icon: React.ReactNode }[] =
             <>
                 <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" />
                 <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" />
+            </>,
+        ),
+    },
+    null,
+    {
+        action: 'find-picture',
+        label: 'Find a picture…',
+        icon: icon(
+            <>
+                <rect x="3" y="3" width="18" height="18" rx="2" />
+                <circle cx="8.5" cy="8.5" r="1.5" />
+                <path d="m21 15-5-5L5 21" />
             </>,
         ),
     },
@@ -175,19 +186,23 @@ export default function SentenceContextMenu({
 
     return (
         <div ref={ref} className="notes-context-menu" style={pos ? { left: pos.left, top: pos.top } : { visibility: 'hidden' }}>
-            {ITEMS.map((item) => (
-                <button
-                    key={item.action}
-                    className="context-menu-item"
-                    data-action={item.action}
-                    onClick={() => {
-                        onAction(item.action);
-                        onClose();
-                    }}
-                >
-                    {item.icon} {item.action === 'no-read' ? <span className="context-noread-label">{noReadLabel(noReadState)}</span> : item.label}
-                </button>
-            ))}
+            {ITEMS.map((item, i) =>
+                item === null ? (
+                    <hr key={`sep-${i}`} className="context-menu-sep" />
+                ) : (
+                    <button
+                        key={item.action}
+                        className="context-menu-item"
+                        data-action={item.action}
+                        onClick={() => {
+                            onAction(item.action);
+                            onClose();
+                        }}
+                    >
+                        {item.icon} {item.action === 'no-read' ? <span className="context-noread-label">{noReadLabel(noReadState)}</span> : item.label}
+                    </button>
+                ),
+            )}
         </div>
     );
 }

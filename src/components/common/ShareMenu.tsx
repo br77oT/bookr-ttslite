@@ -22,6 +22,7 @@ import { Link } from 'react-router-dom';
 import { API } from '../../lib/api';
 import { announceShareChange, bookOf } from '../../lib/bookRegistry';
 import type { BookSummary, ShareLevel, SharingInfo } from '../../lib/types';
+import { confirmDialog } from '../../lib/dialog';
 
 export const SHARE_MENU_SEL = '.book-card, .book-spine, .book-front, .book-flat, .shelf-list-row, .board-item';
 
@@ -157,7 +158,7 @@ export default function ShareMenu() {
             setStatus({ text: 'Working…', bad: false });
             const data = await sharingInfo();
             if (level === 'public' && !data.page.enabled) {
-                const ok = confirm('Your public page is switched off, so a public link would 404.\n\nSwitch the page on and copy the link?');
+                const ok = await confirmDialog('Your public page is switched off, so a public link would 404.\n\nSwitch the page on and copy the link?');
                 if (!ok) {
                     setStatus({ text: '', bad: false });
                     return;

@@ -7,6 +7,8 @@
 
 import type { TermsController } from '../../hooks/useTerms';
 import { termCount, termSections } from '../../lib/terms';
+import PanelClose from './PanelClose';
+import { PANEL_ICON } from './panelIcons';
 
 export default function TermsSidebar({ open, terms }: { open: boolean; terms: TermsController }) {
     const { data } = terms;
@@ -16,7 +18,8 @@ export default function TermsSidebar({ open, terms }: { open: boolean; terms: Te
     return (
         <aside id="termsSidebar" className={`terms-sidebar${open ? '' : ' hidden'}`}>
             <div className="sidebar-header">
-                <span>Key Terms</span>
+                <PanelClose />
+                <span>{PANEL_ICON.terms} Key Terms</span>
                 <span id="termsCount" className="sidebar-count">
                     {scanned ? `(${total})` : ''}
                 </span>

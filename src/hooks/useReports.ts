@@ -28,6 +28,7 @@ import { SseError } from '../lib/sse';
 import { store } from '../lib/storage';
 import type { Report, ReportItem, ReportKind, ReportUnits } from '../lib/types';
 import type { MarginReportItem, MarginReports } from './useMargin';
+import { confirmDialog } from '../lib/dialog';
 
 export const REPORT_KIND_KEY = 'report-kind';
 export const REPORT_GROUP_SIZE_KEY = 'report-group-size';
@@ -230,7 +231,7 @@ export function useReports({ bookId, chapterIndex, getChapterTitle, visible }: A
         const index = chapterRef.current;
         const entry = (reports[String(index)] || {})[kind];
         if (!entry || !bookId) return;
-        if (!confirm(`Delete the ${reportKindMeta(kind).tab.toLowerCase()} report for "${titleRef.current(index)}"?`)) return;
+        if (!await confirmDialog(`Delete the ${reportKindMeta(kind).tab.toLowerCase()} report for "${titleRef.current(index)}"?`)) return;
         try {
             await API.deleteReport(bookId, index, kind);
             setReports((prev) => {

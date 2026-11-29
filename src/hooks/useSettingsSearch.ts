@@ -10,8 +10,21 @@ import { useCallback, useEffect, useState } from 'react';
 
 export const OPEN_SETTINGS_SEARCH_EVENT = 'bkr:open-settings-search';
 
-export function openSettingsSearch() {
+// Text typed before the dialog opened (the flyout's search field), handed
+// over once so the dialog starts with it instead of an empty box.
+let pendingQuery = '';
+
+/** Open the settings search, optionally with `query` already typed in. */
+export function openSettingsSearch(query = '') {
+    pendingQuery = query;
     document.dispatchEvent(new Event(OPEN_SETTINGS_SEARCH_EVENT));
+}
+
+/** The query the opener handed over, cleared once read. */
+export function takePendingSettingsQuery(): string {
+    const q = pendingQuery;
+    pendingQuery = '';
+    return q;
 }
 
 export function useSettingsSearch() {

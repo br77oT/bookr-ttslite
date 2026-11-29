@@ -23,7 +23,7 @@ type ColName = 'recent' | 'top' | 'pinned' | 'collections';
 export const booksKeepOpen = () => store.get(BOOKS_KEEP_OPEN_KEY) !== '0';
 
 const FOLD_ICON = (
-    <svg className="ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <svg className="ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
         <path d="m15 6-6 6 6 6" />
     </svg>
 );
@@ -272,7 +272,7 @@ export default function BooksFlyout({
                                 setTimeout(() => setReloading(false), 8000); // frame never answered
                             }}
                         >
-                            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                                 <polyline points="23 4 23 10 17 10" />
                                 <path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10" />
                             </svg>

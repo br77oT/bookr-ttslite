@@ -25,9 +25,9 @@ export function RailToggleButton() {
             aria-label="Show or hide the left rail"
             onClick={() => setHidden(!hidden)}
         >
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                <rect x="3" y="4" width="18" height="16" rx="2" />
-                <line x1="9" y1="4" x2="9" y2="20" />
+            {/* A plain chevron: points at the rail to tuck it away, away from it to bring it back */}
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <polyline points={hidden ? '9 6 15 12 9 18' : '15 6 9 12 15 18'} />
             </svg>
         </button>
     );
@@ -51,7 +51,7 @@ export function CornerButtons() {
                 aria-label="Show or hide the left rail and header"
                 onClick={() => setChromeHidden(!chromeHidden)}
             >
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                     <rect x="3" y="3" width="18" height="18" rx="2" />
                     <line x1="3" y1="9" x2="21" y2="9" />
                     <line x1="9" y1="9" x2="9" y2="21" />
@@ -65,7 +65,7 @@ export function CornerButtons() {
                 aria-label="Raise the bottom of the app"
                 onClick={() => setRaised(!raised)}
             >
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                     <polyline points="6 15 12 9 18 15" />
                     <line x1="4" y1="20" x2="20" y2="20" />
                 </svg>
@@ -85,7 +85,7 @@ export function ProgressBarsToggle() {
             aria-label="Show or hide the progress bars"
             onClick={() => setHidden(!hidden)}
         >
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                 <line x1="4" y1="8" x2="20" y2="8" />
                 <line x1="4" y1="16" x2="14" y2="16" />
             </svg>
@@ -104,7 +104,7 @@ export function TransportInfoToggle() {
             aria-label="Show or hide the chapter title and time remaining"
             onClick={() => setHidden(!hidden)}
         >
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                 <path d="M4 6h16" />
                 <path d="M4 12h12" />
                 <path d="M4 18h8" />
@@ -157,9 +157,13 @@ export function MiniPlayButton({ reader }: { reader: ReaderController }) {
                 else void reader.playerRef.current?.play();
             }}
         >
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round">
-                <polygon points="7 4 20 12 7 20 7 4" />
-                <line x1="3.2" y1="3.4" x2="3.2" y2="20.6" strokeWidth="2.6" strokeLinecap="round" />
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" strokeLinejoin="round">
+                {/* Bar + triangle span x 1.9–20.75, centred at 11.3: shift right to sit in the
+                    middle of the round button (plus a hair for the triangle's optical weight) */}
+                <g transform="translate(1 0)">
+                    <polygon points="7 4 20 12 7 20 7 4" />
+                    <line x1="3.2" y1="3.4" x2="3.2" y2="20.6" strokeLinecap="round" />
+                </g>
             </svg>
         </button>
     );

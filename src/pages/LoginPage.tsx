@@ -101,8 +101,8 @@ export default function LoginPage() {
             <div className="logo">
                 <svg className="logo-mark" viewBox="0 0 64 64" aria-hidden="true">
                     <g transform="translate(-4 -1)">
-                        <path fill="currentColor" d="M25.5 23.2 C19.5 20 13 20.3 9 22.7 L9 40.3 C13 38 19.5 38.3 25.5 41.8 Z" />
-                        <path fill="currentColor" d="M27.5 23.2 C33.5 20 40 20.3 44 22.7 L44 40.3 C40 38 33.5 38.3 27.5 41.8 Z" />
+                        <path fill="currentColor" d="M25.5 17.5 C19.5 14.3 13 14.6 9 17 L9 46 C13 43.7 19.5 44 25.5 47.5 Z" />
+                        <path fill="currentColor" d="M27.5 17.5 C33.5 14.3 40 14.6 44 17 L44 46 C40 43.7 33.5 44 27.5 47.5 Z" />
                         <path fill="none" stroke="currentColor" strokeWidth="3.4" strokeLinecap="round" d="M48.7 26.3 A8 8 0 0 1 48.7 37.7" />
                         <path fill="none" stroke="currentColor" strokeWidth="3.4" strokeLinecap="round" d="M51.5 23.5 A12 12 0 0 1 51.5 40.5" />
                     </g>

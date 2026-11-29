@@ -36,6 +36,7 @@ import {
 } from '../lib/learn';
 import { store } from '../lib/storage';
 import type { Book, Chapter } from '../lib/types';
+import { confirmDialog } from '../lib/dialog';
 
 export const LEARN_RAIL_EVENT = 'learn-rail-change';
 export const LEARN_RAIL_KEY = 'learn-rail';
@@ -209,7 +210,7 @@ export function useLearn(opts: UseLearnOptions) {
             const answered = bySection.length - bySection.filter((s) => !cached[String(s.index)]).length;
             let regenerate = false;
             if (force && answered) {
-                regenerate = window.confirm(
+                regenerate = await confirmDialog(
                     `Re-ask Claude about the ${answered} section${answered === 1 ? '' : 's'} already answered?\n\n` +
                         `OK = regenerate everything (${bySection.length} sections, about a minute each).\n` +
                         `Cancel = keep the cached answers and only fill in the rest.`,
@@ -217,7 +218,7 @@ export function useLearn(opts: UseLearnOptions) {
             }
             const toGenerate = regenerate ? bySection.length : bySection.length - answered;
             if (toGenerate) {
-                const ok = window.confirm(
+                const ok = await confirmDialog(
                     `Describe ${bySection.length} section${bySection.length === 1 ? '' : 's'} of code with Claude?\n\n` +
                         `${bySection.length - toGenerate} already answered (instant unless the text has changed), ` +
                         `${toGenerate} to generate — roughly a minute each.\n\n` +

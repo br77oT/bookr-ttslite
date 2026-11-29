@@ -1,11 +1,14 @@
 // @vitest-environment jsdom
 import { describe, expect, it } from 'vitest';
 import {
+    codeBlockKey,
     codeLineScore,
     detectCodeRuns,
+    elementLineScore,
     describeSnippet,
     groupSnippets,
     guessLanguage,
+    isLooseBlock,
     readsAsProse,
     snippetsFromHtml,
     titleFor,
@@ -137,5 +140,79 @@ describe('snippets', () => {
         expect(out[0].lines).toHaveLength(4);
         expect(out[0].sentenceIndex).toBe(2);
         expect(out[0].lang).toBe('Python');
+    });
+});
+
+describe('codeBlockKey', () => {
+    it('keys a one-line paragraph to its container, so sibling lines share a block', () => {
+        const root = document.createElement('div');
+        root.innerHTML = '<p><span class="sentence">a = 1</span></p><p><span class="sentence">b = 2</span></p><blockquote><span class="sentence">c</span></blockquote>';
+        const [a, b, c] = Array.from(root.querySelectorAll('.sentence'));
+        expect(codeBlockKey(a)).toBe(root);
+        expect(codeBlockKey(b)).toBe(root);
+        expect(codeBlockKey(c)?.tagName).toBe('BLOCKQUOTE');
+        expect(isLooseBlock(root)).toBe(true);
+        expect(isLooseBlock(codeBlockKey(c))).toBe(false);
+        expect(isLooseBlock('a')).toBe(false);
+    });
+
+    it('a sentence directly inside a container div keeps that div as its key', () => {
+        const root = document.createElement('div');
+        root.innerHTML = '<div class="page"><p>x</p><span class="sentence">loose</span></div>';
+        expect(codeBlockKey(root.querySelector('.sentence')!)?.className).toBe('page');
+    });
+
+    it('does not fill a loose block between its first and last statement', () => {
+        const root = document.createElement('div');
+        const line = (score: number) => ({ score, block: root });
+        expect(detectCodeRuns([line(1), line(0), line(0), line(0), line(1), line(1)]).size).toBe(0);
+        expect([...detectCodeRuns([line(1), line(1), line(1), line(0), line(0), line(0), line(1), line(1), line(1)])]).toEqual([0, 1, 2, 6, 7, 8]);
+    });
+
+    it('finds the listings in a one-paragraph-per-line chapter', () => {
+        const html =
+            '<p><span class="sentence" data-sentence="1">Now create the schemas.</span></p>' +
+            '<p><span class="sentence" data-sentence="2">File: app/schemas/projects.py</span></p>' +
+            '<p><span class="sentence" data-sentence="2">from datetime import datetime</span></p>' +
+            '<p><span class="sentence" data-sentence="2">from enum import StrEnum</span></p>' +
+            '<p><span class="sentence" data-sentence="2">class ProjectStatus(StrEnum):</span></p>' +
+            '<p><span class="sentence" data-sentence="3">active = "active"</span></p>' +
+            '<p><span class="sentence" data-sentence="4">This file creates one enum.</span></p>';
+        const snippets = snippetsFromHtml(html, 0);
+        expect(snippets).toHaveLength(1);
+        expect(snippets[0].lines).toEqual(['from datetime import datetime', 'from enum import StrEnum', 'class ProjectStatus(StrEnum):', 'active = "active"']);
+    });
+});
+
+describe('elementLineScore', () => {
+    it('reads a short split line as a whole, but never a paragraph of prose', () => {
+        const root = document.createElement('div');
+        root.innerHTML =
+            '<p><span class="sentence" id="a">active =</span> <span class="sentence" id="b">"active"</span></p>' +
+            '<p><span class="sentence" id="c">import this module when you need it.</span> <span class="sentence" id="d">' +
+            'It is the one that does the work, and the rest of the paragraph goes on for long enough to be unmistakably prose rather than a line of code.</span></p>';
+        expect(elementLineScore(root.querySelector('#a')!)).toBe(1);
+        expect(elementLineScore(root.querySelector('#b')!)).toBe(1);
+        expect(elementLineScore(root.querySelector('#d')!)).toBe(0);
+    });
+});
+
+describe('codeLineScore: bracketed list items', () => {
+    it('a code-shaped name with a trailing comma is code-ish; a word of dialogue is not', () => {
+        expect(codeLineScore('ProjectCreate,')).toBe(0.7);
+        expect(codeLineScore('project_status,')).toBe(0.7);
+        expect(codeLineScore('app.main,')).toBe(0.7);
+        expect(codeLineScore('Yes,')).toBe(0);
+        expect(codeLineScore('Maybe, maybe not')).toBe(0);
+    });
+});
+
+describe('codeLineScore: JSON entries', () => {
+    it('a quoted key with a value is code, however prose-like the value', () => {
+        expect(codeLineScore('"status": "ok",')).toBe(1);
+        expect(codeLineScore('"service": "fastapi-mcp-gateway",')).toBe(1);
+        expect(codeLineScore('"app_name": "FastAPI MCP Gateway",')).toBe(1);
+        expect(codeLineScore('"status":')).toBe(0);
+        expect(codeLineScore('"Fine," she said: it was not.')).toBe(0);
     });
 });

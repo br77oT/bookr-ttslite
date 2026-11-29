@@ -61,6 +61,13 @@ export function codeLineScore(text: string | null | undefined): number {
     if (/^#\s*\w/.test(t)) return /^#\s*\d+[.)]?\s*$/.test(t) ? 0.5 : 0.8;
     if (/^\/\/|^\/\*|^\*\s/.test(t)) return 0.8;
     for (const re of CODE_PATTERNS) if (re.test(t)) return 1;
+    // One name and a comma: an item of a bracketed list spread one per line
+    // (`from x import (` / `ProjectCreate,` / `)`). Only a name shaped like
+    // code — snake_case, dotted or CamelCase — so a one-word line of dialogue
+    // ("Yes,") stays prose.
+    if (/^[A-Za-z_][\w.]*,$/.test(t) && /_|\.|[a-z][A-Z]/.test(t)) return CODEY;
+    // One entry of a JSON object or dict spread one per line: `"status": "ok",`.
+    if (/^["'][^"'\n]+["']\s*:\s*\S/.test(t)) return 1;
     // Nothing structural matched: fall back to how symbol-dense it is. Prose
     // is mostly letters and spaces; code is full of ()[]{}=._:'".
     const symbols = (t.match(/[(){}[\]=_:;.'"<>|&/\\-]/g) || []).length;
@@ -68,6 +75,26 @@ export function codeLineScore(text: string | null | undefined): number {
     const identifier = /\w+_\w+|\w+\.\w+\(|\w+\(\)/.test(t);
     if (density > 0.14 && identifier && !/^[A-Z]/.test(t)) return 0.7;
     return 0;
+}
+
+/** A one-line paragraph longer than this is prose, whatever its spans say. */
+export const LINE_MAX = 120;
+
+/**
+ * A sentence element's code score, read from the whole line when that says
+ * code more surely: the extractor splits `active = "active"` into two spans
+ * (`active =` and `"active"`), neither of which looks like code on its own,
+ * and four such halves in a row would break a listing in two. Only a short
+ * paragraph counts as "the line" — a paragraph of prose is never one line.
+ */
+export function elementLineScore(el: Element): number {
+    const own = codeLineScore(el.textContent);
+    if (own >= 1) return own;
+    const line = el.closest('p, div');
+    if (!line || line.querySelector('p, div')) return own;
+    const text = (line.textContent || '').trim();
+    if (text === (el.textContent || '').trim() || text.length > LINE_MAX) return own;
+    return Math.max(own, codeLineScore(text));
 }
 
 export interface ScoredLine {
@@ -121,6 +148,7 @@ export function detectCodeRuns(items: ScoredLine[]): Set<number> {
     // *contains* a listing among lots of prose.
     const blocks = new Map<unknown, { n: number; strong: number; first: number; last: number }>();
     items.forEach((l, idx) => {
+        if (isLooseBlock(l.block)) return;
         const b = blocks.get(l.block) || { n: 0, strong: 0, first: -1, last: -1 };
         b.n++;
         if (l.score >= CODEY) {
@@ -137,10 +165,30 @@ export function detectCodeRuns(items: ScoredLine[]): Set<number> {
     return flagged;
 }
 
-/** Nearest cell/block — runs must not span structural boundaries. */
+/**
+ * Nearest cell/block — runs must not span structural boundaries. Below those,
+ * a sentence belongs to the container of the *line* it sits in: a book that
+ * stores every line of a listing as its own <p> (a PDF-converted EPUB) would
+ * otherwise put each line in a block of its own and never form a run.
+ */
 export const CODE_BLOCK_SEL = 'td, pre, blockquote, li, figure';
 export function codeBlockKey(el: Element): Element | null {
-    return el.closest(CODE_BLOCK_SEL) || el.parentElement;
+    const structural = el.closest(CODE_BLOCK_SEL);
+    if (structural) return structural;
+    const line = el.closest('p, div');
+    // A p/div with blocks of its own is a container, not a line.
+    if (!line || line.querySelector('p, div')) return el.parentElement;
+    return line.parentElement ?? line;
+}
+
+/**
+ * A key that is just "the lines' common parent" rather than a cell or a
+ * listing. Pass 2 of `detectCodeRuns` (fill a dense block end to end) is for
+ * cells; on a whole chapter body it would paint the prose between two
+ * listings as code.
+ */
+export function isLooseBlock(block: unknown): boolean {
+    return typeof Element !== 'undefined' && block instanceof Element && !block.matches(CODE_BLOCK_SEL);
 }
 
 // ---------------------------------------------------------------------------
@@ -285,7 +333,7 @@ export function tagCodeByText(elements: SentenceElement[]): number {
         // A prose bullet holding several inline names would otherwise read as
         // a run of three code lines inside one list item.
         if (isProseListItem(el)) continue;
-        lines.push({ data, el, len: text.length, score: codeLineScore(text), block: codeBlockKey(el) });
+        lines.push({ data, el, len: text.length, score: elementLineScore(el), block: codeBlockKey(el) });
     }
 
     const flagged = detectCodeRuns(lines);
@@ -472,9 +520,10 @@ export function snippetsFromHtml(html: string, chapterIndex: number): CodeSnippe
         .map((el) => ({
             text: (el.textContent || '').trim(),
             block: codeBlockKey(el),
+            score: elementLineScore(el),
             sentenceIndex: parseInt(el.dataset.sentence ?? '', 10),
         }))
         .filter((x) => x.text);
-    const flagged = detectCodeRuns(items.map((x) => ({ score: codeLineScore(x.text), block: x.block })));
+    const flagged = detectCodeRuns(items.map((x) => ({ score: x.score, block: x.block })));
     return groupSnippets(items, (i) => flagged.has(i), chapterIndex);
 }

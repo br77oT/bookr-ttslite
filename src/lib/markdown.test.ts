@@ -32,3 +32,23 @@ describe('renderMiniMarkdown', () => {
         expect(renderMiniMarkdown('\n\n')).toBe('');
     });
 });
+
+import { renderMarkdownDoc, looksLikeMarkdown } from './markdown';
+
+describe('renderMarkdownDoc', () => {
+    it('keeps heading levels and joins wrapped lines', () => {
+        expect(renderMarkdownDoc('---\ntitle: x\n---\n# Title\n\nline one\nline two\n\n## Sub')).toBe(
+            '<h1>Title</h1><p>line one line two</p><h2>Sub</h2>',
+        );
+    });
+    it('renders code, quotes, links and lists, escaping HTML', () => {
+        expect(renderMarkdownDoc('```\n<b>x</b>\n```\n> quoted **bold**\n\n- [a](http://x.y) `c*d*`\n- [js](javascript:alert(1))')).toBe(
+            '<pre><code>&lt;b&gt;x&lt;/b&gt;</code></pre><blockquote><p>quoted <strong>bold</strong></p></blockquote>' +
+                '<ul><li><a href="http://x.y">a</a> <code>c*d*</code></li><li><a href="#">js</a></li></ul>',
+        );
+    });
+    it('detects markdown but not prose', () => {
+        expect(looksLikeMarkdown('# Notes\n\n- one\n- two')).toBe(true);
+        expect(looksLikeMarkdown('Just a normal paragraph. Another sentence.')).toBe(false);
+    });
+});

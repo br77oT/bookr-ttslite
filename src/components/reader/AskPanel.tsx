@@ -95,7 +95,7 @@ export default function AskPanel({ ask }: { ask: AskController }) {
                         button that tries to start it when it is not. */}
                     <AiStatusPill id="askAiState" />
                     <button id="askCloseBtn" className="ask-close" type="button" aria-label="Close" onClick={ask.closeAsk}>
-                        <svg className="ico" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                        <svg className="ico" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                             <path d="m6 6 12 12" />
                             <path d="m18 6-12 12" />
                         </svg>

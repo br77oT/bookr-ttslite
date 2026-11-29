@@ -83,7 +83,8 @@ describe('the catalogue', () => {
     });
 
     it('covers the original catalogue bar the one control the port lacks', () => {
-        // 77 in reader-settings-search.js; showCoversBox (hide-book-covers) is not ported.
-        expect(ENTRIES.length).toBe(76);
+        // 77 in reader-settings-search.js; showCoversBox (hide-book-covers) is not ported,
+        // and notesUnderlineBox and notesHideMinor, readerLineHeight, readerLetterSpacing, readerFont, uiSkin, skinOwnsFont and uiFont are new here.
+        expect(ENTRIES.length).toBe(86);
     });
 });

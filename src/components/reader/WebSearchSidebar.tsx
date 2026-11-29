@@ -4,6 +4,7 @@
  */
 
 import type { WebSearchController } from '../../hooks/useWebSearch';
+import PanelClose from './PanelClose';
 
 const STATUS_TEXT: Record<string, string> = {
     searching: 'Searching…',
@@ -18,6 +19,7 @@ export default function WebSearchSidebar({ open, webSearch }: { open: boolean; w
     return (
         <aside id="webSearchSidebar" className={`websearch-sidebar${open ? '' : ' hidden'}${viewing ? ' viewing' : ''}`}>
             <div className="search-header">
+                <PanelClose />
                 <input
                     ref={webSearch.inputRef}
                     type="text"
@@ -31,7 +33,7 @@ export default function WebSearchSidebar({ open, webSearch }: { open: boolean; w
                     }}
                 />
                 <button id="webSearchBtn" className="websearch-go" title="Search" onClick={() => void webSearch.search(webSearch.query)}>
-                    <svg className="ico" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                    <svg className="ico" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                         <circle cx="10.5" cy="10.5" r="6.5" />
                         <path d="m20 20-4.8-4.8" />
                     </svg>

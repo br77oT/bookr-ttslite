@@ -3,9 +3,9 @@
   <rect x="0" y="0" width="64" height="64" rx="14" fill="#2A3D60"/>
 
   <!-- Open book (two pages meeting at the spine) -->
-  <path d="M26.5 23 C20 19.5 13 20 9 22.5 L9 40.5 C13 38 20 38.5 26.5 42 Z" fill="#F7C51E"/>
-  <path d="M26.5 23 C33 19.5 40 20 44 22.5 L44 40.5 C40 38 33 38.5 26.5 42 Z" fill="#F7C51E"/>
-  <line x1="26.5" y1="23" x2="26.5" y2="42" stroke="#2A3D60" stroke-width="2.2" stroke-linecap="round"/>
+  <path d="M26.5 17.5 C20 14 13 14.5 9 17 L9 46 C13 43.5 20 44 26.5 47.5 Z" fill="#F7C51E"/>
+  <path d="M26.5 17.5 C33 14 40 14.5 44 17 L44 46 C40 43.5 33 44 26.5 47.5 Z" fill="#F7C51E"/>
+  <line x1="26.5" y1="17.5" x2="26.5" y2="47.5" stroke="#2A3D60" stroke-width="2.2" stroke-linecap="round"/>
 
   <!-- Sound waves (read-aloud / TTS) -->
   <g fill="none" stroke="#F7C51E" stroke-width="3.4" stroke-linecap="round">

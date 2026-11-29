@@ -31,4 +31,4 @@ export function tocTitleOf(btn: Element): string {
         .trim();
 }
 
-export type RemoteReason = 'hello' | 'play' | 'pause' | 'seek' | 'sentence' | 'state' | 'speed' | 'volume' | 'mute' | 'note';
+export type RemoteReason = 'hello' | 'bye' | 'play' | 'pause' | 'seek' | 'sentence' | 'state' | 'speed' | 'volume' | 'mute' | 'note';

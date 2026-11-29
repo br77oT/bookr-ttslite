@@ -264,6 +264,26 @@ describe('isSkipped', () => {
     });
 });
 
+describe('wrap hyphens', () => {
+    it('joinWrappedWords mends a word split by a typesetter wrap hyphen', () => {
+        const p = player();
+        expect(p.joinWrappedWords('order, necessitat\u2010 ing data')).toBe('order, necessitating data');
+        expect(p.joinWrappedWords('new tech\u2010\n nologies')).toBe('new technologies');
+        expect(p.joinWrappedWords('soft\u00ad ware and soft\u00adware')).toBe('software and software');
+        // A real hyphenated compound keeps its hyphen, as does an ASCII one.
+        expect(p.joinWrappedWords('well\u2010known')).toBe('well\u2010known');
+        expect(p.joinWrappedWords('well- known')).toBe('well- known');
+        expect(p.joinWrappedWords('x\u2010 1')).toBe('x\u2010 1');
+    });
+
+    it('speechText speaks the mended word', () => {
+        const p = player();
+        expect(p.speechText(s('Transformers use encodings, necessitat\u2010 ing data preparation.'))).toBe(
+            'Transformers use encodings, necessitating data preparation.',
+        );
+    });
+});
+
 describe('code reading', () => {
     it('plainCodeText strips brackets and terminators but keeps operators', () => {
         const p = player();

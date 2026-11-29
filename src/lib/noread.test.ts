@@ -6,12 +6,14 @@ import {
     fromLocal,
     isDuplicateRule,
     isMarked,
+    modeWord,
     norm,
     reconcile,
     ruleFor,
     ruleHits,
     ruleLabel,
     ruleMatches,
+    sectionCover,
     seedFromText,
     sortMarks,
     stateOf,
@@ -231,5 +233,70 @@ describe('persistence', () => {
         expect(pushLocal).toBe(false);
         expect(record.marks.map((m) => m.id)).toEqual(['s']);
         expect(record.rules.map((r) => r.id)).toEqual(['g']);
+    });
+});
+
+describe('section rules', () => {
+    const section = (text = "What's New in This Chapter") => rule({ id: 'sec', text, mode: 'section' });
+    // A chapter shaped like Fluent Python's: the chapter title and its
+    // sections are all h1, with a "Note" box (h6) inside the one to skip.
+    const chapter = (): Sentence[] => [
+        { index: 10, text: 'Chapter 3.', heading: { id: 0, level: 1, text: 'Chapter 3. Dictionaries and Sets' } },
+        { index: 11, text: 'Dictionaries and Sets', heading: { id: 0, level: 1, text: 'Chapter 3. Dictionaries and Sets' } },
+        { index: 12, text: 'Opening paragraph.' },
+        { index: 13, text: 'What’s New in This Chapter', heading: { id: 1, level: 1, text: 'What’s New in This Chapter' } },
+        { index: 14, text: 'Most changes in this second edition cover mappings.' },
+        { index: 15, text: 'Note', heading: { id: 2, level: 6, text: 'Note' } },
+        { index: 16, text: 'A note inside the section.' },
+        { index: 17, text: 'Modern dict Syntax', heading: { id: 3, level: 1, text: 'Modern dict Syntax' } },
+        { index: 18, text: 'Back to being read.' },
+    ];
+
+    it('norm folds typographic quotes so a typed apostrophe matches the book’s', () => {
+        expect(norm('What’s “New”')).toBe('what\'s "new"');
+    });
+
+    it('covers the heading and everything under it up to the next heading of the same level', () => {
+        const cover = sectionCover([section()], chapter());
+        expect([...cover.keys()]).toEqual([13, 14, 15, 16]);
+    });
+
+    it('a deeper heading does not end the run; a shallower one does', () => {
+        const data: Sentence[] = [
+            { index: 1, text: 'Sub', heading: { id: 0, level: 2, text: 'Sub' } },
+            { index: 2, text: 'inside' },
+            { index: 3, text: 'Deeper', heading: { id: 1, level: 3, text: 'Deeper' } },
+            { index: 4, text: 'still inside' },
+            { index: 5, text: 'Top', heading: { id: 2, level: 1, text: 'Top' } },
+            { index: 6, text: 'outside' },
+        ];
+        expect([...sectionCover([section('Sub')], data).keys()]).toEqual([1, 2, 3, 4]);
+    });
+
+    it('applyVerdict silences the section with the rule as the reason, and ruleHits counts it', () => {
+        const data = chapter();
+        applyVerdict({ marks: [], rules: [section()] }, 0, data);
+        expect(data.filter((s) => s.noRead).map((s) => s.index)).toEqual([13, 14, 15, 16]);
+        expect(data[3].noReadWhy).toBe("in the section “What's New in This Chapter”");
+        expect(ruleHits(section(), chapter())).toBe(4);
+        expect(ruleHits(section(), [])).toBeNull();
+    });
+
+    it('a disabled section rule silences nothing, and section rules never match plain lines', () => {
+        expect(sectionCover([{ ...section(), enabled: false }], chapter()).size).toBe(0);
+        expect(ruleFor([section('Most changes')], 'Most changes in this edition')).toBeNull();
+    });
+
+    it('stateOf reports a sentence inside a skipped section as caught by a rule', () => {
+        const rec = { marks: [], rules: [section()] };
+        expect(stateOf(rec, 0, 14, 0, chapter())).toBe('rule');
+        expect(stateOf(rec, 0, 18, 0, chapter())).toBeNull();
+    });
+
+    it('buildRule keeps the section mode and modeWord / ruleLabel spell it', () => {
+        const r = buildRule([], { text: 'Further Reading', mode: 'section' });
+        expect(r).toMatchObject({ mode: 'section' });
+        expect(modeWord('section')).toBe('section');
+        expect(ruleLabel({ mode: 'section', text: 'Further Reading' })).toBe('in the section “Further Reading”');
     });
 });

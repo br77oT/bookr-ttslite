@@ -1,5 +1,6 @@
 import type { RememberItem } from '../../lib/types';
 import { formatStamp } from './NotesSidebars';
+import PanelClose from './PanelClose';
 
 /**
  * Things to Remember: selections worth committing to memory, destined to
@@ -22,8 +23,9 @@ export default function RememberSidebar({
     return (
         <aside className={`remember-sidebar${open ? '' : ' hidden'}`}>
             <div className="sidebar-header">
+                <PanelClose />
                 <span>
-                    <svg className="ico" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                    <svg className="ico" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                         <path d="M9.2 17h5.6" />
                         <path d="M10 21h4" />
                         <path d="M12 3a6 6 0 0 1 3.6 10.8c-.5.4-.8 1-.8 1.6H9.2c0-.6-.3-1.2-.8-1.6A6 6 0 0 1 12 3z" />
@@ -61,8 +63,8 @@ export default function RememberSidebar({
             </div>
             {remember.length === 0 && (
                 <p id="noRemember" className="toc-empty">
-                    Nothing yet. Select some text and press <kbd>r</kbd>
-                    <kbd>r</kbd>, or right-click it and choose “Add to Things to Remember”.
+                    Nothing here. <kbd>r</kbd>
+                    <kbd>r</kbd> and “Add to Things to Remember” now write a note filed under Thing to remember — find them in the Notes panel or the Note categories flyout.
                 </p>
             )}
         </aside>

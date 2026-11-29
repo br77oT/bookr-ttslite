@@ -17,9 +17,9 @@ export const SHELF_SHOW_MAX = 400;
 
 export const uid = () => 'g' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 
-/** One card per book (or file) per group. */
-export const itemKey = (it: ArrangeItem) => (it.bookId ? `b:${it.bookId}` : `f:${it.path}`);
-export const sameItem = (a: ArrangeItem, b: ArrangeItem) => (a.bookId ? a.bookId === b.bookId : a.path === b.path);
+/** One card per book (or file, or wish) per group. */
+export const itemKey = (it: ArrangeItem) => (it.bookId ? `b:${it.bookId}` : it.wishId ? `w:${it.wishId}` : `f:${it.path}`);
+export const sameItem = (a: ArrangeItem, b: ArrangeItem) => itemKey(a) === itemKey(b);
 
 /** A layout name as typed: trimmed, single-spaced, at most 80 characters. */
 export function cleanLayoutName(raw: string | null | undefined): string {
@@ -39,10 +39,10 @@ export function normalizeLayout(saved: unknown): ArrangeLayout {
     };
 }
 
-/** How many groups hold this book (by id) or file (by path). */
+/** How many groups hold this book (by id), file (by path) or wish (by id). */
 export function placedCount(groups: ArrangeGroup[], key: string): number {
     let n = 0;
-    for (const g of groups) for (const it of g.items) if (it.bookId === key || it.path === key) n++;
+    for (const g of groups) for (const it of g.items) if (it.bookId === key || it.path === key || it.wishId === key) n++;
     return n;
 }
 
@@ -51,7 +51,7 @@ export function placedCount(groups: ArrangeGroup[], key: string): number {
 export type ShelfSort = 'title' | 'added' | 'added-old' | 'opened' | 'author';
 
 export interface ShelfEntry {
-    kind: 'book' | 'file';
+    kind: 'book' | 'file' | 'wish';
     key: string;
     title: string;
     author: string;
@@ -176,6 +176,15 @@ export function newGroupSpot(
     return { x, y };
 }
 
+export const wishId = () => 'w' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+
+/** A wish as typed: title required (single-spaced, ≤300), author optional (≤200). */
+export function cleanWish(title: string | null | undefined, author: string | null | undefined): { title: string; author: string } | null {
+    const t = (title ?? '').trim().replace(/\s+/g, ' ').slice(0, 300);
+    if (!t) return null;
+    return { title: t, author: (author ?? '').trim().replace(/\s+/g, ' ').slice(0, 200) };
+}
+
 export function makeGroup(opts: Partial<ArrangeGroup> & { items?: ArrangeItem[] }): ArrangeGroup {
     return {
         id: uid(),
@@ -201,6 +210,7 @@ export const DRAG_MIME = 'application/x-arrange';
 export type DragPayload =
     | { kind: 'book'; bookId: string }
     | { kind: 'file'; path: string; name?: string }
+    | { kind: 'wish'; wishId: string }
     | { kind: 'card'; groupId: string; index: number }
     | { kind: 'multi'; items: DragPayload[] };
 
@@ -236,6 +246,10 @@ export function dropItems(
         if (d.kind === 'file') {
             if (!d.path || (targetGroup && targetGroup.items.some((it) => it.path === d.path))) return null;
             return { path: d.path, name: d.name || '', note: '' };
+        }
+        if (d.kind === 'wish') {
+            if (!d.wishId || (targetGroup && targetGroup.items.some((it) => it.wishId === d.wishId))) return null;
+            return { wishId: d.wishId, note: '' };
         }
         if (d.kind === 'card') {
             const from = next.find((g) => g.id === d.groupId);

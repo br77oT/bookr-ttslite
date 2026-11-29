@@ -12,15 +12,16 @@ import type { AskSidebarTurn } from '../../lib/aiText';
 import { renderMiniMarkdown } from '../../lib/markdown';
 import AiStatusPill from './AiStatusPill';
 import { LearnRailButton } from './LearnRail';
+import PanelClose from './PanelClose';
 
 export const ASK_ICON = (
-    <svg className="ico" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <svg className="ico" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
         <path d="M20 4.5H4a1.5 1.5 0 0 0-1.5 1.5v8A1.5 1.5 0 0 0 4 15.5h3v4l4.5-4H20a1.5 1.5 0 0 0 1.5-1.5V6A1.5 1.5 0 0 0 20 4.5z" />
     </svg>
 );
 
 const RAIL_ASK_ICON = (
-    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round">
         <path d="M20 4.5H4a1.5 1.5 0 0 0-1.5 1.5v8A1.5 1.5 0 0 0 4 15.5h3v4l4.5-4H20a1.5 1.5 0 0 0 1.5-1.5V6A1.5 1.5 0 0 0 20 4.5z" />
         <path d="M9.6 8.4a2.4 2.4 0 1 1 2.9 2.4v1" />
         <path d="M12.5 13.4h.01" />
@@ -35,6 +36,7 @@ export function AskRailButton({ ask, active, onClick }: { ask: AskController; ac
             active={active}
             title="Ask — the questions you have asked about this book, and the answers"
             ariaLabel="Ask conversation"
+            label="Ask"
             badge={ask.sidebar.badge || null}
             onClick={onClick}
         >
@@ -91,17 +93,15 @@ export default function AskSidebar({ open, ask, onNavigate }: Props) {
     return (
         <aside id="askSidebar" className={`ask-sidebar${open ? '' : ' hidden'}`} aria-label="Ask conversation">
             <div className="sidebar-header">
+                <PanelClose />
                 <span>{ASK_ICON} Ask</span>
+                <label className="ask-sidebar-scope" title="Show questions from the whole book, not just this section">
+                    <input type="checkbox" id="askSidebarAllSections" checked={ask.allSections} onChange={(e) => ask.setAllSections(e.target.checked)} /> Whole book
+                </label>
                 <span id="askSidebarCount" className="sidebar-count">
                     {sidebar.count}
                 </span>
                 <AiStatusPill id="askSidebarAiState" />
-            </div>
-            <div className="ask-sidebar-actions">
-                <span className="ask-sidebar-scope-label">Showing</span>
-                <label className="ask-sidebar-scope">
-                    <input type="checkbox" id="askSidebarAllSections" checked={ask.allSections} onChange={(e) => ask.setAllSections(e.target.checked)} /> Whole book
-                </label>
             </div>
             <div id="askSidebarList" className="ask-sidebar-list" ref={listRef}>
                 {sidebar.groups.map(([chapterIndex, turns]) => {

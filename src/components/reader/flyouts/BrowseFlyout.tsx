@@ -18,6 +18,9 @@ export function syncFrameGlass(frame: HTMLIFrameElement | null, on: boolean) {
     }
 }
 
+/** sessionStorage: the next reader page opens the Files flyout again. */
+export const BROWSE_REOPEN_KEY = 'browse-flyout-reopen';
+
 /**
  * The /browse page in a frame, full width like the shelf, so a book on disk
  * can be found and imported without leaving the one being read. Always
@@ -46,6 +49,22 @@ export default function BrowseFlyout({ open, style, onClose }: { open: boolean; 
     }, [open, src]);
 
     useEffect(() => syncFrameGlass(frameRef.current, glass), [glass]);
+
+    // A book picked in the frame navigates this window to its reader, a full
+    // page load that drops the flyout; a same-tab flag asks the next reader
+    // page to open it again (ReaderPage reads it on mount).
+    useEffect(() => {
+        const onHide = () => {
+            if (!openRef.current) return;
+            try {
+                sessionStorage.setItem(BROWSE_REOPEN_KEY, '1');
+            } catch {
+                /* private mode */
+            }
+        };
+        window.addEventListener('pagehide', onHide);
+        return () => window.removeEventListener('pagehide', onHide);
+    }, []);
 
     useEffect(() => {
         const onMessage = (e: MessageEvent) => {

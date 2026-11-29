@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { API } from '../lib/api';
 import { store } from '../lib/storage';
 import type { SentenceElement } from '../lib/decorations';
+import { loadCategories, rememberCategoryId, saveCategories } from '../lib/noteCategories';
 import {
     addRememberEntry,
     coversSentence,
@@ -12,6 +13,7 @@ import {
     purgeFromTrash as purgeRow,
     reconcileRecords,
     restoreFromTrash as restoreRow,
+    toggleReaction,
 } from '../lib/notesRecord';
 import type { Bookmark, Note, NotesRecord, RememberItem, TrashItem, TrashKind } from '../lib/types';
 
@@ -23,7 +25,8 @@ export interface UseNotesOptions {
     onFindPicture?: (note: Note, subject: string) => void;
 }
 
-type NoteProvenance = { quiet?: boolean } & Partial<Pick<Note, 'source' | 'sessionId' | 'role' | 'media'>>;
+// Also the quote and extent, when the note is about a selection rather than the whole sentence.
+type NoteProvenance = { quiet?: boolean } & Partial<Pick<Note, 'source' | 'sessionId' | 'role' | 'media' | 'text' | 'context' | 'sentenceEndIndex' | 'minor'>>;
 
 const newId = () => String(Date.now());
 const nowIso = () => new Date().toISOString();
@@ -273,6 +276,42 @@ export function useNotes(bookId: string, getChapterTitle: (idx: number) => strin
     );
 
     /**
+     * "Remember this": a note filed under Things to Remember. The words to
+     * remember are the note itself — the exact selection, or the sentence(s)
+     * when nothing narrower was picked — and the sentence(s) it came from
+     * are kept as the quote. The same words twice in one section are not
+     * written twice.
+     */
+    const addRememberNote = useCallback(
+        ({ chapterIndex, sentenceIndex, sentenceEndIndex, text, context }: { chapterIndex: number; sentenceIndex: number; sentenceEndIndex?: number; text: string; context?: string }): 'added' | 'duplicate' | 'empty' => {
+            const body = (text || '').trim().substring(0, 600);
+            if (!body) return 'empty';
+            const cats = loadCategories();
+            const { id: category, list } = rememberCategoryId(cats);
+            if (list !== cats) saveCategories(list);
+            const cur = recRef.current;
+            if (cur.notes.some((n) => n.category === category && n.chapterIndex === chapterIndex && (n.note || '').trim() === body)) {
+                toast('Already in Things to Remember');
+                return 'duplicate';
+            }
+            pushNote({
+                id: newId(),
+                chapterIndex,
+                sentenceIndex,
+                sentenceEndIndex: sentenceEndIndex ?? sentenceIndex,
+                text: (context || text).trim().substring(0, 500),
+                note: body,
+                category,
+                chapterTitle: titleRef.current(chapterIndex),
+                createdAt: nowIso(),
+            });
+            toast('Added to Things to Remember');
+            return 'added';
+        },
+        [pushNote, toast],
+    );
+
+    /**
      * Save a note straight against a sentence, with no modal in between — what
      * the margin does. Same record as any other note, so it shows up in the
      * sidebar and syncs like the rest.
@@ -297,7 +336,7 @@ export function useNotes(bookId: string, getChapterTitle: (idx: number) => strin
                 // e.g. { source: 'photoread', sessionId } — provenance the caller wants kept
                 ...provenance,
             });
-            if (!quiet) toast('Note saved');
+            if (!quiet) toast(provenance.minor ? 'Minor note saved' : 'Note saved');
             return note;
         },
         // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -315,6 +354,41 @@ export function useNotes(bookId: string, getChapterTitle: (idx: number) => strin
             const updated: Note = { ...note, note: body, updatedAt: nowIso() };
             commit({ ...cur, notes: cur.notes.map((n) => (n.id === id ? updated : n)) });
             return updated;
+        },
+        [commit],
+    );
+
+    /** Flip one emoji reaction on a note. A reaction is on or off, never counted. */
+    const toggleNoteReaction = useCallback(
+        (id: string, emoji: string) => {
+            const cur = recRef.current;
+            const note = cur.notes.find((n) => n.id === id);
+            if (!note) return;
+            const updated: Note = { ...note, reactions: toggleReaction(note.reactions, emoji) };
+            if (updated.reactions!.length === 0) delete updated.reactions;
+            commit({ ...cur, notes: cur.notes.map((n) => (n.id === id ? updated : n)) });
+        },
+        [commit],
+    );
+
+    /**
+     * File a note under a category and/or give it a colour of its own. A field
+     * left out is kept; null takes it off (an uncoloured note wears its
+     * category's colour).
+     */
+    const setNoteTag = useCallback(
+        (id: string, tag: { category?: string | null; color?: string | null }) => {
+            const cur = recRef.current;
+            const note = cur.notes.find((n) => n.id === id);
+            if (!note) return;
+            const updated: Note = { ...note };
+            for (const key of ['category', 'color'] as const) {
+                if (!(key in tag)) continue;
+                const v = tag[key];
+                if (v) updated[key] = v;
+                else delete updated[key];
+            }
+            commit({ ...cur, notes: cur.notes.map((n) => (n.id === id ? updated : n)) });
         },
         [commit],
     );
@@ -520,12 +594,15 @@ export function useNotes(bookId: string, getChapterTitle: (idx: number) => strin
         getBookmarksForChapter,
 
         addRemember,
+        addRememberNote,
         removeRemember,
         getRememberForChapter,
 
         addNote,
         addNoteForSentence,
         updateNote,
+        toggleNoteReaction,
+        setNoteTag,
         removeNote,
         getNotesForChapter,
         noteById,

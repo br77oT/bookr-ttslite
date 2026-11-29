@@ -4,6 +4,7 @@ import { FixApi, type FixAffected } from '../lib/apiPages';
 import { setPageTitle } from '../lib/config';
 import { usePageClass } from '../hooks/usePageClass';
 import TopNav from '../components/common/TopNav';
+import { confirmDialog } from '../lib/dialog';
 
 /** Repairs (/fix): code listings that were imported without sentence wrappers. */
 export default function FixPage() {
@@ -74,7 +75,7 @@ export default function FixPage() {
     async function fixAll() {
         if (!affected.length) return;
         if (
-            !confirm(
+            !await confirmDialog(
                 `Re-process ${affected.length} book(s)? Bookmarks, notes and saved positions in those books will point a little way off afterwards.`,
             )
         )

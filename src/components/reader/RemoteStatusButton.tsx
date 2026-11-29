@@ -1,7 +1,7 @@
 /**
  * Phone-remote relay indicator (port of public/js/reader-remote-status.js).
  *
- * The relay (the BookrRemoteControl project, its own server on :17674) is
+ * The relay (the Bookr_AndroidAppToControlPC project, its own server on :17674) is
  * optional and separate, so when it is down the phone simply stops working
  * with nothing on screen to say why. This puts a light in the reader header:
  * green when the relay answers /health, red when it does not, and a click
@@ -15,10 +15,11 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { API } from '../../lib/api';
 import { isLocalhost } from '../../lib/config';
+import { RELAY_PORT } from '../../hooks/useRemoteBridge';
 
 const POLL_MS = 20000;
 const TOAST_MS = 4000;
-const DEFAULT_PORT = 17674;
+const DEFAULT_PORT = RELAY_PORT;
 
 interface RemoteState {
     installed: boolean;

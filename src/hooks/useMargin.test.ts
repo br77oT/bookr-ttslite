@@ -3,17 +3,20 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { MarginController, firstLine, settingOn } from './useMargin';
 import { BookmarkGutterController } from './useBookmarkGutter';
 import type { NotesController } from './useNotes';
-import type { Note } from '../lib/types';
+import type { Bookmark, Note } from '../lib/types';
 
 // jsdom has no layout: every box is 0×0 at (0,0). The controllers are
 // exercised for what they build and wire, not where they put it.
 
-function fakeNotes(notes: Note[] = []) {
+const BM: Bookmark = { id: 'b1', chapterIndex: 0, sentenceIndex: 2, text: 'Second line', createdAt: '' };
+
+function fakeNotes(notes: Note[] = [], bookmarks: Bookmark[] = []) {
     return {
         getNotesForChapter: vi.fn(() => notes),
-        getBookmarksForChapter: vi.fn(() => [{ id: 'b1', chapterIndex: 0, sentenceIndex: 2, text: 'Second line', createdAt: '' }]),
+        getBookmarksForChapter: vi.fn(() => bookmarks),
         addNoteForSentence: vi.fn(),
         updateNote: vi.fn(),
+        toggleNoteReaction: vi.fn(),
         removeNote: vi.fn(),
         removeBookmark: vi.fn(),
         findPictureFor: vi.fn(),
@@ -128,6 +131,20 @@ describe('MarginController', () => {
         expect((anchor as HTMLElement).scrollIntoView).toHaveBeenCalled();
     });
 
+    it('draws a bookmark card beside its sentence: × removes it, its quote opens the composer', () => {
+        const notes = fakeNotes([], [BM]);
+        const { c, L } = make(notes);
+        c.setEnabled(true);
+        const card = L.column.querySelector<HTMLElement>('.margin-bookmark')!;
+        expect(card.querySelector('.margin-bookmark-label')!.textContent).toBe('Bookmark');
+        expect(card.querySelector('.margin-note-quote')!.textContent).toBe('“Second line”');
+        expect(L.empty!.classList.contains('hidden')).toBe(true);
+        card.querySelector<HTMLElement>('.margin-note-quote')!.click();
+        expect(L.column.querySelector('.margin-compose')).not.toBeNull();
+        card.querySelector<HTMLButtonElement>('.margin-note-del')!.click();
+        expect(notes.removeBookmark).toHaveBeenCalledWith('b1');
+    });
+
     it('shows the empty hint only with notes on and none written', () => {
         const { c, L } = make();
         c.setEnabled(true);
@@ -161,6 +178,20 @@ describe('MarginController', () => {
         area2.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
         expect(notes.addNoteForSentence).toHaveBeenCalledTimes(1);
         expect(L.column.querySelector('.margin-compose')).toBeNull();
+    });
+
+    it("a note about a selection (the context menu's Add Note) keeps the phrase and the run of sentences", () => {
+        const notes = fakeNotes();
+        const { c, L } = make(notes);
+        const anchor = L.contentViewer.querySelector('[data-sentence="1"]')!;
+        const draft = { text: 'Mara', context: 'whole sentence', sentenceEndIndex: 2 };
+        expect(c.addNoteFor(anchor as never, 10, draft)).toBe(true);
+        expect(c.enabled).toBe(true); // the margin opens for it
+        expect(L.column.querySelector('.margin-compose .margin-note-quote')!.textContent).toBe('“Mara”');
+        const area = L.column.querySelector<HTMLTextAreaElement>('.margin-compose-text')!;
+        area.value = 'who is she';
+        area.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+        expect(notes.addNoteForSentence).toHaveBeenCalledWith(anchor, 'who is she', draft);
     });
 
     it('does not save a blank note, and blur saves what was typed', () => {
@@ -213,13 +244,13 @@ describe('MarginController', () => {
         expect(localStorage.getItem('margin-nouns')).toBe('1');
         expect(L.column.classList.contains('hidden')).toBe(false);
         expect(L.column.classList.contains('margin-nouns-on')).toBe(true);
-        expect(L.column.querySelector('.margin-notes-label')!.textContent).toBe('names');
+        expect(L.column.querySelector('.margin-notes-label')!.textContent).toBe('Names');
         const names = Array.from(L.nounsLayer!.querySelectorAll('.margin-noun-name'), (n) => n.textContent);
         // Sentence 1 at 0px, sentence 2 at 20px: two rows, with Kovacs on both
         expect(names).toEqual(['Kovacs', 'Mara', 'Kovacs']);
         expect(L.nounsLayer!.querySelectorAll('.margin-noun').length).toBe(2);
         c.setEnabled(true);
-        expect(L.column.querySelector('.margin-notes-label')!.textContent).toBe('notes');
+        expect(L.column.querySelector('.margin-notes-label')!.textContent).toBe('Notes');
     });
 
     it('draws report cards with level classes, sharing the column', () => {
@@ -232,7 +263,7 @@ describe('MarginController', () => {
         expect(cards.length).toBe(1); // the one with no line on this page is left out
         expect(cards[0].classList.contains('level-2')).toBe(true);
         expect(cards[0].querySelector('.margin-report-title')!.textContent).toBe('Point');
-        expect(L.column.querySelector('.margin-notes-label')!.textContent).toBe('summaries');
+        expect(L.column.querySelector('.margin-notes-label')!.textContent).toBe('Summaries');
         expect(document.body.classList.contains('margin-notes-open')).toBe(true);
     });
 
@@ -279,7 +310,7 @@ describe('MarginController', () => {
 describe('BookmarkGutterController', () => {
     it('draws a flag per bookmark with a line and the title, toggling the body class', () => {
         const L = dom();
-        const notes = fakeNotes();
+        const notes = fakeNotes([], [BM]);
         const toast = vi.fn();
         const onAnnotate = vi.fn();
         const c = new BookmarkGutterController(() => ({ notes, getChapterIndex: () => 0, onAnnotate, toast, onChange: vi.fn() }), {

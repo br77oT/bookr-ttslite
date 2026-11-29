@@ -5,6 +5,8 @@ import { AvatarStyle, setPageTitle, tts } from '../lib/config';
 import { Icon } from '../lib/icons';
 import { useVoices, VoiceOptions } from '../hooks/useVoices';
 import type { Book, MultivoiceCharacter } from '../lib/types';
+import { confirmDialog } from '../lib/dialog';
+import { appToast } from '../lib/toast';
 
 // Multivoice settings page. Port of public/multivoice.html + js/multivoice.js.
 // Lists every detected character in the book with inferred gender/age, avatar,
@@ -103,7 +105,7 @@ export default function MultivoicePage() {
             try {
                 await API.saveMultivoice(bookId, { enabled: nextEnabled, voiceAssignments: cleaned });
             } catch (err) {
-                alert('Save failed: ' + (err as Error).message);
+                appToast('Save failed: ' + (err as Error).message);
             }
         },
         [bookId, enabled],
@@ -133,7 +135,7 @@ export default function MultivoicePage() {
             const url = r.avatar + '?t=' + Date.now(); // bust cache
             setCharacters((list) => list.map((x) => (x.name === c.name ? { ...x, avatar: url } : x)));
         } catch (err) {
-            alert('Avatar generation failed: ' + (err as Error).message);
+            appToast('Avatar generation failed: ' + (err as Error).message);
         }
         setBusy(null);
     }
@@ -155,7 +157,7 @@ export default function MultivoicePage() {
             previewAudio.current = new Audio(URL.createObjectURL(blob));
             void previewAudio.current.play();
         } catch (err) {
-            alert('Preview failed: ' + (err as Error).message);
+            appToast('Preview failed: ' + (err as Error).message);
         }
         setBusy(null);
     }
@@ -164,7 +166,7 @@ export default function MultivoicePage() {
     // Keeps existing manual voice picks.
     function autoAssign() {
         if (!voices.voices.length) {
-            alert('TTS server not reachable — no voices to assign.');
+            appToast('TTS server not reachable — no voices to assign.');
             return;
         }
         const pools: Record<string, typeof voices.voices> = {
@@ -187,13 +189,13 @@ export default function MultivoicePage() {
     }
 
     // Clear every character's voice (gender/age overrides and avatars survive)
-    function resetVoices() {
+    async function resetVoices() {
         const count = Object.values(assignments).filter((a) => a.voiceId).length;
         if (!count) {
-            alert('No voices are assigned.');
+            appToast('No voices are assigned.');
             return;
         }
-        if (!confirm(`Clear the assigned voice for ${count} character${count === 1 ? '' : 's'}?`)) return;
+        if (!await confirmDialog(`Clear the assigned voice for ${count} character${count === 1 ? '' : 's'}?`)) return;
         const next: Assignments = {};
         for (const [name, a] of Object.entries(assignments)) {
             const { voiceId: _drop, ...rest } = a;
@@ -213,7 +215,7 @@ export default function MultivoicePage() {
                 setCharacters((list) => list.map((x) => (x.name === c.name ? { ...x, avatar: r.avatar } : x)));
             }
         } catch (err) {
-            alert('Avatar generation failed: ' + (err as Error).message);
+            appToast('Avatar generation failed: ' + (err as Error).message);
         }
         setBusy(null);
     }

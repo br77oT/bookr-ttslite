@@ -50,12 +50,12 @@ export default function PhotoreadBar({ mode, photoread }: Props) {
                     </svg>
                 </button>
                 <button id="prPrevBtn" className="pr-btn" type="button" title="Previous page" onClick={mode.prevPage}>
-                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round">
                         <polyline points="14 6 8 12 14 18" />
                     </svg>
                 </button>
                 <button id="prNextBtn" className="pr-btn" type="button" title="Next page" onClick={mode.nextPage}>
-                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round">
                         <polyline points="10 6 16 12 10 18" />
                     </svg>
                 </button>
@@ -84,7 +84,7 @@ export default function PhotoreadBar({ mode, photoread }: Props) {
                     </select>
                 </label>
                 <button id="prExitBtn" className="pr-btn pr-exit" type="button" title="Leave photoreading (Esc)" onClick={() => mode.setPhotoread(false)}>
-                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeLinecap="round">
                         <line x1="18" y1="6" x2="6" y2="18" />
                         <line x1="6" y1="6" x2="18" y2="18" />
                     </svg>
@@ -166,21 +166,21 @@ export default function PhotoreadBar({ mode, photoread }: Props) {
                 </div>
                 <div className="pr-wiz-actions">
                     <button id="prHlBtn" className="pr-wiz-btn" type="button" title="Highlight the selected text into this session and your bookmarks (H)" disabled={!s} onClick={photoread.highlightSelection}>
-                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                             <path d="m9 11-6 6v3h9l3-3" />
                             <path d="m22 12-4.6 4.6a2 2 0 0 1-2.8 0l-5.2-5.2a2 2 0 0 1 0-2.8L14 4" />
                         </svg>
                         Highlight
                     </button>
                     <button id="prNoteBtn" className="pr-wiz-btn" type="button" title="Write a note on the selected text (N)" disabled={!s} onClick={photoread.noteOnSelection}>
-                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                             <path d="M12 20h9" />
                             <path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z" />
                         </svg>
                         Note
                     </button>
                     <button id="prGuideBtn" className="pr-wiz-btn" type="button" title="Open the step guide and everything collected in this session" onClick={() => photoread.open('guide')}>
-                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                             <circle cx="12" cy="12" r="10" />
                             <path d="M12 16v-4" />
                             <path d="M12 8h.01" />

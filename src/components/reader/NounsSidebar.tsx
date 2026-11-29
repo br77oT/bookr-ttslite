@@ -2,6 +2,8 @@ import { useMemo, useState } from 'react';
 import { store } from '../../lib/storage';
 import { Icon } from '../../lib/icons';
 import type { ProperNoun, ProperNounsPayload } from '../../lib/types';
+import PanelClose from './PanelClose';
+import { PANEL_ICON } from './panelIcons';
 
 const CATEGORY_COLORS: Record<string, string> = {
     person: '#3b82f6',
@@ -61,7 +63,8 @@ export default function NounsSidebar({
         <>
             <aside className={`nouns-sidebar${open ? '' : ' hidden'}`}>
                 <div className="sidebar-header">
-                    <span>People &amp; Places</span>
+                    <PanelClose />
+                    <span>{PANEL_ICON.people} People &amp; Places</span>
                     <span className="sidebar-count">({chapterNouns.length})</span>
                 </div>
                 <div className="nouns-list">

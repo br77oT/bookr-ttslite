@@ -76,7 +76,7 @@ body.page-arrange {
         font-size: 0.85rem;
     }
     .shelf-head input:focus { outline: 2px solid var(--ac); border-color: transparent; }
-    .shelf-opts { display: flex; gap: 0.5rem; margin-top: 0.4rem; font-size: 0.75rem; color: var(--tx-dim); }
+    .shelf-opts { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; margin-top: 0.4rem; font-size: 0.75rem; color: var(--tx-dim); }
     .shelf-opts label { display: inline-flex; align-items: center; gap: 0.3rem; cursor: pointer; user-select: none; white-space: nowrap; }
     .shelf-opts input { accent-color: var(--ac); margin: 0; width: auto; }
     .shelf-opts select {
@@ -89,8 +89,6 @@ body.page-arrange {
         padding: 0.15rem 0.3rem;
     }
     .shelf-list { flex: 1; overflow-y: auto; display: block; max-width: none; }
-    .shelf-list::-webkit-scrollbar { width: 8px; }
-    .shelf-list::-webkit-scrollbar-thumb { background: var(--line-strong); }
     .book {
         display: flex;
         align-items: center;
@@ -157,6 +155,45 @@ body.page-arrange {
         letter-spacing: 0.03em;
     }
     .card-kind { position: absolute; left: 0.35rem; bottom: 0.35rem; display: none; }
+    /* Wishlist: books to buy, not in the library yet */
+    .book.is-wish .book-cover-blank, .card.is-wish .card-cover-blank { border-style: dotted; background: transparent; }
+    .book.is-wish .book-title, .card.is-wish .card-title { font-style: italic; }
+    .book-kind.wish, .card-wish { border-color: var(--warn); color: var(--warn); }
+    .card-wish {
+        align-self: flex-start;
+        font-size: 0.58rem;
+        padding: 0 0.3rem;
+        border: 1px solid var(--warn);
+        text-transform: uppercase;
+        letter-spacing: 0.03em;
+    }
+    .book-del {
+        flex-shrink: 0;
+        border: none;
+        background: none;
+        color: var(--tx-faint);
+        cursor: pointer;
+        font-size: 0.9rem;
+        line-height: 1;
+        padding: 0.1rem 0.25rem;
+        opacity: 0;
+    }
+    .book:hover .book-del { opacity: 1; }
+    .book-del:hover { color: var(--bad-ink); }
+    .wish-form { display: flex; flex-direction: column; gap: 0.3rem; margin-top: 0.5rem; padding: 0.4rem; border: 1px dashed var(--line-strong); }
+    .shelf-head .wish-form input { margin-top: 0; }
+    .wish-form-btns { display: flex; gap: 0.35rem; }
+    .wish-form-btns button, .shelf-opts button {
+        border: 1px solid var(--line);
+        background: var(--bg-app);
+        color: var(--tx-strong);
+        font: inherit;
+        font-size: 0.75rem;
+        padding: 0.15rem 0.45rem;
+        cursor: pointer;
+    }
+    .wish-form-btns button:disabled { opacity: 0.5; cursor: default; }
+    .shelf-opts button.active { background: var(--ac-tint); border-color: var(--ac); }
     .shelf-loading { padding: 0.4rem 0.6rem; font-size: 0.72rem; color: var(--tx-faint); border-bottom: 1px solid var(--line); }
     .book-placed {
         flex-shrink: 0;
@@ -251,8 +288,6 @@ body.page-arrange {
     .bar .hint { font-size: 0.75rem; color: var(--tx-faint); }
 
     .board-wrap { flex: 1; min-height: 0; overflow: auto; position: relative; }
-    .board-wrap::-webkit-scrollbar { width: 10px; height: 10px; }
-    .board-wrap::-webkit-scrollbar-thumb { background: var(--line-strong); }
     .board {
         position: relative;
         min-width: 100%;
@@ -379,8 +414,6 @@ body.page-arrange {
         padding: 0.45rem;
         align-content: start;
     }
-    .group-body::-webkit-scrollbar { width: 6px; }
-    .group-body::-webkit-scrollbar-thumb { background: var(--line-strong); }
     .group-resize {
         position: absolute;
         right: 0;
@@ -704,6 +737,7 @@ body.page-bookmarks {
         color: var(--grey-600);
     }
     .kind.note { background: var(--ac-tint, #eef); color: var(--ac-ink, #225); }
+    .kind.minor { background: var(--grey-100, #f3f3f3); color: var(--grey-500, #777); }
     .kind.remember { background: #FDECC8; color: #7A4B00; }
     .item-book { font-weight: 600; color: var(--ink-900); }
     .item-text { font-size: 0.95rem; line-height: 1.45; }
