@@ -3,7 +3,7 @@
 The reader's UI: a React/TypeScript app. The **Library backend** serves this
 project's `dist/` build on `:4005` and proxies `/tts`, so that port is the app
 the machine opens (hotkeys, phone remote, Claude-in-Browser tile). The vanilla
-frontend this replaced is archived at `TTSLite/archive/vanilla-frontend/` and
+frontend this replaced is archived at `~/trash/ttslite-2026-11-29/Mini-TTSLite-vanilla-frontend/` and
 nothing serves it. The thin Express **Host** on `:4010` and the Vite dev server
 are for development only.
 

@@ -29,7 +29,7 @@ const PORT = Number(process.env.PORT) || 4005;
 
 // The UI is the React app in ../web, served from its
 // build. The vanilla frontend that used to live in pojo/public/ is archived
-// in ../../TTSLite-vanilla-frontend/ and is not served by anything. UI_DIST
+// in ~/trash/ttslite-2026-11-29/Mini-TTSLite-vanilla-frontend/ and is not served by anything. UI_DIST
 // overrides where the built SPA lives; startup-ui.sh builds it when stale.
 const UI_DIST = process.env.UI_DIST || path.join(__dirname, '..', 'web', 'dist');
 const UI_INDEX = path.join(UI_DIST, 'index.html');

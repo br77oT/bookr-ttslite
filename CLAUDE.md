@@ -2,7 +2,7 @@
 
 ## Layout (since 2026-11-29)
 
-One repo, copied from `~/Dropbox/projects/NewApps/Mini/TTSLite` (the old copy is frozen; do not edit it).
+One repo. The old Dropbox copy and the standalone TTSLiteReact repo were moved to `~/trash/ttslite-2026-11-29/` on 2026-11-29; only `~/Dropbox/projects/NewApps/Mini/TTSLite/pojo/library` remains there (live, symlinked as `server/library`).
 
 | Dir | What |
 |---|---|

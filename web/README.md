@@ -3,7 +3,7 @@
 **This is the reader's UI.** Since 2026-10-12 the library backend
 (`TTSLite/pojo/server.js`, `:4005`) serves this project's `dist/` build and
 proxies `/tts`, so http://localhost:4005/ is this app. The vanilla-JS frontend
-it replaced is archived at `TTSLite/archive/vanilla-frontend/` and is served by
+it replaced is archived at `~/trash/ttslite-2026-11-29/Mini-TTSLite-vanilla-frontend/` and is served by
 nothing; do not port from it or sync with it — every page it had is a route
 here. New UI work happens in `src/`; `TTSLite/startup-ui.sh` rebuilds `dist/`
 when a source file is newer than it.

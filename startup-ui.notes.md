@@ -8,7 +8,7 @@ Claude-in-Browser tile header shows `:4005` and its up/down light).
 
 - **UI:** http://localhost:4005/ — the React app (`web/`),
   served by server/ from that project's `dist/`. **The vanilla frontend is gone:**
-  `server/public/` was moved to `../TTSLite-vanilla-frontend/` (next to this project) on 2026-10-12 and
+  `server/public/` was moved to `~/trash/ttslite-2026-11-29/Mini-TTSLite-vanilla-frontend/` on 2026-10-12 and
   nothing serves it. Edit the UI in web/; `./startup-ui.sh` rebuilds
   `dist/` when a source file is newer than it (`-f` to restart after a build).
 - **Android APK download:** http://localhost:4005/mobile — no login needed; version/notes in `server/mobile/version.json`, published by `BookrAndroid/AndroidApp/deploy-apk.sh`
