@@ -8,8 +8,8 @@ Claude-in-Browser tile header shows `:4010` and its up/down light). Change it
 here and in `startup-ui.sh` together.
 
 - **UI:** http://localhost:4010/ — a development host. **The main instance is
-  http://localhost:4005/**: the library backend (`TTSLite/pojo`) serves this
-  project's `dist/` directly and proxies `/tts`. Use `TTSLite/startup-ui.sh`
+  http://localhost:4005/**: the library backend (`../server`) serves this
+  project's `dist/` directly and proxies `/tts`. Use `../startup-ui.sh`
   for that; it rebuilds `dist/` when stale. `:4010` only matters when you want
   this project's own host or the Vite dev server (`./start.sh --dev`).
 - **Start / open:** `./startup-ui.sh` — idempotent; a healthy server is opened,
