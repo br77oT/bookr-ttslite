@@ -1,0 +1,25 @@
+name: ttsserver
+services:
+  app:
+    build:
+      context: ".."
+      dockerfile: Dockerfile
+    container_name: ttsserver_app
+    restart: always
+    ports:
+      - "4016:4006"
+    environment:
+      NODE_ENV: production
+      APP_PORT: "4006"
+      APP_NAME: "TTSServer"
+      KOKORO_URL: "http://host.docker.internal:8880"
+    volumes:
+      - "/home/root/apps/_shared/NodeUtils:/home/user1/Dropbox/projects/NewApps/Mini/NodeUtils:ro"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    networks:
+      - ttsserver_network
+
+networks:
+  ttsserver_network:
+    driver: bridge

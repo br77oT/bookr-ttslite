@@ -1,0 +1,12 @@
+{
+  "file": "sample-dialogue.html",
+  "description": "Clean synthetic control case: a three-way conversation between John, Mary, and Detective Smith. Unambiguous attribution — this is the green baseline that should always pass.",
+  "source": "Hand-labeled control fixture.",
+
+  "narrator": null,
+  "isFirstPerson": false,
+
+  "mustDetectSpeakers": ["John", "Mary", "Smith"],
+  "maxUnknownRatio": 0.0,
+  "minTotalQuotes": 20
+}

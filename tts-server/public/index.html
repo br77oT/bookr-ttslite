@@ -1,0 +1,509 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TTS Server</title>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: #f5f5f5;
+            padding: 2rem;
+            max-width: 900px;
+            margin: 0 auto;
+        }
+        h1 { margin-bottom: 1.5rem; color: #1e293b; }
+        .card {
+            background: white;
+            border-radius: 8px;
+            padding: 1.5rem;
+            margin-bottom: 1rem;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+        }
+        .card h2 {
+            margin-bottom: 1rem;
+            font-size: 1.1rem;
+            color: #334155;
+            border-bottom: 1px solid #e2e8f0;
+            padding-bottom: 0.5rem;
+        }
+        label {
+            display: block;
+            margin-bottom: 0.5rem;
+            font-weight: 500;
+            color: #475569;
+        }
+        textarea, select, input[type="text"] {
+            width: 100%;
+            padding: 0.75rem;
+            border: 1px solid #e2e8f0;
+            border-radius: 6px;
+            font-size: 1rem;
+            margin-bottom: 1rem;
+        }
+        textarea { min-height: 100px; resize: vertical; }
+        .row {
+            display: flex;
+            gap: 1rem;
+        }
+        .row > div { flex: 1; }
+        button {
+            background: #2563eb;
+            color: white;
+            border: none;
+            padding: 0.75rem 1.5rem;
+            border-radius: 6px;
+            font-size: 1rem;
+            cursor: pointer;
+            margin-right: 0.5rem;
+            margin-bottom: 0.5rem;
+        }
+        button:hover { background: #1d4ed8; }
+        button:disabled { background: #94a3b8; cursor: not-allowed; }
+        button.secondary {
+            background: #64748b;
+        }
+        button.secondary:hover { background: #475569; }
+        button.danger {
+            background: #dc2626;
+        }
+        button.danger:hover { background: #b91c1c; }
+        .status {
+            margin-top: 1rem;
+            padding: 0.75rem;
+            border-radius: 6px;
+            font-size: 0.9rem;
+        }
+        .status.info { background: #e0f2fe; color: #0369a1; }
+        .status.success { background: #dcfce7; color: #166534; }
+        .status.error { background: #fee2e2; color: #991b1b; }
+        audio {
+            width: 100%;
+            margin-top: 1rem;
+        }
+        .checkbox-row {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            margin-bottom: 1rem;
+        }
+        .checkbox-row input {
+            width: auto;
+            margin: 0;
+        }
+        .config-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.9rem;
+        }
+        .config-table td {
+            padding: 0.5rem;
+            border-bottom: 1px solid #e2e8f0;
+        }
+        .config-table td:first-child {
+            font-weight: 500;
+            color: #64748b;
+            width: 140px;
+        }
+        .config-table td:last-child {
+            font-family: monospace;
+            color: #1e293b;
+            word-break: break-all;
+        }
+        .cache-stats {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 1rem;
+            margin-bottom: 1rem;
+        }
+        .stat-box {
+            background: #f8fafc;
+            border: 1px solid #e2e8f0;
+            border-radius: 6px;
+            padding: 1rem;
+            text-align: center;
+        }
+        .stat-box .value {
+            font-size: 1.5rem;
+            font-weight: 600;
+            color: #1e293b;
+        }
+        .stat-box .label {
+            font-size: 0.8rem;
+            color: #64748b;
+            margin-top: 0.25rem;
+        }
+        .dir-path {
+            background: #f1f5f9;
+            padding: 0.5rem 0.75rem;
+            border-radius: 4px;
+            font-family: monospace;
+            font-size: 0.85rem;
+            color: #334155;
+            margin-bottom: 1rem;
+            word-break: break-all;
+        }
+    </style>
+</head>
+<body>
+    <h1>TTS Server</h1>
+
+    <div class="card">
+        <h2>Server Configuration</h2>
+        <table class="config-table" id="configTable">
+            <tr><td>Loading...</td><td></td></tr>
+        </table>
+    </div>
+
+    <div class="card">
+        <h2>Cache Directory</h2>
+        <div class="dir-path" id="cacheDirPath">Loading...</div>
+
+        <div class="cache-stats" id="cacheStats">
+            <div class="stat-box">
+                <div class="value" id="fileCount">-</div>
+                <div class="label">Total Files</div>
+            </div>
+            <div class="stat-box">
+                <div class="value" id="wavCount">-</div>
+                <div class="label">WAV Files</div>
+            </div>
+            <div class="stat-box">
+                <div class="value" id="mp3Count">-</div>
+                <div class="label">MP3 Files</div>
+            </div>
+            <div class="stat-box">
+                <div class="value" id="totalSize">-</div>
+                <div class="label">Total Size</div>
+            </div>
+        </div>
+
+        <button id="refreshStatsBtn" class="secondary">Refresh Stats</button>
+        <button id="clearCacheBtn" class="danger">Clear All Files</button>
+    </div>
+
+    <div class="card">
+        <h2>Text to Speech</h2>
+
+        <label for="text">Text</label>
+        <textarea id="text" placeholder="Enter text to convert to speech...">Hello! This is a test of the Piper text-to-speech server. It supports caching and multiple voices.</textarea>
+
+        <div class="row">
+            <div>
+                <label for="voice">Voice</label>
+                <select id="voice"></select>
+            </div>
+            <div>
+                <label for="speed">Speed</label>
+                <select id="speed">
+                    <option value="0.5">0.5x</option>
+                    <option value="0.75">0.75x</option>
+                    <option value="1.0" selected>1.0x</option>
+                    <option value="1.25">1.25x</option>
+                    <option value="1.5">1.5x</option>
+                    <option value="2.0">2.0x</option>
+                </select>
+            </div>
+            <div>
+                <label for="format">Format</label>
+                <select id="format">
+                    <option value="wav">WAV</option>
+                    <option value="mp3">MP3</option>
+                </select>
+            </div>
+            <div>
+                <label for="effects">Effects</label>
+                <select id="effects">
+                    <option value="none">None</option>
+                </select>
+            </div>
+        </div>
+
+        <div class="checkbox-row">
+            <input type="checkbox" id="useCache" checked>
+            <label for="useCache" style="margin: 0;">Use Cache</label>
+        </div>
+
+        <div class="checkbox-row">
+            <input type="checkbox" id="autoPlay">
+            <label for="autoPlay" style="margin: 0;">Auto-play when generated</label>
+        </div>
+
+        <button id="generateBtn">Generate (HTTP)</button>
+        <button id="generateSocketBtn" class="secondary">Generate (Socket)</button>
+
+        <div id="status" class="status info" style="display: none;"></div>
+        <audio id="audio" controls style="display: none;"></audio>
+    </div>
+
+    <script src="/socket.io/socket.io.js"></script>
+    <script>
+        const socket = io();
+        const voiceSelect = document.getElementById('voice');
+        const textInput = document.getElementById('text');
+        const speedSelect = document.getElementById('speed');
+        const formatSelect = document.getElementById('format');
+        const effectsSelect = document.getElementById('effects');
+        const useCacheCheckbox = document.getElementById('useCache');
+        const autoPlayCheckbox = document.getElementById('autoPlay');
+        const generateBtn = document.getElementById('generateBtn');
+        const generateSocketBtn = document.getElementById('generateSocketBtn');
+        const status = document.getElementById('status');
+        const audio = document.getElementById('audio');
+
+        // Load saved settings from localStorage
+        function loadSettings() {
+            const autoPlay = localStorage.getItem('tts-autoplay');
+            if (autoPlay !== null) {
+                autoPlayCheckbox.checked = autoPlay === 'true';
+            }
+        }
+
+        // Save settings to localStorage
+        function saveSettings() {
+            localStorage.setItem('tts-autoplay', autoPlayCheckbox.checked);
+        }
+
+        // Auto-play handler
+        autoPlayCheckbox.addEventListener('change', saveSettings);
+
+        // Load config
+        async function loadConfig() {
+            try {
+                const res = await fetch('/api/config');
+                const config = await res.json();
+
+                document.getElementById('cacheDirPath').textContent = config.cacheDir;
+
+                // Set default format
+                if (config.defaultFormat) {
+                    formatSelect.value = config.defaultFormat;
+                }
+
+                // Populate effects dropdown
+                if (config.effects && config.effects.length > 0) {
+                    effectsSelect.innerHTML = config.effects.map(e =>
+                        `<option value="${e.id}" title="${e.description || ''}">${e.name}</option>`
+                    ).join('');
+                }
+
+                const configTable = document.getElementById('configTable');
+                configTable.innerHTML = `
+                    <tr><td>Port</td><td>${config.port}</td></tr>
+                    <tr><td>Voices Dir</td><td>${config.voicesDir}</td></tr>
+                    <tr><td>Sample Rate</td><td>${config.sampleRate} Hz</td></tr>
+                    <tr><td>Channels</td><td>${config.numChannels === 1 ? 'Mono' : 'Stereo'}</td></tr>
+                    <tr><td>Bit Depth</td><td>${config.bitsPerSample}-bit</td></tr>
+                    <tr><td>Default Format</td><td>${config.defaultFormat.toUpperCase()}</td></tr>
+                    <tr><td>MP3 Bitrate</td><td>${config.mp3Bitrate} kbps</td></tr>
+                    <tr><td>Effects</td><td>${config.effects.length} presets</td></tr>
+                `;
+            } catch (err) {
+                console.error('Error loading config:', err);
+            }
+        }
+
+        // Load voices, grouped by engine (Piper / Kokoro / ...)
+        async function loadVoices() {
+            const res = await fetch('/api/voices');
+            const voices = await res.json();
+
+            // Group by engine so it's clear which backend each voice belongs to
+            const byEngine = {};
+            for (const v of voices) {
+                const eng = v.engine || 'piper';
+                (byEngine[eng] = byEngine[eng] || []).push(v);
+            }
+
+            voiceSelect.innerHTML = Object.keys(byEngine).map(eng => {
+                const opts = byEngine[eng].map(v =>
+                    `<option value="${v.id}">${v.name}${v.gender && v.gender !== 'unknown' ? ` (${v.gender})` : ''}</option>`
+                ).join('');
+                return `<optgroup label="${eng}">${opts}</optgroup>`;
+            }).join('');
+        }
+
+        // Show status
+        function showStatus(message, type = 'info') {
+            status.textContent = message;
+            status.className = `status ${type}`;
+            status.style.display = 'block';
+        }
+
+        // Format bytes
+        function formatBytes(bytes) {
+            if (bytes === 0) return '0 B';
+            const k = 1024;
+            const sizes = ['B', 'KB', 'MB', 'GB'];
+            const i = Math.floor(Math.log(bytes) / Math.log(k));
+            return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
+        }
+
+        // Load cache stats
+        async function loadCacheStats() {
+            try {
+                const res = await fetch('/api/cache/stats');
+                const stats = await res.json();
+
+                document.getElementById('fileCount').textContent = stats.count;
+                document.getElementById('wavCount').textContent = stats.wavCount;
+                document.getElementById('mp3Count').textContent = stats.mp3Count;
+                document.getElementById('totalSize').textContent = formatBytes(stats.totalSize);
+            } catch (err) {
+                console.error('Error loading cache stats:', err);
+                document.getElementById('fileCount').textContent = 'Error';
+                document.getElementById('wavCount').textContent = 'Error';
+                document.getElementById('mp3Count').textContent = 'Error';
+                document.getElementById('totalSize').textContent = 'Error';
+            }
+        }
+
+        // Clear cache
+        async function clearCache() {
+            if (!confirm('Clear all cached audio files? This cannot be undone.')) return;
+            try {
+                const res = await fetch('/api/cache', { method: 'DELETE' });
+                const result = await res.json();
+                alert(`Deleted ${result.deleted} files`);
+                loadCacheStats();
+            } catch (err) {
+                alert('Error clearing cache: ' + err.message);
+            }
+        }
+
+        // Generate TTS via HTTP
+        async function generateHTTP() {
+            const text = textInput.value.trim();
+            if (!text) {
+                showStatus('Please enter some text', 'error');
+                return;
+            }
+
+            generateBtn.disabled = true;
+            showStatus('Generating...', 'info');
+
+            try {
+                const startTime = Date.now();
+                const res = await fetch('/api/tts', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        text,
+                        voice: voiceSelect.value,
+                        speed: parseFloat(speedSelect.value),
+                        format: formatSelect.value,
+                        effects: effectsSelect.value,
+                        useCache: useCacheCheckbox.checked
+                    })
+                });
+
+                if (!res.ok) {
+                    const error = await res.json();
+                    throw new Error(error.error);
+                }
+
+                const blob = await res.blob();
+                const url = URL.createObjectURL(blob);
+                const cacheHit = res.headers.get('X-Cache') === 'HIT';
+                const outputFormat = res.headers.get('X-Format') || formatSelect.value;
+                const outputEffects = res.headers.get('X-Effects') || 'none';
+                const elapsed = Date.now() - startTime;
+
+                audio.src = url;
+                audio.style.display = 'block';
+                const effectsInfo = outputEffects !== 'none' ? `, FX: ${outputEffects}` : '';
+                showStatus(`Generated in ${elapsed}ms (${outputFormat.toUpperCase()}${effectsInfo}, Cache: ${cacheHit ? 'HIT' : 'MISS'})`, 'success');
+                loadCacheStats();
+
+                // Auto-play if enabled
+                if (autoPlayCheckbox.checked) {
+                    audio.play();
+                }
+
+            } catch (err) {
+                showStatus(`Error: ${err.message}`, 'error');
+            } finally {
+                generateBtn.disabled = false;
+            }
+        }
+
+        // Generate TTS via Socket
+        function generateSocket() {
+            const text = textInput.value.trim();
+            if (!text) {
+                showStatus('Please enter some text', 'error');
+                return;
+            }
+
+            generateSocketBtn.disabled = true;
+            const startTime = Date.now();
+            showStatus('Generating via Socket...', 'info');
+
+            const requestId = Date.now().toString();
+
+            socket.emit('tts', {
+                text,
+                voice: voiceSelect.value,
+                speed: parseFloat(speedSelect.value),
+                format: formatSelect.value,
+                effects: effectsSelect.value,
+                useCache: useCacheCheckbox.checked,
+                requestId
+            });
+
+            const handleAudio = (data) => {
+                if (data.requestId !== requestId) return;
+                socket.off('tts:audio', handleAudio);
+                socket.off('tts:error', handleError);
+
+                const elapsed = Date.now() - startTime;
+                const binary = atob(data.audio);
+                const bytes = new Uint8Array(binary.length);
+                for (let i = 0; i < binary.length; i++) {
+                    bytes[i] = binary.charCodeAt(i);
+                }
+                const mimeType = data.format === 'mp3' ? 'audio/mpeg' : 'audio/wav';
+                const blob = new Blob([bytes], { type: mimeType });
+                const url = URL.createObjectURL(blob);
+
+                audio.src = url;
+                audio.style.display = 'block';
+                const effectsInfo = data.effects && data.effects !== 'none' ? `, FX: ${data.effects}` : '';
+                showStatus(`Generated in ${elapsed}ms (${data.format.toUpperCase()}${effectsInfo}, Cache: ${data.cacheHit ? 'HIT' : 'MISS'})`, 'success');
+                generateSocketBtn.disabled = false;
+                loadCacheStats();
+
+                // Auto-play if enabled
+                if (autoPlayCheckbox.checked) {
+                    audio.play();
+                }
+            };
+
+            const handleError = (data) => {
+                if (data.requestId !== requestId) return;
+                socket.off('tts:audio', handleAudio);
+                socket.off('tts:error', handleError);
+
+                showStatus(`Error: ${data.error}`, 'error');
+                generateSocketBtn.disabled = false;
+            };
+
+            socket.on('tts:audio', handleAudio);
+            socket.on('tts:error', handleError);
+        }
+
+        // Event listeners
+        generateBtn.onclick = generateHTTP;
+        generateSocketBtn.onclick = generateSocket;
+        document.getElementById('refreshStatsBtn').onclick = loadCacheStats;
+        document.getElementById('clearCacheBtn').onclick = clearCache;
+
+        // Initialize
+        loadSettings();
+        loadConfig();
+        loadVoices();
+        loadCacheStats();
+    </script>
+</body>
+</html>

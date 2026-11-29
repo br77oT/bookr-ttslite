@@ -1,0 +1,65 @@
+{
+  "releases": [
+    {
+      "version": "1.0",
+      "build": 4,
+      "date": "2026-09-20T05:02:56.506Z",
+      "file": "bookr-1.0-b4.apk",
+      "size": 5360028,
+      "sha256": "7ae73b71207b2686931102b47d0e2882828aab6840a06bb9513e603b671baa22",
+      "notes": [
+        "First installable build of the Bookr reader for Android.",
+        "Library, reader, tags, bookmarks and reading positions stored on the phone.",
+        "Reads aloud with the phone's own text-to-speech engine; lock-screen play/pause controls.",
+        "Fetch books from the laptop server over the LAN (Fetch from laptop in the library).",
+        "Remote control from the PC: play, pause, skip, bookmark, switch books, and send books to the phone.",
+        "Books now transfer file by file, so large books with page images no longer hang; an interrupted transfer resumes.",
+        "Converted PDF books now show their pages on the phone (they were blank with only the highlights visible)."
+      ]
+    },
+    {
+      "version": "1.0",
+      "build": 3,
+      "date": "2026-09-20T04:52:22.518Z",
+      "file": "bookr-1.0-b3.apk",
+      "size": 5358928,
+      "sha256": "de59dffab715fc7d357a9326bc647cc759a35de5a86c112ad6d1fbb5b73e51c9",
+      "notes": [
+        "First installable build of the Bookr reader for Android.",
+        "Library, reader, tags, bookmarks and reading positions stored on the phone.",
+        "Reads aloud with the phone's own text-to-speech engine; lock-screen play/pause controls.",
+        "Fetch books from the laptop server over the LAN (Fetch from laptop in the library).",
+        "Remote control from the PC: play, pause, skip, bookmark, switch books, and send books to the phone.",
+        "Books now transfer file by file, so large books with page images no longer hang; an interrupted transfer resumes."
+      ]
+    },
+    {
+      "version": "1.0",
+      "build": 2,
+      "date": "2026-09-10T15:46:09.992Z",
+      "file": "bookr-1.0-b2.apk",
+      "size": 5309042,
+      "sha256": "7d289c7c5e97149745d0b2bececa8104dadbb86c1e9f57b40f9f8099f725dc9b",
+      "notes": [
+        "First installable build of the Bookr reader for Android.",
+        "Library, reader, tags, bookmarks and reading positions stored on the phone.",
+        "Reads aloud with the phone's own text-to-speech engine; lock-screen play/pause controls.",
+        "Fetch books from the laptop server over the LAN (Fetch from laptop in the library)."
+      ]
+    },
+    {
+      "version": "1.0",
+      "build": 1,
+      "date": "2026-09-08T14:11:54.755Z",
+      "file": "bookr-1.0-b1.apk",
+      "size": 8479259,
+      "sha256": "04e3b795b70be8c3276d17a5cec1158b415241079ad3fae725276e65a6f9793c",
+      "notes": [
+        "First installable build of the Bookr reader for Android.",
+        "Library, reader, tags, bookmarks and reading positions stored on the phone.",
+        "Reads aloud with the phone's own text-to-speech engine; lock-screen play/pause controls.",
+        "Fetch books from the laptop server over the LAN (Fetch from laptop in the library)."
+      ]
+    }
+  ]
+}

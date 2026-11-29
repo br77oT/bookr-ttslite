@@ -1,0 +1,599 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sentence Processing Test</title>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: #f5f5f5;
+            padding: 2rem;
+        }
+        .container { max-width: 1400px; margin: 0 auto; }
+        h1 { margin-bottom: 1rem; color: #1e293b; }
+        .controls {
+            background: white;
+            padding: 1rem;
+            border-radius: 8px;
+            margin-bottom: 1rem;
+            display: flex;
+            gap: 1rem;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+        select, button {
+            padding: 0.5rem 1rem;
+            font-size: 1rem;
+            border-radius: 4px;
+            border: 1px solid #ccc;
+        }
+        button {
+            background: #2563eb;
+            color: white;
+            border: none;
+            cursor: pointer;
+        }
+        button:hover { background: #1d4ed8; }
+        button:disabled {
+            background: #94a3b8;
+            cursor: not-allowed;
+        }
+        .stats {
+            background: #e0f2fe;
+            padding: 0.5rem 1rem;
+            border-radius: 4px;
+            font-size: 0.9rem;
+        }
+
+        /* Audio Player */
+        .player {
+            background: white;
+            padding: 1rem;
+            border-radius: 8px;
+            margin-bottom: 1rem;
+            display: flex;
+            gap: 1rem;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+        .player-controls {
+            display: flex;
+            gap: 0.5rem;
+            align-items: center;
+        }
+        .player-controls button {
+            width: 40px;
+            height: 40px;
+            padding: 0;
+            font-size: 1.2rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        #playBtn {
+            width: 50px;
+            height: 50px;
+            font-size: 1.5rem;
+            border-radius: 50%;
+        }
+        #playBtn.playing {
+            background: #dc2626;
+        }
+        #playBtn.playing:hover {
+            background: #b91c1c;
+        }
+        .progress-container {
+            flex: 1;
+            min-width: 200px;
+        }
+        .progress-bar-wrapper {
+            background: #e2e8f0;
+            height: 8px;
+            border-radius: 4px;
+            overflow: hidden;
+            margin-bottom: 4px;
+        }
+        .progress-bar {
+            background: #2563eb;
+            height: 100%;
+            width: 0%;
+            transition: width 0.3s;
+        }
+        .progress-text {
+            font-size: 0.85rem;
+            color: #64748b;
+            font-family: monospace;
+        }
+        .speed-control {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+        .speed-control label {
+            font-size: 0.85rem;
+            color: #64748b;
+        }
+        #speedSelect {
+            width: 80px;
+        }
+        .speech-toggle {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            padding: 0.5rem 0.75rem;
+            background: #f1f5f9;
+            border-radius: 4px;
+        }
+        .speech-toggle input {
+            width: 18px;
+            height: 18px;
+            cursor: pointer;
+        }
+        .speech-toggle label {
+            font-size: 0.85rem;
+            color: #475569;
+            cursor: pointer;
+        }
+        .speech-toggle.active {
+            background: #dcfce7;
+        }
+
+        .panels {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1rem;
+        }
+        .panel {
+            background: white;
+            border-radius: 8px;
+            overflow: hidden;
+        }
+        .panel-header {
+            background: #1e293b;
+            color: white;
+            padding: 0.75rem 1rem;
+            font-weight: 600;
+        }
+        .panel-content {
+            padding: 1rem;
+            max-height: 60vh;
+            overflow-y: auto;
+        }
+        /* Sentence highlight colors */
+        .sentence-color-0 { background-color: #fef3c7; } /* yellow */
+        .sentence-color-1 { background-color: #dbeafe; } /* blue */
+        .sentence-color-2 { background-color: #dcfce7; } /* green */
+        .sentence-color-3 { background-color: #fce7f3; } /* pink */
+        .sentence {
+            padding: 2px 4px;
+            border-radius: 3px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .sentence:hover {
+            outline: 2px solid #2563eb;
+        }
+        .sentence.current {
+            outline: 3px solid #2563eb;
+            background-color: #bfdbfe !important;
+        }
+        .sentence.highlight {
+            background-color: #86efac !important;
+        }
+        /* Attribution styling - visible but muted */
+        .attribution {
+            color: #6b7280;
+            font-size: 0.9em;
+            opacity: 0.7;
+        }
+        .skip-attributions .attribution {
+            text-decoration: line-through;
+            opacity: 0.5;
+        }
+        .sentence-list {
+            font-size: 0.85rem;
+            line-height: 1.6;
+        }
+        .sentence-item {
+            padding: 0.5rem;
+            border-bottom: 1px solid #eee;
+            display: flex;
+            gap: 0.5rem;
+            cursor: pointer;
+        }
+        .sentence-item:hover { background: #f8fafc; }
+        .sentence-item.current {
+            outline: 2px solid #2563eb;
+            background-color: #bfdbfe !important;
+        }
+        .sentence-item.highlight {
+            background-color: #86efac !important;
+        }
+        .sentence-index {
+            font-weight: 600;
+            color: #64748b;
+            min-width: 40px;
+        }
+        .sentence-text {
+            flex: 1;
+        }
+        .error { color: #dc2626; padding: 1rem; }
+        .loading { color: #64748b; padding: 1rem; }
+
+        @media (max-width: 900px) {
+            .panels { grid-template-columns: 1fr; }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Sentence Processing Test</h1>
+
+        <div class="controls">
+            <label>
+                <strong>Test File:</strong>
+                <select id="fileSelect">
+                    <option value="">-- Select a file --</option>
+                </select>
+            </label>
+            <button id="processBtn">Process</button>
+            <button id="saveBtn">Save Output</button>
+            <div id="stats" class="stats" style="display:none;"></div>
+        </div>
+
+        <!-- Audio Player -->
+        <div class="player" id="playerControls" style="display:none;">
+            <div class="player-controls">
+                <button id="prevBtn" title="Previous sentence">&#9664;&#9664;</button>
+                <button id="playBtn" title="Play/Pause">&#9654;</button>
+                <button id="nextBtn" title="Next sentence">&#9654;&#9654;</button>
+            </div>
+            <div class="progress-container">
+                <div class="progress-bar-wrapper">
+                    <div class="progress-bar" id="progressBar"></div>
+                </div>
+                <div class="progress-text" id="progressText">0 / 0</div>
+            </div>
+            <div class="speed-control">
+                <label for="speedSelect">Speed:</label>
+                <select id="speedSelect">
+                    <option value="0.5">0.5x</option>
+                    <option value="0.75">0.75x</option>
+                    <option value="1" selected>1x</option>
+                    <option value="1.25">1.25x</option>
+                    <option value="1.5">1.5x</option>
+                    <option value="2">2x</option>
+                </select>
+            </div>
+            <div class="speech-toggle" id="speechToggle">
+                <input type="checkbox" id="useSpeech">
+                <label for="useSpeech">Use TTS Server</label>
+            </div>
+            <div class="speech-toggle" id="preloadToggle">
+                <input type="checkbox" id="preloadEnabled">
+                <label for="preloadEnabled">Pre-load</label>
+            </div>
+            <div class="speech-toggle" id="skipAttributionsToggle">
+                <input type="checkbox" id="skipAttributions">
+                <label for="skipAttributions">Skip attributions</label>
+            </div>
+        </div>
+
+        <div class="panels">
+            <div class="panel">
+                <div class="panel-header">Processed HTML (with highlighted sentences)</div>
+                <div class="panel-content" id="outputHtml">
+                    <p class="loading">Select a file and click Process</p>
+                </div>
+            </div>
+            <div class="panel">
+                <div class="panel-header">Extracted Sentences</div>
+                <div class="panel-content" id="sentenceList">
+                    <p class="loading">Sentences will appear here</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="/js/tts-player.js"></script>
+    <script>
+        const fileSelect = document.getElementById('fileSelect');
+        const processBtn = document.getElementById('processBtn');
+        const saveBtn = document.getElementById('saveBtn');
+        const outputHtml = document.getElementById('outputHtml');
+        const sentenceList = document.getElementById('sentenceList');
+        const stats = document.getElementById('stats');
+
+        // Player elements
+        const playerControls = document.getElementById('playerControls');
+        const playBtn = document.getElementById('playBtn');
+        const prevBtn = document.getElementById('prevBtn');
+        const nextBtn = document.getElementById('nextBtn');
+        const progressBar = document.getElementById('progressBar');
+        const progressText = document.getElementById('progressText');
+        const speedSelect = document.getElementById('speedSelect');
+        const useSpeechCheckbox = document.getElementById('useSpeech');
+        const speechToggle = document.getElementById('speechToggle');
+        const preloadCheckbox = document.getElementById('preloadEnabled');
+        const preloadToggle = document.getElementById('preloadToggle');
+        const skipAttributionsCheckbox = document.getElementById('skipAttributions');
+        const skipAttributionsToggle = document.getElementById('skipAttributionsToggle');
+
+        let currentResult = null;
+        let sentenceElements = [];
+
+        // Initialize TTS Player
+        const player = new TTSPlayer({
+            ttsServerUrl: 'http://localhost:4006',
+            onSentenceChange: (index, sentence) => {
+                highlightSentence(index);
+            },
+            onPlayStateChange: (isPlaying) => {
+                playBtn.textContent = isPlaying ? '⏸' : '▶';
+                playBtn.classList.toggle('playing', isPlaying);
+            },
+            onProgressUpdate: (current, total) => {
+                const padLen = String(total).length || 1;
+                const displayCurrent = total > 0 ? current + 1 : 0;
+                const currentPadded = String(displayCurrent).padStart(padLen, '0');
+                progressText.textContent = `${currentPadded} / ${total}`;
+                progressBar.style.width = total > 0 ? `${((current + 1) / total) * 100}%` : '0%';
+            },
+            onError: (err) => {
+                console.error('TTS error:', err);
+            }
+        });
+
+        // Initialize settings from player
+        function initSettings() {
+            const settings = player.getSettings();
+            speedSelect.value = settings.speed;
+            useSpeechCheckbox.checked = settings.useTTSServer;
+            preloadCheckbox.checked = settings.preloadEnabled;
+            skipAttributionsCheckbox.checked = settings.skipAttributions;
+            updateToggleStyles();
+        }
+
+        function updateToggleStyles() {
+            speechToggle.classList.toggle('active', useSpeechCheckbox.checked);
+            preloadToggle.classList.toggle('active', preloadCheckbox.checked);
+            skipAttributionsToggle.classList.toggle('active', skipAttributionsCheckbox.checked);
+            document.body.classList.toggle('skip-attributions', skipAttributionsCheckbox.checked);
+        }
+
+        // Event handlers for settings
+        speedSelect.onchange = () => player.setSpeed(parseFloat(speedSelect.value));
+        useSpeechCheckbox.onchange = () => {
+            player.setUseTTSServer(useSpeechCheckbox.checked);
+            updateToggleStyles();
+        };
+        preloadCheckbox.onchange = () => {
+            player.setPreloadEnabled(preloadCheckbox.checked);
+            updateToggleStyles();
+        };
+        skipAttributionsCheckbox.onchange = () => {
+            player.setSkipAttributions(skipAttributionsCheckbox.checked);
+            updateToggleStyles();
+            // Re-process to update display
+            if (currentResult) {
+                processFile();
+            }
+        };
+
+        // Load available test files
+        async function loadFileList() {
+            try {
+                const res = await fetch('/api/test/sentence-processing/files');
+                const files = await res.json();
+                files.forEach(file => {
+                    const opt = document.createElement('option');
+                    opt.value = file;
+                    opt.textContent = file;
+                    fileSelect.appendChild(opt);
+                });
+
+                // Check URL for testFile parameter and auto-process
+                const urlParams = new URLSearchParams(window.location.search);
+                const testFile = urlParams.get('testFile');
+                if (testFile && files.includes(testFile)) {
+                    fileSelect.value = testFile;
+                    processFile();
+                }
+            } catch (err) {
+                console.error('Error loading files:', err);
+            }
+        }
+
+        // Update URL when file is selected
+        function updateUrlParam(file) {
+            const url = new URL(window.location);
+            if (file) {
+                url.searchParams.set('testFile', file);
+            } else {
+                url.searchParams.delete('testFile');
+            }
+            window.history.replaceState({}, '', url);
+        }
+
+        // Process the selected file
+        async function processFile() {
+            const file = fileSelect.value;
+            if (!file) {
+                alert('Please select a file');
+                return;
+            }
+
+            // Update URL with selected file
+            updateUrlParam(file);
+
+            // Stop playback
+            player.pause();
+
+            outputHtml.innerHTML = '<p class="loading">Processing...</p>';
+            sentenceList.innerHTML = '<p class="loading">Processing...</p>';
+            stats.style.display = 'none';
+            playerControls.style.display = 'none';
+
+            try {
+                const markAttributions = skipAttributionsCheckbox.checked;
+                const res = await fetch('/api/test/sentence-processing/process', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ file, markAttributions })
+                });
+
+                currentResult = await res.json();
+
+                if (currentResult.error) {
+                    throw new Error(currentResult.error);
+                }
+
+                // Display processed HTML with colored sentences
+                outputHtml.innerHTML = currentResult.html;
+
+                // Get sentence elements and set up
+                sentenceElements = Array.from(outputHtml.querySelectorAll('[data-sentence]'));
+                sentenceElements.sort((a, b) => {
+                    return parseInt(a.dataset.sentence) - parseInt(b.dataset.sentence);
+                });
+
+                // Add color classes and click handlers to sentences
+                sentenceElements.forEach((el) => {
+                    const sentenceIdx = parseInt(el.dataset.sentence);
+                    el.classList.add('sentence', 'sentence-color-' + (sentenceIdx % 4));
+                    el.title = `Sentence ${sentenceIdx}`;
+                    el.onclick = () => player.goTo(sentenceIdx);
+                });
+
+                // Display sentence list
+                renderSentenceList(currentResult.sentences);
+
+                // Show stats and player
+                stats.textContent = `Found ${currentResult.sentences.length} sentences (saved to output/)`;
+                stats.style.display = 'block';
+
+                if (currentResult.sentences.length > 0) {
+                    playerControls.style.display = 'flex';
+
+                    // Set sentences in player
+                    player.setSentences(currentResult.sentences, sentenceElements);
+                }
+
+            } catch (err) {
+                outputHtml.innerHTML = `<p class="error">Error: ${err.message}</p>`;
+                sentenceList.innerHTML = '';
+            }
+        }
+
+        function renderSentenceList(sentences) {
+            sentenceList.innerHTML = sentences.map((s, idx) => {
+                // If skipping attributions and we have textForSpeech, show what will be spoken
+                let displayText = escapeHtml(s.text);
+                if (skipAttributionsCheckbox.checked && s.textForSpeech) {
+                    // Show full text with attributions marked
+                    displayText = markAttributionsInText(s.text);
+                }
+                return `
+                    <div class="sentence-item sentence-color-${idx % 4}" data-idx="${idx}">
+                        <span class="sentence-index">${String(s.index).padStart(3, '0')}</span>
+                        <span class="sentence-text">${displayText}</span>
+                    </div>
+                `;
+            }).join('');
+
+            // Add click handlers to scroll to sentence in output
+            sentenceList.querySelectorAll('.sentence-item').forEach(item => {
+                item.onclick = () => {
+                    const idx = parseInt(item.dataset.idx);
+                    player.goTo(idx);
+                };
+            });
+        }
+
+        function highlightSentence(index) {
+            // Clear all highlights
+            sentenceElements.forEach(s => s.classList.remove('current', 'highlight'));
+            sentenceList.querySelectorAll('.sentence-item').forEach(s => s.classList.remove('current', 'highlight'));
+
+            // Highlight in HTML panel
+            const sentence = player.sentences[index];
+            if (sentence) {
+                const matchingEls = sentenceElements.filter(el =>
+                    parseInt(el.dataset.sentence) === sentence.index
+                );
+                matchingEls.forEach(el => el.classList.add('current'));
+                if (matchingEls[0]) {
+                    matchingEls[0].scrollIntoView({ behavior: 'smooth', block: 'center' });
+                }
+            }
+
+            // Highlight in list
+            const listItem = sentenceList.querySelector(`[data-idx="${index}"]`);
+            if (listItem) {
+                listItem.classList.add('current');
+                listItem.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            }
+        }
+
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        // Attribution patterns for client-side marking
+        const ATTRIBUTION_PATTERNS = [
+            /\([A-Z][A-Za-z''\-]+(?:\s+(?:&|and)\s+[A-Z][A-Za-z''\-]+)?(?:\s+et\s+al\.?)?,?\s*\d{4}[a-z]?(?:,\s*(?:p{1,2}\.|ch\.|chap\.)\s*[\d\-–]+)?\)/g,
+            /\(\s*(?:see\s+also|see|cf\.?|compare|but\s+see)\s+[A-Z][A-Za-z''\-]+(?:\s+(?:&|and)\s+[A-Z][A-Za-z''\-]+)?(?:\s+et\s+al\.?)?,?\s*\d{4}[a-z]?(?:,\s*(?:p{1,2}\.|ch\.|chap\.)\s*[\d\-–]+)?\)/gi,
+            /\([A-Z][A-Za-z''\-]+(?:\s+(?:&|and)\s+[A-Z][A-Za-z''\-]+)?(?:\s+et\s+al\.?)?,?\s*\d{4}[a-z]?(?:;\s*[A-Z][A-Za-z''\-]+(?:\s+(?:&|and)\s+[A-Z][A-Za-z''\-]+)?(?:\s+et\s+al\.?)?,?\s*\d{4}[a-z]?)+\)/g,
+            /\(\s*(?:p{1,2}\.|ch\.|chap\.)\s*[\d\-–]+\s*\)/gi,
+            /\(\s*ibid\.?(?:,\s*(?:p{1,2}\.|ch\.|chap\.)\s*[\d\-–]+)?\s*\)/gi,
+            /\(\s*op\.?\s*cit\.?\s*\)/gi,
+        ];
+
+        function markAttributionsInText(text) {
+            let result = escapeHtml(text);
+            for (const pattern of ATTRIBUTION_PATTERNS) {
+                pattern.lastIndex = 0;
+                result = result.replace(pattern, (match) => {
+                    return `<span class="attribution">${match}</span>`;
+                });
+            }
+            return result;
+        }
+
+        // Save processed output
+        async function saveOutput(silent = false) {
+            if (!currentResult) {
+                if (!silent) alert('No processed result to save');
+                return;
+            }
+
+            if (currentResult.saved) {
+                if (!silent) alert('Already saved to output folder during processing!');
+            } else {
+                if (!silent) alert('Process the file first to save output.');
+            }
+        }
+
+        // Event listeners
+        processBtn.onclick = processFile;
+        saveBtn.onclick = saveOutput;
+        playBtn.onclick = () => player.togglePlay();
+        prevBtn.onclick = () => player.prev();
+        nextBtn.onclick = () => player.next();
+        fileSelect.onchange = () => updateUrlParam(fileSelect.value);
+
+        // Cleanup on page unload
+        window.onbeforeunload = () => {
+            player.destroy();
+        };
+
+        // Initialize
+        initSettings();
+        loadFileList();
+    </script>
+</body>
+</html>

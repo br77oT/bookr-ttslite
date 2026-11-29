@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Cart</title>
+    <link rel="stylesheet" href="/store-static/store.css">
+</head>
+<body>
+    <main class="store-main">
+        <div class="store-head"><h1>Your cart</h1><p class="tagline">Rentals are free borrows; purchases are charged at checkout.</p></div>
+        <div id="rows" class="rows"></div>
+        <div id="empty" class="empty" hidden>Your cart is empty. <a href="/store">Browse the store →</a></div>
+        <div id="foot" class="summary" hidden>
+            <div class="total">Total: <span id="total">$0.00</span></div>
+            <button id="checkout" class="btn wide">Checkout</button>
+        </div>
+        <p id="rentNote" class="note"></p>
+    </main>
+    <script src="/js/icons.js?v=20260814a"></script>
+    <script src="/store-static/store-shell.js"></script>
+    <script src="/store-static/cart.js"></script>
+</body>
+</html>

@@ -1,0 +1,8 @@
+{
+  "_comment": "Sentence-extraction settings, read fresh on every import/rebuild (no restart needed). splitUppercaseRuns: when true, a run of uppercaseRunMinWords+ ALL-CAPS words (inline headings like 'RELATED MANNING TITLES') becomes its own sentence, and heading lines whose font style differs from the surrounding body (small-caps headings like 'USE CASE: ...') are kept as separate sentences instead of being merged into neighbors. Set to false to restore the old merging behavior.",
+  "splitUppercaseRuns": true,
+  "uppercaseRunMinWords": 4,
+  "splitBulletItems": true,
+  "dehyphenateWrappedWords": true,
+  "splitNumberedLines": true
+}

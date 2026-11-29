@@ -1,0 +1,5 @@
+{
+  "serviceName": "app-book2tts",
+  "port": 4005,
+  "domain": "book2tts.app"
+}

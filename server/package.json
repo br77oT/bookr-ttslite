@@ -1,0 +1,32 @@
+{
+  "name": "tts-lite",
+  "version": "1.0.0",
+  "description": "TTS Lite - Text-to-Speech Document Reader",
+  "main": "server.js",
+  "//devDependencies": "compromise: the browser POS build used to be vendored at public/js/vendor/compromise.js; the React UI (TTSLiteReact) bundles it from npm now. Not required at runtime here.",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node --watch server.js",
+    "init": "node init.js",
+    "convert": "node utils/convert.js",
+    "process-examples": "node tests/sentenceProcessing/process-all.js",
+    "test:speakers": "node tests/dialogueTagging/verify-speakers.js",
+    "test:sentences": "node utils/post-processing/tests/sentence-split-test.js",
+    "test:furniture": "node utils/post-processing/tests/page-furniture-test.js",
+    "test:clean-filename": "node utils/tests/clean-filename-test.js",
+    "test:structure": "node utils/tests/book-structure-test.js"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^0.69.0",
+    "adm-zip": "^0.5.16",
+    "better-sqlite3": "^13.0.2",
+    "cheerio": "^1.0.0",
+    "express": "^4.21.0",
+    "marked": "^18.0.6",
+    "multer": "^1.4.5-lts.1",
+    "sanitize-filename": "^1.6.3"
+  },
+  "devDependencies": {
+    "compromise": "^14.16.0"
+  }
+}

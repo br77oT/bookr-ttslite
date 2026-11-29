@@ -1,0 +1,13 @@
+{
+  "version": "1.0",
+  "notes": [
+    "First installable build of the Bookr reader for Android.",
+    "Library, reader, tags, bookmarks and reading positions stored on the phone.",
+    "Reads aloud with the phone's own text-to-speech engine; lock-screen play/pause controls.",
+    "Fetch books from the laptop server over the LAN (Fetch from laptop in the library).",
+    "Remote control from the PC: play, pause, skip, bookmark, switch books, and send books to the phone.",
+    "Books now transfer file by file, so large books with page images no longer hang; an interrupted transfer resumes.",
+    "Converted PDF books now show their pages on the phone (they were blank with only the highlights visible).",
+    "Remote: Left/Right page jumps, and an on-screen list of every command the PC sends (Inputs: on/off on the library page, or the PC's \"inputs on phone\" box)."
+  ]
+}

@@ -1,0 +1,10 @@
+{
+  "appName": "TTSLite",
+  "port": 4005,
+  "hostPort": 4005,
+  "domain": "book2tts.app",
+  "database": "none",
+  "env": "prod",
+  "nodeUtilsPath": "/home/user1/Dropbox/projects/NewApps/Mini/NodeUtils",
+  "createdAt": "2026-08-31T04:21:26.524Z"
+}

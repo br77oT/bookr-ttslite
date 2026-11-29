@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Store Admin</title>
+    <link rel="stylesheet" href="/store-static/store.css">
+</head>
+<body>
+    <main class="store-main">
+        <div class="store-head"><h1>Store admin</h1><p class="tagline">Configure branding and choose which books to sell or rent.</p></div>
+
+        <div class="panel">
+            <h2>Branding</h2>
+            <p class="sub">Shown across the storefront and in the reader when store mode is on.</p>
+            <div class="field row2">
+                <div><label>Store name</label><input type="text" id="storeName"></div>
+                <div><label>Browser page title</label><input type="text" id="pageTitle"></div>
+            </div>
+            <div class="field"><label>Tagline</label><input type="text" id="tagline"></div>
+            <div class="field row2">
+                <div><label>Currency symbol</label><input type="text" id="currency" maxlength="3"></div>
+                <div><label>Loan length (days)</label><input type="number" id="loanDays" min="1"></div>
+                <div><label>Max active rentals</label><input type="number" id="rentalLimit" min="1"></div>
+            </div>
+            <div class="field row2" style="align-items:flex-end">
+                <div>
+                    <label>Logo / favicon</label>
+                    <input type="file" id="logoFile" accept="image/*">
+                    <div class="note">Drop in the publisher's logo (PNG/SVG). Replaces the placeholder everywhere.</div>
+                </div>
+                <div style="flex:0 0 auto"><img id="logoPreview" class="logo-preview" alt="logo"></div>
+            </div>
+            <div style="display:flex;gap:12px;align-items:center">
+                <button id="saveBranding" class="btn wide">Save branding</button>
+                <span id="brandingSaved" class="saved-pill">Saved <svg class="ico" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m4 12.5 5.2 5.5L20 6.5"/></svg></span>
+            </div>
+        </div>
+
+        <div class="panel" style="max-width:none">
+            <h2>Catalog</h2>
+            <p class="sub">Tick “In store” to list a book. Set whether it can be rented, bought, its price, or made free.</p>
+            <table class="admin-table">
+                <thead><tr>
+                    <th>Book</th>
+                    <th class="center">In store</th>
+                    <th class="center">Rentable</th>
+                    <th class="center">Buyable</th>
+                    <th class="center">Free</th>
+                    <th class="center">Price</th>
+                </tr></thead>
+                <tbody id="catalogBody"></tbody>
+            </table>
+            <p class="note">Changes save automatically.</p>
+        </div>
+
+        <div class="panel" style="max-width:none">
+            <h2>Reader reports <span id="reportsNew" class="count-pill"></span></h2>
+            <p class="sub">Problems readers have flagged from the thumbs-down in the reader, newest first.</p>
+            <div class="filter-row">
+                <label>Show
+                    <select id="reportFilter">
+                        <option value="">everything</option>
+                        <option value="new" selected>new only</option>
+                        <option value="read">read</option>
+                        <option value="resolved">resolved</option>
+                    </select>
+                </label>
+                <button id="reportsRefresh" class="btn grey">Refresh</button>
+            </div>
+            <table class="admin-table">
+                <thead><tr>
+                    <th>When</th>
+                    <th>Book / where</th>
+                    <th>Message</th>
+                    <th>From</th>
+                    <th class="center">Status</th>
+                    <th class="center"></th>
+                </tr></thead>
+                <tbody id="reportsBody"></tbody>
+            </table>
+        </div>
+    </main>
+    <script src="/js/icons.js?v=20260814a"></script>
+    <script src="/store-static/store-shell.js"></script>
+    <script src="/store-static/admin.js"></script>
+</body>
+</html>

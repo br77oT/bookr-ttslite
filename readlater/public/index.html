@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Read Later</title>
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+
+<!-- ==== List view ==== -->
+<div id="listView">
+    <header class="topbar">
+        <h1>Read Later</h1>
+        <input id="search" type="search" placeholder="Search title, site, tags…">
+        <span id="userName" class="user-name"></span>
+        <button id="logoutBtn" class="logout-btn" title="Log out">Log out</button>
+    </header>
+    <div id="tagBar" class="tag-bar"></div>
+    <main id="articleList" class="article-list"></main>
+</div>
+
+<!-- ==== Reader view ==== -->
+<div id="readerView" class="hidden">
+    <header class="topbar reader-bar">
+        <button id="backBtn" class="ghost" title="Back to list">←</button>
+        <div class="reader-meta">
+            <div id="readerTitle" class="reader-title"></div>
+            <div id="readerByline" class="reader-byline"></div>
+        </div>
+        <div class="controls">
+            <select id="voiceSelect" title="Voice"></select>
+            <select id="speedSelect" title="Speed">
+                <option value="0.8">0.8×</option>
+                <option value="1" selected>1×</option>
+                <option value="1.2">1.2×</option>
+                <option value="1.5">1.5×</option>
+                <option value="1.8">1.8×</option>
+            </select>
+            <button id="prevBtn" class="ghost" title="Previous sentence">⏮</button>
+            <button id="playBtn" title="Play / pause">▶</button>
+            <button id="nextBtn" class="ghost" title="Next sentence">⏭</button>
+        </div>
+    </header>
+    <div class="reader-progress"><div id="readerProgressFill"></div></div>
+    <main id="readerContent" class="reader-content"></main>
+</div>
+
+<script src="/app.js"></script>
+</body>
+</html>

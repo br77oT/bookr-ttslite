@@ -1,0 +1,39 @@
+/*
+ * Document-level styles injected into the page. Only the highlight pseudos live
+ * here: highlight registrations for the CSS Custom Highlight API are document-
+ * global and can ONLY be styled from a stylesheet that applies to the page (they
+ * can't be styled from inside a shadow root). The transport bar itself is
+ * rendered in a shadow root (see content.js) so the page's own CSS can't distort
+ * it.
+ */
+
+/* The sentence currently being spoken. */
+::highlight(tts-reader-sentence) {
+  background-color: rgba(250, 204, 21, 0.45);
+  color: inherit;
+}
+
+/* The quote span within the current sentence, when the quote voice is on. */
+::highlight(tts-reader-quote) {
+  background-color: rgba(56, 189, 248, 0.45);
+  color: inherit;
+}
+
+/* Debug: every sentence queued to be played (faint, so the current-sentence
+   highlight still reads clearly on top of it). */
+::highlight(tts-reader-all) {
+  background-color: rgba(168, 85, 247, 0.18);
+  color: inherit;
+}
+
+@media (prefers-color-scheme: dark) {
+  ::highlight(tts-reader-sentence) {
+    background-color: rgba(250, 204, 21, 0.35);
+  }
+  ::highlight(tts-reader-quote) {
+    background-color: rgba(56, 189, 248, 0.35);
+  }
+  ::highlight(tts-reader-all) {
+    background-color: rgba(168, 85, 247, 0.22);
+  }
+}

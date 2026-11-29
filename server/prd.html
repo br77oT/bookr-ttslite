@@ -1,0 +1,637 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Bkr2 — Product Requirements Document</title>
+<style>
+  :root {
+    --paper: #FAFAF7;
+    --card: #FFFFFF;
+    --ink: #262B31;
+    --ink-soft: #3A414A;
+    --muted: #6E747D;
+    --faint: #9AA0A8;
+    --hair: #E7E9EC;
+    --hair-strong: #D9DCDA;
+    --read: #1E88C7;      /* the "read" side + structural accent */
+    --listen: #A97F00;    /* accessible amber for text; brand yellow for chips */
+    --brand: #F7C51E;
+    --manage: #12876A;    /* teal, darkened for contrast */
+    --share: #C6690A;     /* orange, darkened */
+    --system: #5B6470;
+    --shadow: 0 1px 2px rgba(23,25,28,.05);
+    --shadow-pop: 0 10px 30px rgba(23,25,28,.10);
+    --serif: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif;
+    --sans: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    --mono: "SF Mono", "JetBrains Mono", "Roboto Mono", ui-monospace, Menlo, Consolas, monospace;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --paper: #1D2126; --card: #23282E; --ink: #ECEEF0; --ink-soft: #C7CCD2;
+      --muted: #9198A1; --faint: #6E747D; --hair: #313740; --hair-strong: #3B424B;
+      --read: #5AB0E8; --listen: #F2CB4B; --brand: #F7C51E;
+      --manage: #4BD0AC; --share: #F59A48; --system: #97A0AC;
+      --shadow: 0 1px 2px rgba(0,0,0,.3); --shadow-pop: 0 12px 34px rgba(0,0,0,.4);
+    }
+  }
+  :root[data-theme="light"] {
+    --paper: #FAFAF7; --card: #FFFFFF; --ink: #262B31; --ink-soft: #3A414A;
+    --muted: #6E747D; --faint: #9AA0A8; --hair: #E7E9EC; --hair-strong: #D9DCDA;
+    --read: #1E88C7; --listen: #A97F00; --brand: #F7C51E; --manage: #12876A;
+    --share: #C6690A; --system: #5B6470;
+    --shadow: 0 1px 2px rgba(23,25,28,.05); --shadow-pop: 0 10px 30px rgba(23,25,28,.10);
+  }
+  :root[data-theme="dark"] {
+    --paper: #1D2126; --card: #23282E; --ink: #ECEEF0; --ink-soft: #C7CCD2;
+    --muted: #9198A1; --faint: #6E747D; --hair: #313740; --hair-strong: #3B424B;
+    --read: #5AB0E8; --listen: #F2CB4B; --brand: #F7C51E; --manage: #4BD0AC;
+    --share: #F59A48; --system: #97A0AC;
+    --shadow: 0 1px 2px rgba(0,0,0,.3); --shadow-pop: 0 12px 34px rgba(0,0,0,.4);
+  }
+
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+  body {
+    margin: 0; background: var(--paper); color: var(--ink);
+    font-family: var(--sans); font-size: 16px; line-height: 1.6;
+    -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility;
+  }
+  a { color: var(--read); text-underline-offset: 2px; }
+  ::selection { background: rgba(247,197,30,.35); color: var(--ink); }
+
+  .wrap { max-width: 1180px; margin: 0 auto; padding: 0 clamp(20px, 4vw, 56px); }
+
+  /* ---------- Masthead ---------- */
+  header.mast { border-bottom: 1px solid var(--hair); padding: clamp(40px,7vw,88px) 0 clamp(28px,4vw,48px); }
+  .brandrow { display: flex; align-items: center; gap: 12px; margin-bottom: clamp(26px,4vw,44px); }
+  .mark {
+    width: 40px; height: 40px; border-radius: 10px; background: var(--ink);
+    color: var(--brand); font-family: var(--serif); font-weight: 800; font-size: 22px;
+    display: grid; place-items: center; box-shadow: var(--shadow);
+  }
+  .brandrow .name { font-weight: 700; letter-spacing: .01em; }
+  .brandrow .doctype {
+    margin-left: auto; font-family: var(--mono); font-size: .68rem; letter-spacing: .18em;
+    text-transform: uppercase; color: var(--muted); border: 1px solid var(--hair-strong);
+    padding: 5px 10px; border-radius: 999px;
+  }
+  .eyebrow {
+    font-family: var(--mono); font-size: .72rem; letter-spacing: .2em; text-transform: uppercase;
+    color: var(--read); margin: 0 0 14px;
+  }
+  h1.thesis {
+    font-family: var(--serif); font-weight: 600; line-height: 1.02; letter-spacing: -.015em;
+    font-size: clamp(2.6rem, 7vw, 5rem); margin: 0 0 .35em; text-wrap: balance; max-width: 16ch;
+  }
+  h1.thesis em { font-style: italic; color: var(--listen); }
+  .lede { font-size: clamp(1.05rem,2vw,1.28rem); color: var(--ink-soft); max-width: 60ch; margin: 0 0 26px; }
+  .metachips { display: flex; flex-wrap: wrap; gap: 8px; }
+  .chip {
+    font-family: var(--mono); font-size: .72rem; letter-spacing: .04em; color: var(--muted);
+    background: var(--card); border: 1px solid var(--hair); border-radius: 999px; padding: 6px 12px;
+  }
+  .chip b { color: var(--ink); font-weight: 600; }
+
+  /* ---------- Layout with contents rail ---------- */
+  .body-grid { display: grid; grid-template-columns: 1fr; gap: 0; padding: clamp(36px,5vw,64px) 0 96px; }
+  @media (min-width: 1000px) { .body-grid { grid-template-columns: 210px 1fr; gap: clamp(40px,5vw,72px); } }
+  nav.toc { display: none; }
+  @media (min-width: 1000px) {
+    nav.toc { display: block; align-self: start; position: sticky; top: 28px; max-height: calc(100vh - 56px); overflow-y: auto; }
+    nav.toc ol { list-style: none; margin: 0; padding: 0; counter-reset: s; }
+    nav.toc li { counter-increment: s; margin: 0 0 3px; }
+    nav.toc a {
+      display: flex; gap: 10px; align-items: baseline; text-decoration: none; color: var(--muted);
+      font-size: .84rem; padding: 5px 8px; border-radius: 7px; border-left: 2px solid transparent;
+    }
+    nav.toc a::before { content: counter(s,decimal-leading-zero); font-family: var(--mono); font-size: .68rem; color: var(--faint); }
+    nav.toc a:hover { color: var(--ink); background: var(--card); }
+    nav.toc li.new a { color: var(--ink); }
+    nav.toc li.new a::after { content: "•"; color: var(--brand); font-size: 1.1em; line-height: 0; }
+  }
+
+  main { min-width: 0; }
+  section.block { padding: 0 0 clamp(40px,5vw,60px); scroll-margin-top: 24px; }
+  section.block + section.block { border-top: 1px solid var(--hair); padding-top: clamp(40px,5vw,60px); }
+  .kicker { display: flex; align-items: center; gap: 10px; margin: 0 0 6px; flex-wrap: wrap; }
+  .kicker .num { font-family: var(--mono); font-size: .74rem; color: var(--faint); letter-spacing: .1em; }
+  .pillar {
+    font-family: var(--mono); font-size: .64rem; letter-spacing: .16em; text-transform: uppercase;
+    padding: 3px 8px; border-radius: 5px; font-weight: 600;
+  }
+  .p-read   { color: var(--read);   background: color-mix(in srgb, var(--read) 14%, transparent); }
+  .p-listen { color: var(--listen); background: color-mix(in srgb, var(--brand) 22%, transparent); }
+  .p-manage { color: var(--manage); background: color-mix(in srgb, var(--manage) 14%, transparent); }
+  .p-share  { color: var(--share);  background: color-mix(in srgb, var(--share) 15%, transparent); }
+  .p-system { color: var(--system); background: color-mix(in srgb, var(--system) 15%, transparent); }
+  .isnew {
+    font-family: var(--mono); font-size: .6rem; letter-spacing: .14em; text-transform: uppercase;
+    color: var(--ink); background: var(--brand); padding: 3px 7px; border-radius: 5px; font-weight: 700;
+  }
+  h2.blocktitle {
+    font-family: var(--serif); font-weight: 600; font-size: clamp(1.6rem,3.4vw,2.15rem);
+    letter-spacing: -.01em; line-height: 1.1; margin: 0 0 .4em; text-wrap: balance;
+  }
+  section.block > p { max-width: 66ch; color: var(--ink-soft); }
+  section.block > p:first-of-type { margin-top: 0; }
+
+  h3.sub { font-size: 1rem; font-weight: 700; letter-spacing: -.005em; margin: 1.7em 0 .5em; color: var(--ink); }
+  ul.feat { list-style: none; margin: .3em 0 0; padding: 0; }
+  ul.feat li { position: relative; padding: 5px 0 5px 22px; max-width: 68ch; color: var(--ink-soft); border-top: 1px solid var(--hair); }
+  ul.feat li:first-child { border-top: none; }
+  ul.feat li::before { content: ""; position: absolute; left: 4px; top: 14px; width: 6px; height: 6px; border-radius: 2px; background: var(--read); }
+  ul.feat li b { color: var(--ink); font-weight: 600; }
+  code, .mono { font-family: var(--mono); font-size: .86em; }
+  section.block :not(pre) > code { background: color-mix(in srgb, var(--read) 9%, var(--card)); color: var(--ink); padding: 1px 5px; border-radius: 5px; border: 1px solid var(--hair); }
+  kbd { font-family: var(--mono); font-size: .8em; border: 1px solid var(--hair-strong); border-bottom-width: 2px; border-radius: 5px; padding: 1px 5px; background: var(--card); color: var(--ink); }
+
+  /* ---------- At a glance ---------- */
+  .glance { display: grid; gap: 16px; grid-template-columns: 1fr; margin-top: 8px; }
+  @media (min-width: 720px) { .glance { grid-template-columns: 1.3fr 1fr; } }
+  .panel { background: var(--card); border: 1px solid var(--hair); border-radius: 14px; padding: 22px 24px; box-shadow: var(--shadow); }
+  .panel h4 { margin: 0 0 12px; font-family: var(--mono); font-size: .68rem; letter-spacing: .18em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
+  .panel p { margin: 0; color: var(--ink-soft); }
+  table.ports { width: 100%; border-collapse: collapse; font-size: .9rem; }
+  table.ports td, table.ports th { text-align: left; padding: 7px 0; border-bottom: 1px solid var(--hair); }
+  table.ports th { font-weight: 600; font-size: .72rem; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+  table.ports td.port { font-family: var(--mono); color: var(--read); font-variant-numeric: tabular-nums; text-align: right; width: 4ch; }
+  table.ports tr:last-child td { border-bottom: none; }
+
+  .legend { display: flex; flex-wrap: wrap; gap: 14px 22px; margin: 22px 0 0; padding: 16px 0 0; border-top: 1px dashed var(--hair-strong); }
+  .legend span { display: inline-flex; align-items: center; gap: 8px; font-size: .82rem; color: var(--muted); }
+  .legend i { width: 10px; height: 10px; border-radius: 3px; display: inline-block; }
+
+  /* ---------- Two-column goals ---------- */
+  .cols2 { display: grid; gap: 22px; grid-template-columns: 1fr; }
+  @media (min-width: 680px) { .cols2 { grid-template-columns: 1fr 1fr; } }
+  .goalcard h3 { margin: 0 0 .4em; font-size: 1rem; }
+  .goalcard.g-do h3 { color: var(--manage); }
+  .goalcard.g-dont h3 { color: var(--share); }
+
+  /* personas */
+  .persona-grid { display: grid; gap: 14px; grid-template-columns: 1fr; margin-top: 6px; }
+  @media (min-width: 640px) { .persona-grid { grid-template-columns: 1fr 1fr; } }
+  .persona { background: var(--card); border: 1px solid var(--hair); border-radius: 12px; padding: 16px 18px; }
+  .persona .who { font-weight: 700; color: var(--ink); margin: 0 0 3px; font-size: .95rem; }
+  .persona .want { margin: 0; font-size: .88rem; color: var(--muted); }
+
+  /* swatches for the theme presets */
+  .swatches { display: flex; flex-wrap: wrap; gap: 10px; margin: 14px 0 0; }
+  .sw { border: 1px solid var(--hair-strong); border-radius: 10px; padding: 10px 14px; min-width: 92px; text-align: center; box-shadow: var(--shadow); }
+  .sw .aa { font-family: var(--serif); font-size: 1.15rem; display: block; line-height: 1.2; }
+  .sw .nm { font-family: var(--mono); font-size: .62rem; letter-spacing: .14em; text-transform: uppercase; opacity: .75; }
+
+  /* data model / definition rows */
+  dl.def { margin: .4em 0 0; display: grid; grid-template-columns: 1fr; gap: 0; }
+  dl.def > div { padding: 12px 0; border-top: 1px solid var(--hair); }
+  dl.def dt { font-weight: 700; color: var(--ink); font-size: .92rem; margin: 0 0 3px; }
+  dl.def dd { margin: 0; color: var(--ink-soft); font-size: .9rem; }
+
+  table.schema { width: 100%; border-collapse: collapse; font-size: .85rem; margin-top: 12px; }
+  table.schema th, table.schema td { text-align: left; padding: 8px 10px 8px 0; border-bottom: 1px solid var(--hair); vertical-align: top; }
+  table.schema th { font-size: .7rem; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
+  table.schema td.t { font-family: var(--mono); color: var(--read); white-space: nowrap; }
+
+  .callout { background: color-mix(in srgb, var(--brand) 12%, var(--card)); border: 1px solid color-mix(in srgb, var(--brand) 40%, var(--hair)); border-left: 3px solid var(--brand); border-radius: 10px; padding: 14px 18px; margin: 18px 0 0; }
+  .callout p { margin: 0; font-size: .9rem; color: var(--ink-soft); }
+
+  footer.foot { border-top: 1px solid var(--hair); padding: 34px 0 64px; color: var(--muted); font-size: .84rem; }
+  footer.foot .mono { color: var(--faint); }
+</style>
+</head>
+<body>
+
+<div class="wrap">
+  <header class="mast">
+    <div class="brandrow">
+      <div class="mark">B</div>
+      <span class="name">Bkr2</span>
+      <span class="doctype">Product Requirements</span>
+    </div>
+    <p class="eyebrow">A self-hosted reading room</p>
+    <h1 class="thesis">Read it, or <em>have it read</em> to you.</h1>
+    <p class="lede">Bkr2 turns any EPUB, PDF, MOBI, TXT, RTF, HTML, or Markdown file into both a readable and a <em>listenable</em> book — read in a clean reader with a real table of contents, and heard aloud sentence by sentence, highlighting each line as local text-to-speech follows along. Novels get per-character voices. Everything runs on your own machine.</p>
+    <div class="metachips">
+      <span class="chip"><b>v1.0</b> · living document</span>
+      <span class="chip">Updated <b>2026-08-11</b></span>
+      <span class="chip">Node 20 · Express · SQLite</span>
+      <span class="chip"><b>Offline-first</b></span>
+      <span class="chip">Local TTS · no cloud</span>
+      <span class="chip">Pre-<b>React-port</b> sweep</span>
+    </div>
+  </header>
+
+  <div class="body-grid">
+    <nav class="toc" aria-label="Contents">
+      <ol>
+        <li><a href="#overview">Overview</a></li>
+        <li><a href="#goals">Goals &amp; non-goals</a></li>
+        <li><a href="#users">Users</a></li>
+        <li><a href="#import">Import &amp; conversion</a></li>
+        <li><a href="#library">Library</a></li>
+        <li><a href="#reader">Reader</a></li>
+        <li class="new"><a href="#appearance">Appearance</a></li>
+        <li><a href="#tts">Playback</a></li>
+        <li><a href="#offline">Offline audio</a></li>
+        <li><a href="#multivoice">Multivoice</a></li>
+        <li class="new"><a href="#stats">Listening stats</a></li>
+        <li class="new"><a href="#store">Storefront</a></li>
+        <li><a href="#share">Export &amp; sharing</a></li>
+        <li><a href="#auth">Accounts</a></li>
+        <li class="new"><a href="#readaloud">Read Aloud</a></li>
+        <li><a href="#readlater">Read Later</a></li>
+        <li><a href="#data">Data model</a></li>
+        <li><a href="#nfr">Quality bar</a></li>
+        <li><a href="#open">Open items</a></li>
+        <li class="new"><a href="#port">React port notes</a></li>
+      </ol>
+    </nav>
+
+    <main>
+      <!-- OVERVIEW -->
+      <section class="block" id="overview">
+        <div class="kicker"><span class="num">01</span></div>
+        <h2 class="blocktitle">A personal reading room, not a cloud service</h2>
+        <p>Bkr2 (codename <em>TTS Lite</em>) is a self-hosted app with one job: make any document both <b>readable and listenable</b> with near-zero setup. You import a file, read it with a clean reader and a genuine table of contents, and let a local engine narrate it — highlighting each sentence and scrolling to keep pace. There is no cloud dependency for reading or listening; books, audio, and per-user data all live on disk. Finished books can be exported as no-server offline readers, published to GitHub Pages or a VPS, or listed in a built-in storefront to rent or buy.</p>
+
+        <div class="glance">
+          <div class="panel">
+            <h4>Three primary surfaces</h4>
+            <p><b>📚 Library</b> — every imported book with covers, audio badges, tags, and progress.<br>
+            <b>⬆️ Upload / Import</b> — bring files in by drag-drop, disk browser, or pasted text.<br>
+            <b>📖 Reader</b> — read, listen, annotate, and share. Where the time is spent.</p>
+            <p style="margin-top:12px; font-size:.9rem; color:var(--muted)">Supporting surfaces: Multivoice casting · Storefront (store / cart / shelf / admin) · Read Later + its Chrome extension · Read Aloud extension &amp; userscript · Status · Help · Design system.</p>
+          </div>
+          <div class="panel">
+            <h4>Runtime topology</h4>
+            <table class="ports">
+              <tr><th>Service</th><th style="text-align:right">Port</th></tr>
+              <tr><td>Bkr2 books app + store</td><td class="port">4005</td></tr>
+              <tr><td>TTSServer (Kokoro / Piper)</td><td class="port">4006</td></tr>
+              <tr><td>Read Later companion</td><td class="port">4007</td></tr>
+            </table>
+          </div>
+        </div>
+
+        <div class="legend" aria-hidden="true">
+          <span><i style="background:var(--read)"></i> Read</span>
+          <span><i style="background:var(--brand)"></i> Listen</span>
+          <span><i style="background:var(--manage)"></i> Manage</span>
+          <span><i style="background:var(--share)"></i> Share</span>
+          <span><i style="background:var(--system)"></i> System</span>
+          <span style="color:var(--faint)">— each capability is tagged by the pillar it serves</span>
+        </div>
+      </section>
+
+      <!-- GOALS -->
+      <section class="block" id="goals">
+        <div class="kicker"><span class="num">02</span></div>
+        <h2 class="blocktitle">What it is for — and what it isn't</h2>
+        <div class="cols2">
+          <div class="goalcard g-do">
+            <h3>Goals</h3>
+            <ul class="feat">
+              <li>Make any document both readable and listenable, with almost no setup.</li>
+              <li>Produce high-quality, <b>sentence-synchronized</b> narration that highlights as it reads.</li>
+              <li>Give fiction <b>per-character voices</b> with automatic speaker detection.</li>
+              <li>Stay <b>fully offline-capable</b> — local TTS, local storage, offline exports.</li>
+              <li>Let readers annotate, and have it follow their account across devices.</li>
+              <li>Be comfortable for hours — <b>night mode and chosen reading colors</b> on every surface, phone included.</li>
+              <li>Let an owner share a finished book with no server needed by the reader, or <b>sell / lend</b> it from a branded storefront.</li>
+              <li>Give readers a sense of their own habit — <b>time listened</b>, by book and by hour of day.</li>
+            </ul>
+          </div>
+          <div class="goalcard g-dont">
+            <h3>Non-goals</h3>
+            <ul class="feat">
+              <li>Not a cloud SaaS; no external TTS or API billing required. The one optional AI call degrades to "unavailable".</li>
+              <li>Not a DRM store — the storefront tracks entitlements, not encryption; imported files are the user's own.</li>
+              <li>Not a payment processor — checkout records the acquisition; no card is taken.</li>
+              <li>Not a social reader — annotations are per-user, not shared threads.</li>
+              <li>Read Later is deliberately a separate app that only shares the TTS engine and accounts.</li>
+            </ul>
+          </div>
+        </div>
+      </section>
+
+      <!-- USERS -->
+      <section class="block" id="users">
+        <div class="kicker"><span class="num">03</span></div>
+        <h2 class="blocktitle">Who it's for</h2>
+        <div class="persona-grid">
+          <div class="persona"><p class="who">The self-hoster</p><p class="want">Runs Bkr2 on their own machine, imports their whole library, wants offline listening and full control of their data.</p></div>
+          <div class="persona"><p class="who">The commuter</p><p class="want">Pre-renders books to MP3 and listens offline with no TTS server running.</p></div>
+          <div class="persona"><p class="who">The fiction listener</p><p class="want">Wants immersive multi-voice narration where each character sounds distinct.</p></div>
+          <div class="persona"><p class="who">The researcher</p><p class="want">Reads dense PDFs; needs proper-noun lookup, in-book search, notes, citation/code skipping, and a companion script that opens the book's notebook or site.</p></div>
+          <div class="persona"><p class="who">The night reader</p><p class="want">Reads in the dark on a phone; needs a true black surface, chosen reading colors, and no white flash between pages.</p></div>
+          <div class="persona"><p class="who">The sharer / small publisher</p><p class="want">Publishes a finished book — optionally password-protected — or lists a shelf of titles for others to rent or buy.</p></div>
+        </div>
+      </section>
+
+      <!-- IMPORT -->
+      <section class="block" id="import">
+        <div class="kicker"><span class="num">04</span> <span class="pillar p-manage">Manage</span></div>
+        <h2 class="blocktitle">Import &amp; conversion</h2>
+        <p>Supported inputs: <code>.pdf</code> <code>.epub</code> <code>.mobi</code> <code>.azw3</code> <code>.txt</code> <code>.rtf</code> <code>.html</code> <code>.md</code>. Each format runs through a dedicated converter and the shared sentence pipeline.</p>
+        <h3 class="sub">Ways to bring books in</h3>
+        <ul class="feat">
+          <li><b>Drag-and-drop / picker</b> on Home (single) and a multi-file <b>Upload queue</b> with per-file status, progress bars, remove, "Upload All", and name+size duplicate detection.</li>
+          <li><b>Upload options</b> (persisted): generate MP3 audio on import, mark private, auto-open single file, choose the PDF converter.</li>
+          <li><b>Drop-to-import inside the reader</b> — drop a file on the header or transport bar and it imports and opens in a <b>new tab</b>, so the book you're reading keeps its place. A full-viewport hint appears on hover; only real file drags qualify.</li>
+          <li><b>Disk file browser</b> confined to the home directory (blocks <code>../</code> escapes) — breadcrumbs, filter, sort by name/size/date/tag, list/grid views, in-place import, "In library" state, open-in-OS (localhost).</li>
+          <li><b>Paste &amp; Read</b> — paste HTML/text and read immediately (client-side).</li>
+          <li><b>CLI batch import</b> — folder import with optional audio and voice selection.</li>
+        </ul>
+        <h3 class="sub">Conversion &amp; extraction</h3>
+        <ul class="feat">
+          <li>Format-dispatched converter emits <code>content.html</code>, <code>chapters.json</code>, <code>toc.json</code>, per-chapter HTML + sentence JSON.</li>
+          <li><b>PDF</b>: <code>pdf2htmlEX</code> (fidelity, fixed layout) or poppler <code>pdftohtml</code> (reflowing, selectable). An account-level <b>default import converter</b> decides what drag-and-drop uses. <b>MOBI/AZW3</b> via Calibre. <b>EPUB</b> via OPF/NCX manifest, parsed in cheerio <code>xmlMode</code> — without it, self-closing tags in Kobo/O'Reilly files swallow the content and the book imports empty.</li>
+          <li><b>Page-image mode</b> — pdf2htmlEX's bundled renderer blanks some embedded figures, so page backgrounds are re-rendered from the source PDF with <code>pdftoppm</code> at 144 DPI. The raster becomes the visible layer and the HTML text is kept transparent for selection, search, and TTS. A backfill script upgrades already-imported books.</li>
+          <li><b>Reflow variants</b> — a fixed-layout PDF can generate its reflowed sibling on demand; the two share a <code>variantGroup</code> and the reader offers a format switcher between them.</li>
+          <li><b>Metadata</b>: title, author, ISBN, publish date, publisher, file dates — titles cleaned of libgen/z-library download tags.</li>
+          <li><b>Covers</b>: PDF first-page render (<code>pdftoppm</code>) or EPUB cover heuristics; type-emoji fallback; a browse "scan covers" action for un-imported files.</li>
+          <li><b>Sentence pipeline</b>: abbreviation-aware splitting, merge/rejoin heuristics, ALL-CAPS/bullet/numbered splitting, PDF de-hyphenation via a book-wide word vocabulary, page-furniture stripping, 2-level TOC synthesis, and proper-noun extraction — all hot-reloaded from <code>processing-config.json</code>.</li>
+          <li><b>Regression fixtures</b> guard the two hardest stages: sentence splitting and speaker attribution, each with a runnable test script and a browser harness.</li>
+        </ul>
+      </section>
+
+      <!-- LIBRARY -->
+      <section class="block" id="library">
+        <div class="kicker"><span class="num">05</span> <span class="pillar p-manage">Manage</span></div>
+        <h2 class="blocktitle">Library management</h2>
+        <ul class="feat">
+          <li><b>Book cards</b>: cover/emoji, title, author, word count, date, format-type badge, offline-audio badge (none / partial <code>X/Y</code> / full, with a 🎭 multivoice mark), tag chips, and a progress bar.</li>
+          <li><b>Sorting &amp; filters</b>: pinned first, then newest; filter by type and independently by tag (with counts); URL-driven and shareable; remembered locally.</li>
+          <li><b>Tags</b>: per-user tags over shared metadata, a standalone tag vocabulary, inline per-card editing, <b>bulk tagging</b> via multi-select, and a persistent drag-in <b>tag cart</b> (with a keyboard/touch path). Un-imported files carry sidecar tags that migrate onto the book on import.</li>
+          <li><b>Pin board</b> — a short shelf of the books you're currently getting through, separate from pins (which only reorder the library). It has its own rail flyout in the reader, and each board book can carry a short reminder note saying why you're working through it.</li>
+          <li><b>Pin / delete / trash / orphans</b>: per-user pinning, soft-delete to <code>.trash/</code>, restore &amp; empty-trash UI, and a localhost orphan sweep that reports bytes freed.</li>
+          <li><b>Status page</b>: every on-disk folder with size, audio coverage, and in-library / trashed / orphan flags; grand-total library size.</li>
+        </ul>
+      </section>
+
+      <!-- READER -->
+      <section class="block" id="reader">
+        <div class="kicker"><span class="num">06</span> <span class="pillar p-read">Read</span></div>
+        <h2 class="blocktitle">The reading experience</h2>
+        <p>A full-height icon rail — TOC, library, pin board, listening stats, upload, browse, paste, night mode, settings, help — plus a collapsible tools overlay and a book-info popover frame the reader. The layout is a CSS grid that re-flows on mobile so the rail ends at the progress bar. Everything below is non-destructive to the underlying TTS text.</p>
+        <h3 class="sub">Navigation &amp; position</h3>
+        <ul class="feat">
+          <li>Browser-style <b>back/forward position history</b>, prev/next sentence across chapters, ±5-sentence jumps, double-click or right-click "play from here".</li>
+          <li><b>Auto-advance</b> past a section edge (overscroll or keys), "end of section → next" marker, scroll-spy TOC sync.</li>
+          <li>Position persisted to URL hash, localStorage, <b>and the server account</b>; deep links via <code>?chapter</code>/<code>?sentenceIndex</code>.</li>
+        </ul>
+        <h3 class="sub">Table of contents &amp; progress</h3>
+        <ul class="feat">
+          <li>Collapsible nested TOC with <b>depth filter</b> (1 / 2 / All), sync-to-position, per-entry estimated duration, and drag-to-resize.</li>
+          <li>Chapter + book progress bars with hover tooltips, click-to-seek, and smooth animated fill; zero-padded counts, percentage, <b>time-remaining ETA</b>, and a floating page badge with jump-to-page.</li>
+        </ul>
+        <h3 class="sub">Panels &amp; annotation</h3>
+        <ul class="feat">
+          <li><b>Search</b> (Ctrl/⌘F) across chapters; <b>People &amp; places</b> proper-noun panel with per-noun edits, "find in chapter", and a look-ahead names bar.</li>
+          <li><b>Web search</b> — DuckDuckGo in a side panel with an in-panel viewer; <b>Images</b> thumbnail grid; <b>Quotes / Speakers</b> panel with color chips, avatars, and per-quote voice overrides.</li>
+          <li><b>Discover</b> — three rail flyouts of outbound links built from title + author: <b>Author</b> (other books, Amazon author page, personal site, author &amp; publisher email), <b>Similar</b>, and <b>Reviews</b> (Amazon, Goodreads, YouTube, articles). Website and the two emails are stored on the shared book record, so once anyone fills them in everyone sees them; a single constant switches on Amazon affiliate tagging.</li>
+          <li><b>AI author enrichment</b> (optional) — asks Claude, with web search, to look the author up and returns <b>suggestions only</b> to prefill the editable fields, explicitly prompted never to invent an address. Degrades cleanly with no SDK, no API key, or a declined lookup.</li>
+          <li><b>Book companion</b> (localhost only) — a per-book shell snippet with a ▶ button and optional autorun, e.g. to open the book's Jupyter notebook or companion site. Runs from the book's own folder; gated to localhost because it executes arbitrary shell.</li>
+          <li><b>Bookmarks</b> (right-click / long-press / quick <kbd>B</kbd>), sentence-anchored <b>notes</b>, and one autosaving <b>section note</b> per chapter — all synced to the account.</li>
+        </ul>
+        <h3 class="sub">Decorations &amp; view</h3>
+        <ul class="feat">
+          <li>Underline quotes, underline / double-underline proper nouns, highlight verbs, highlight citations, and code syntax highlighting (auto Python/JS).</li>
+          <li>Content zoom (50–300%), opacity slider, reading mode, width toggle, "follow along" auto-scroll, mobile mode, and a full keyboard-shortcut reference.</li>
+          <li>Reader assets are cache-busted on every edit — without it browsers happily serve a stale reader.</li>
+        </ul>
+      </section>
+
+      <!-- APPEARANCE -->
+      <section class="block" id="appearance">
+        <div class="kicker"><span class="num">07</span> <span class="pillar p-read">Read</span> <span class="isnew">New</span></div>
+        <h2 class="blocktitle">Appearance &amp; night mode</h2>
+        <p>Every color in the app is a semantic token, and the theme is applied to <code>&lt;html&gt;</code> by a synchronous script in <code>&lt;head&gt;</code> — before first paint, on every page. A deferred load would flash white on every navigation, which is the exact thing night mode exists to prevent.</p>
+
+        <div class="swatches" aria-hidden="true">
+          <div class="sw" style="background:#FAFAF7; color:#17191C"><span class="aa">Aa</span><span class="nm">Day</span></div>
+          <div class="sw" style="background:#F4ECD8; color:#4A3B27"><span class="aa">Aa</span><span class="nm">Sepia</span></div>
+          <div class="sw" style="background:#CFCFCB; color:#20242A"><span class="aa">Aa</span><span class="nm">Grey</span></div>
+          <div class="sw" style="background:#15191E; color:#C7CED7"><span class="aa">Aa</span><span class="nm">Night</span></div>
+          <div class="sw" style="background:#000000; color:#B4BBC4"><span class="aa">Aa</span><span class="nm">Black</span></div>
+        </div>
+
+        <ul class="feat" style="margin-top:18px">
+          <li><b>Five presets</b> — each carries both the UI base (light/dark) and the reading pair, so one click is always a coherent result; the chips paint themselves in the colors they apply.</li>
+          <li><b>Custom reading colors</b> — background and text pickers with live preview and typed-hex entry. Everything else on the reading surface (dim text, rules, code slabs) is colour-mixed from that pair, so any combination stays coherent.</li>
+          <li><b>Live WCAG contrast readout</b> — "Easy to read / Comfortable / Low contrast — tiring over long reads / Too low", with the ratio, phrased for someone choosing colors rather than auditing a page.</li>
+          <li><b>Follow the system</b> theme, reacting live to OS changes.</li>
+          <li><b>Recolor publisher content</b> — neutralizes colors baked into the book's own markup when the page beneath is dark. On by default for dark surfaces, overridable.</li>
+          <li><b>Invert fixed-layout pages</b> — a rasterized PDF page can't be recolored, so a dark surface inverts the image instead. Follows the surface by default, overridable.</li>
+          <li>Mobile browser chrome is repainted via <code>&lt;meta theme-color&gt;</code>, so the phone keeps no bright band above a dark page.</li>
+          <li>Stored in localStorage (instant, works logged-out), mirrored to the account so it follows the user to other devices, and synced across open tabs.</li>
+        </ul>
+      </section>
+
+      <!-- TTS -->
+      <section class="block" id="tts">
+        <div class="kicker"><span class="num">08</span> <span class="pillar p-listen">Listen</span></div>
+        <h2 class="blocktitle">Text-to-speech playback</h2>
+        <ul class="feat">
+          <li>A reusable player with <b>two speed controls</b> (server generation 0.5–2× and local playback 0.5–4×) and <b>three-band volume</b> — master, narrator, and character voices.</li>
+          <li><b>Smooth speed</b> — Kokoro's native speed-up is sublinear and mushes word boundaries past ~1.5×, so the server renders at most a capped native speed and applies the remainder as a pitch-preserving <code>rubberband</code> stretch. The result actually hits the requested multiple and stays crisp; available in the reader, the extension, and the userscript.</li>
+          <li><b>Effect presets</b> served by the TTS server — warm, bright, room, hall, chorus, radio, podcast, audiobook — applied at render time and folded into the cache key.</li>
+          <li>Server health check with a boot-and-resume flow if the TTS server is down; <b>look-ahead pre-loading</b> for gapless playback; live per-sentence streaming from <code>/api/tts</code>, with every rendered clip cached on disk.</li>
+          <li>The TTS URL is derived from the page's own hostname, so audio works when the app is opened from a phone or another machine on the network.</li>
+          <li><b>Speech transforms</b>: skip attributions, skip code, skip or quiet parentheticals, skip citation-style parens, read URLs as "web link"; auto-skip empty sentences; chapter-end auto-continue.</li>
+          <li><b>Sleep timer</b> (to 90 min) with fade-out and a "still listening?" resume prompt; optional heading chime; URL setting overrides on shared links.</li>
+        </ul>
+      </section>
+
+      <!-- OFFLINE -->
+      <section class="block" id="offline">
+        <div class="kicker"><span class="num">09</span> <span class="pillar p-listen">Listen</span></div>
+        <h2 class="blocktitle">Offline, pre-rendered audio</h2>
+        <ul class="feat">
+          <li><b>Pre-render the whole book to MP3</b> so it plays with no TTS server: each sentence → PCM, concatenated with pauses → WAV → MP3 (ffmpeg), with a per-sentence disk cache keyed by voice for cheap re-runs.</li>
+          <li><b>Timestamps JSON</b> per chapter drives seek and highlight sync in MP3 mode; smooth progress interpolation and end-of-audio auto-advance.</li>
+          <li><b>Audio-mode toggle</b>: single-click switches single ↔ multivoice MP3; double-click switches MP3 ↔ live TTS.</li>
+          <li>Background generation jobs with only-missing detection, progress polling, and metadata flags.</li>
+        </ul>
+      </section>
+
+      <!-- MULTIVOICE -->
+      <section class="block" id="multivoice">
+        <div class="kicker"><span class="num">10</span> <span class="pillar p-listen">Listen</span></div>
+        <h2 class="blocktitle">Multivoice — a cast, not a narrator</h2>
+        <p>The signature feature: detect who is speaking in a novel, cast a distinct voice for each character, and switch voices mid-sentence as dialogue and narration interleave.</p>
+        <h3 class="sub">Speaker detection</h3>
+        <ul class="feat">
+          <li>A large speech-verb lexicon with forward, inverted, and vocative patterns; title patterns ("the detective said"); non-person speakers; recurring-name detection.</li>
+          <li><b>Gender</b> inference from pronoun proximity and <b>age-band</b> inference from descriptor cues; first-person narrator detection that maps "I" quotes to the narrator.</li>
+          <li>Paragraph-aware tagging with confidence levels, multi-sentence quote handling, and turn-taking inference for unknown quotes.</li>
+          <li><b>Known limitation</b>: no coreference merging — a character called by both first name and surname is cast as two speakers.</li>
+        </ul>
+        <h3 class="sub">Casting &amp; runtime</h3>
+        <ul class="feat">
+          <li>A <b>Multivoice page</b>: per character an avatar, quote/chapter counts, editable gender/age, and a voice dropdown; auto-assign (round-robin within gender pool), re-scan, and per-voice preview.</li>
+          <li>Runtime splits each sentence into narration/quote segments so voices switch mid-line, with a short breath at each change; <b>per-quote overrides</b> and a global "one quote voice" mode.</li>
+          <li><b>Procedural SVG avatars</b> in three styles (portrait / cameo / monogram) plus upload/from-URL, and a "who's speaking" avatar HUD during playback.</li>
+        </ul>
+      </section>
+
+      <!-- STATS -->
+      <section class="block" id="stats">
+        <div class="kicker"><span class="num">11</span> <span class="pillar p-listen">Listen</span> <span class="isnew">New</span></div>
+        <h2 class="blocktitle">Listening stats</h2>
+        <p>How much have you actually listened, and when? A one-second ticker counts only real playback — playing, and not muted — and folds it into per-hour buckets in the listener's <em>own</em> timezone.</p>
+        <ul class="feat">
+          <li><b>Vacuum-tube clock</b> in the transport: <code>HH:MM:SS</code> with every leading zero dimmed up to the first significant digit. Two faces — total time in this book, and a rolling <b>last 24 hours across all books</b>, re-read on the hour as buckets age out and other devices contribute.</li>
+          <li><b>By-hour-of-day chart</b> in a rail flyout: all buckets folded into 24 slots with hover labels, six-hourly ticks, an empty state, and a summary of total time, how many times the book has been opened, and the last-24h figure.</li>
+          <li><b>Hide the timer</b> — a persisted preference for readers who find a live counter distracting. Time is still tracked; only the display hides.</li>
+          <li>Batched to the server every 20 s, on pause, and on tab-hide or close via <code>sendBeacon</code>, so a closed tab never loses its tail. Concurrent heartbeats upsert and accumulate.</li>
+        </ul>
+      </section>
+
+      <!-- STORE -->
+      <section class="block" id="store">
+        <div class="kicker"><span class="num">12</span> <span class="pillar p-share">Share</span> <span class="pillar p-manage">Manage</span> <span class="isnew">New</span></div>
+        <h2 class="blocktitle">The storefront — rent &amp; buy</h2>
+        <p>A publisher-facing storefront mounted at the app root, sharing the app's accounts and library. <code>?store=1</code> sets a sticky cookie that turns it on as the front surface; <code>?store=0</code> turns it off.</p>
+        <ul class="feat">
+          <li><b>Catalog</b> — only <b>shared</b> library books can be listed, never someone's private import. Each entry carries listed / rentable / purchasable / free flags and a price. The catalog seeds itself once from the shared library so a first run isn't empty, and never overwrites an admin's edits afterwards.</li>
+          <li><b>Cart</b> — client-side in localStorage, one entry per book (rent or buy), with a rail badge and toasts. No cart table needed.</li>
+          <li><b>Checkout</b> — records acquisitions with per-item errors (not available / already in your library / not rentable / rental limit reached). Rentals expire after the configured loan period; purchases don't. No payment is taken.</li>
+          <li><b>Entitlements</b> — an owned copy beats a rental; rentals expose a live status and days-left. A <b>rental limit</b> caps concurrent loans and <b>early return</b> frees a slot.</li>
+          <li><b>My shelf</b> — everything acquired, with book metadata, the active-rental count, and the store's terms.</li>
+          <li><b>Admin</b> — brand the store (name, page title, tagline, currency, loan days, rental limit, logo upload) and edit per-book terms from a table of every shared book. Admin endpoints are gated on <code>isAdmin</code>; uploads are restricted by extension and size.</li>
+        </ul>
+        <div class="callout"><p><b>Not DRM.</b> Entitlements are recorded and displayed, but they do not currently gate library or reader access — deciding whether they should is an open item.</p></div>
+      </section>
+
+      <!-- SHARE -->
+      <section class="block" id="share">
+        <div class="kicker"><span class="num">13</span> <span class="pillar p-share">Share</span></div>
+        <h2 class="blocktitle">Export &amp; sharing</h2>
+        <ul class="feat">
+          <li><b>Self-contained static export</b>: a folder that reads with no server — the whole book inlined into <code>index.html</code>, images and avatars as data URIs, working from <code>file://</code>.</li>
+          <li><b>Offline single-file reader</b> with TOC, synced highlight, click-to-play, seek, speed, width toggle, speaker badges, and resume position.</li>
+          <li><b>Password protection</b> — AES-256-GCM (PBKDF2, 210k iterations), key derived in-browser via WebCrypto behind a password gate.</li>
+          <li><b>Three destinations</b>: ZIP download, <b>GitHub Pages</b> publish (token used per-call, never stored, scrubbed from errors), and <b>VPS/SSH</b> via <code>rsync</code> — plus an export preview and a share modal with audio-mode selection and "generate missing audio before sharing".</li>
+        </ul>
+        <div class="callout"><p><b>Readers need no account.</b> Published books are static — only the publisher supplies credentials.</p></div>
+      </section>
+
+      <!-- AUTH -->
+      <section class="block" id="auth">
+        <div class="kicker"><span class="num">14</span> <span class="pillar p-system">System</span></div>
+        <h2 class="blocktitle">Accounts &amp; auth</h2>
+        <ul class="feat">
+          <li><b>Accounts</b> with <code>scrypt</code> hashing (no external deps) and httpOnly cookie sessions (180-day TTL); an auth gate on everything but login/demo.</li>
+          <li><b>Local user</b> — a built-in admin auto-applied to loopback so your own machine needs no login (disabled behind a proxy unless trusted).</li>
+          <li><b>Demo user</b> — a shareable, no-password session that sees a curated shelf and is blocked from destructive actions; <code>?reset=1</code> wipes it.</li>
+          <li><b>Per-user data</b>: positions, bookmarks, notes, tags, pins, pin board and board notes, companion scripts, and preferences (theme, default import converter) — with <b>private vs shared</b> books enforced on every endpoint.</li>
+        </ul>
+      </section>
+
+      <!-- READ ALOUD -->
+      <section class="block" id="readaloud">
+        <div class="kicker"><span class="num">15</span> <span class="pillar p-listen">Listen</span> <span class="isnew">New</span></div>
+        <h2 class="blocktitle">Read Aloud — any web page</h2>
+        <p>Two twins that read the current page's <b>selection</b> aloud, sentence by sentence, through the local TTS server: a Chrome MV3 extension whose background worker proxies audio so page CSP can't block it, and a Tampermonkey/Violentmonkey userscript that fetches with <code>GM_xmlhttpRequest</code> and so bypasses CSP and CORS entirely.</p>
+        <ul class="feat">
+          <li>A <b>mini transport</b> pinned to the top of the page: play/pause, prev/next sentence, speed, narrator and quote voice pickers, progress.</li>
+          <li><b>In-place per-sentence highlighting</b> that doesn't disturb the page's layout, plus an optional separate voice for quoted dialogue and the smooth-speed toggle.</li>
+          <li><b>🐞 Debug tools</b> — paint every parsed sentence at once to see how the selection was split, and log request URLs, byte counts, timings, and errors to the page console.</li>
+          <li><kbd>Space</kbd> play/pause, <kbd>←</kbd>/<kbd>→</kbd> step, <kbd>Esc</kbd> close. Server URL is configurable (a LAN address lets a phone read against the laptop), and preferences persist.</li>
+        </ul>
+        <div class="callout"><p><b>Why not the Web Speech API?</b> It depends on OS voices, which frequently don't exist on Linux or in headless Chrome — so it silently plays nothing. Talking to the TTS server gives the same voices everywhere.</p></div>
+      </section>
+
+      <!-- READLATER -->
+      <section class="block" id="readlater">
+        <div class="kicker"><span class="num">16</span> <span class="pillar p-read">Read</span> <span class="pillar p-listen">Listen</span></div>
+        <h2 class="blocktitle">Read Later — the companion app</h2>
+        <ul class="feat">
+          <li>A Pocket-style save-for-later server (port 4007) with a <b>Chrome extension</b> that captures pages via Mozilla Readability.</li>
+          <li>Instant save (Alt+Shift+S) or a popup with editable title and tag autocomplete; re-saving refreshes content and merges tags.</li>
+          <li>A list/reader UI that <b>speaks articles aloud</b> through the shared TTS engine, with tag filtering, progress, and auto-resume.</li>
+          <li>Shares the main app's accounts; articles are per-user with path-traversal guards.</li>
+        </ul>
+      </section>
+
+      <!-- DATA -->
+      <section class="block" id="data">
+        <div class="kicker"><span class="num">17</span> <span class="pillar p-system">System</span></div>
+        <h2 class="blocktitle">Data model</h2>
+        <p>Almost everything is flat files — human-readable JSON and per-book folders on disk. The one real database is a small SQLite file behind the storefront and the listening stats.</p>
+        <dl class="def">
+          <div><dt>Book — <span class="mono">library/metadata.json</span></dt><dd>id, title, author, isbn, dates, type, converter, originalFilename, ownerId, tocAvailable, page/sentence/word counts, audio flags, tags, trashedAt — plus <span class="mono">variantGroup</span> (reflow siblings), <span class="mono">pageImageMode</span>, and the shared author/publisher contact fields.</dd></div>
+          <div><dt>Per-book files — <span class="mono">library/&lt;id&gt;/</span></dt><dd>content &amp; chapter HTML, sentence + timestamp JSON, chapter MP3s, cover, proper-nouns, characters cache, avatars, voice assignments &amp; overrides.</dd></div>
+          <div><dt>User — <span class="mono">data/users.json</span></dt><dd>id, username, email, password hash, isAdmin — sessions in a sibling file.</dd></div>
+          <div><dt>User data — <span class="mono">data/userdata/&lt;id&gt;.json</span></dt><dd>positions, bookmarks, notes, tags, file-tags, tag vocabulary, pins, pin board + board notes, companion scripts, and preferences (theme, default import converter).</dd></div>
+          <div><dt>Store DB — <span class="mono">store/data/store.db</span></dt><dd>SQLite in WAL mode; branding lives beside it as a small JSON singleton.</dd></div>
+          <div><dt>Article — Read Later</dt><dd>metadata, tags, reading progress, plus clean and raw HTML snapshots.</dd></div>
+        </dl>
+
+        <table class="schema">
+          <tr><th>Table</th><th>Holds</th></tr>
+          <tr><td class="t">catalog</td><td>which shared books are listed, and on what terms (rentable, purchasable, free, price)</td></tr>
+          <tr><td class="t">acquisitions</td><td>every rent or buy — kind, acquired/expires/returned timestamps, price</td></tr>
+          <tr><td class="t">book_opens</td><td>one append-only row per book opening, for counts and recency</td></tr>
+          <tr><td class="t">listen_time</td><td>seconds per (user, book, local hour) — upserted so heartbeats accumulate</td></tr>
+        </table>
+      </section>
+
+      <!-- NFR -->
+      <section class="block" id="nfr">
+        <div class="kicker"><span class="num">18</span> <span class="pillar p-system">System</span></div>
+        <h2 class="blocktitle">The quality bar</h2>
+        <ul class="feat">
+          <li><b>Offline-first</b> — reading, pre-rendered listening, and exports all work with no internet. Publishing, web search, and AI enrichment are optional and degrade with a clear message.</li>
+          <li><b>Local privacy</b> — flat-file storage, per-user isolation, private books hidden from other accounts and never listable in the store.</li>
+          <li><b>Security</b> — scrypt hashing, httpOnly sessions, path-traversal &amp; shell-metachar guards, localhost-only gates on shell execution and folder opening, admin-gated store endpoints, publish tokens never persisted and scrubbed from errors.</li>
+          <li><b>Resilience</b> — hot-reloaded config, self-cleaning failed conversions, clip and PCM caches for cheap re-runs, graceful "TTS server down" boot-and-resume, and listen time flushed on hide/close.</li>
+          <li><b>Performance</b> — sentence pre-loading for gapless playback, rAF-chunked DOM decoration, parallel synthesis batches, SQLite WAL with upserting heartbeats.</li>
+          <li><b>Perceived quality</b> — the theme lands before first paint (no white flash on navigation), assets are cache-busted so an edited reader is never stale, and phone browser chrome tracks the page.</li>
+        </ul>
+      </section>
+
+      <!-- OPEN -->
+      <section class="block" id="open">
+        <div class="kicker"><span class="num">19</span></div>
+        <h2 class="blocktitle">Open items &amp; future work</h2>
+        <ul class="feat">
+          <li><b>Iso-tempo smooth speed</b> — native speed is sublinear while the time-stretch is exact, so toggling Smooth changes tempo as well as clarity. Decide between keeping true-linear (honest: "3× means 3×") or adding an iso-tempo mode for a pure clarity A/B; the native-speed cap is also worth tuning by ear.</li>
+          <li>The library type-filter exposes only PDF/EPUB/TXT/RTF/HTML — add MOBI and Markdown chips (both import fine).</li>
+          <li>No generic <b>import-from-URL</b> for whole books (only Read Later articles and character avatars).</li>
+          <li>Paste &amp; Read is client-side only — consider an optional "save to library".</li>
+          <li><code>pdf2htmlEX</code> bakes absolute resource paths, so renames need a repair script — a relative-path export would remove that fragility.</li>
+          <li><b>Speaker coreference</b> — merge first-name/surname aliases so one character isn't cast twice.</li>
+          <li>The store exposes a per-book status endpoint <b>for a reader badge that isn't wired up yet</b>; store mode remains a separate takeover surface.</li>
+          <li>Checkout records entitlements but takes no payment and does not gate reading — decide whether it should.</li>
+          <li>The design-system page is a repurposed template rather than app-specific docs.</li>
+        </ul>
+      </section>
+
+      <!-- PORT -->
+      <section class="block" id="port">
+        <div class="kicker"><span class="num">20</span> <span class="pillar p-system">System</span> <span class="isnew">New</span></div>
+        <h2 class="blocktitle">Notes for the React port</h2>
+        <p>The front end is vanilla JS with no build step. These are the parts a port has to consciously preserve rather than rediscover.</p>
+        <ul class="feat">
+          <li><b>Surfaces to reproduce</b> — home, library, upload, browse, paste, reader, multivoice, status, help, login, demo, the test harness, and the four storefront pages.</li>
+          <li><b>Module map</b> — the reader monolith splits along its existing seams (transport, TOC + scroll spy, decorations, flyouts, stats, companion, variants, display). The already-separate reader modules map close to 1:1 onto feature components. The TTS player is engine-shaped, not view-shaped: port it as a framework-agnostic class behind a hook.</li>
+          <li><b>Theme is not a component concern</b> — it must stay a pre-paint side effect on the root element reading the same storage key, or every navigation flashes white. Colors stay semantic tokens; no raw hex in component styles.</li>
+          <li><b>Three persistence tiers</b> that must not be collapsed: localStorage (instant, per-device, namespaced per user), account state via the <code>/api/me/*</code> endpoints, and shared book metadata. Roughly sixty localStorage keys exist today — inventory them before replacing with a store.</li>
+          <li><b>Easy to lose in a port</b> — the sentence-span DOM contract that both highlighting and TTS segmentation depend on; rAF-interpolated progress; the <code>sendBeacon</code> flush on pagehide; visibility handling; cross-tab sync via the storage event; back/forward position history; and drag-and-drop that must ignore non-file drags.</li>
+        </ul>
+      </section>
+    </main>
+  </div>
+
+  <footer class="foot">
+    <p>This PRD documents the product as it exists in the codebase — a shared reference for planning, onboarding, and prioritization, not a snapshot of a single release.</p>
+    <p class="mono">Bkr2 · self-hosted reading room · Node 20 + Express + SQLite · Piper + Kokoro TTS</p>
+  </footer>
+</div>
+
+</body>
+</html>

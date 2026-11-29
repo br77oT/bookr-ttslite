@@ -1,0 +1,68 @@
+{
+  "manifest_version": 3,
+  "name": "Read Aloud \u2014 Sentence Reader (TTS server)",
+  "version": "1.15.1",
+  "description": "Select text on any page and have it read aloud sentence by sentence by your local TTS server, with a mini transport, per-sentence highlighting, a separate quote voice, adjustable speed, and debug tools.",
+  "permissions": [
+    "contextMenus",
+    "storage",
+    "activeTab",
+    "scripting",
+    "alarms"
+  ],
+  "host_permissions": [
+    "http://*/*",
+    "https://*/*"
+  ],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "action": {
+    "default_title": "Read selection aloud",
+    "default_popup": "popup.html",
+    "default_icon": {
+      "16": "icons/icon16.png",
+      "48": "icons/icon48.png",
+      "128": "icons/icon128.png"
+    }
+  },
+  "icons": {
+    "16": "icons/icon16.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  },
+  "commands": {
+    "read-selection": {
+      "suggested_key": {
+        "default": "Ctrl+Shift+S"
+      },
+      "description": "Read the selected text aloud"
+    },
+    "open-reader": {
+      "suggested_key": {
+        "default": "Ctrl+Shift+E"
+      },
+      "description": "Open the reader on this page without starting to read (press again to close)"
+    },
+    "read-page": {
+      "suggested_key": {
+        "default": "Ctrl+Shift+D"
+      },
+      "description": "Read the current page aloud (whole article, no selection needed)"
+    }
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "http://*/*",
+        "https://*/*",
+        "file:///*"
+      ],
+      "js": [
+        "ctx.js"
+      ],
+      "run_at": "document_start",
+      "all_frames": false
+    }
+  ]
+}

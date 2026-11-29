@@ -1,0 +1,10 @@
+{
+  "appName": "TTSServer",
+  "port": 4006,
+  "hostPort": 4016,
+  "domain": "book2tts.app",
+  "database": "none",
+  "env": "prod",
+  "nodeUtilsPath": "/home/user1/Dropbox/projects/NewApps/Mini/NodeUtils",
+  "createdAt": "2026-08-31T01:26:24.020Z"
+}

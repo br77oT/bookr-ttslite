@@ -1,0 +1,26 @@
+{
+  "file": "Altered_Carbon_split_040.html",
+  "description": "Altered Carbon, Ch.34 — Kovacs/Hendrix-AI interrogation setup, then the Kadmin desert-virtual call and the Minna-street hostage exchange over Ortega.",
+  "source": "Hand-labeled from the chapter text. Speakers verified by reading the prose, NOT copied from processor output.",
+
+  "narrator": "Kovacs",
+  "isFirstPerson": true,
+
+  "mustDetectSpeakers": ["Kovacs", "The Hotel", "Kadmin", "Ortega"],
+  "forbiddenCharacters": ["Minna"],
+  "maxUnknownRatio": 0.10,
+  "minTotalQuotes": 40,
+
+  "spotChecks": [
+    { "quoteIncludes": "Wipe the file replicants", "speaker": "Kovacs" },
+    { "quoteIncludes": "Emmerson series mainframe",  "speaker": "The Hotel" },
+    { "quoteIncludes": "mirror code is easier",      "speaker": "The Hotel" },
+    { "quoteIncludes": "unfinished business",        "speaker": "Kadmin" },
+    { "quoteIncludes": "simple exchange",            "speaker": "Kadmin" },
+
+    { "quoteIncludes": "owe me",        "speaker": "Ortega", "note": "Ortega's 'You don't owe me.' — was mis-attributed to Kovacs before the character-discovery + narrator-address fixes." },
+    { "quoteIncludes": "kill you",      "speaker": "Ortega", "note": "Ortega's 'They're going to kill you.'" },
+    { "quoteIncludes": "be ridiculous", "speaker": "Kadmin", "note": "Kadmin's 'Don't be ridiculous, Kovacs.' — vocative to the narrator no longer collapses onto Kovacs." },
+    { "quoteIncludes": "next screen",   "speaker": "Kovacs", "note": "Kovacs addressing Ortega as 'Kristin' — a vocative turn must NOT inherit Ortega via continuation." }
+  ]
+}

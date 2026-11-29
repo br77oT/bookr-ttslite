@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>__TITLE__</title>
+<link rel="stylesheet" href="standalone.css">
+</head>
+<body>
+
+<!-- Password gate (only shown for password-protected exports) -->
+<div id="gate" class="gate hidden">
+    <div class="gate-card">
+        <h1>__TITLE__</h1>
+        <p>This book is password protected.</p>
+        <input type="password" id="pw" placeholder="Password" autocomplete="current-password">
+        <div class="gate-err" id="gateErr"></div>
+        <button class="btn" id="unlock">Unlock</button>
+    </div>
+</div>
+
+<div id="app" class="app hidden">
+    <aside class="toc" id="toc">
+        <h2>Contents</h2>
+        <nav id="tocList"></nav>
+    </aside>
+
+    <div class="main">
+        <!-- Top header bar: book title + author, styled after the app reader -->
+        <header class="book-header">
+            <h1 class="book-title" id="bookTitleHdr"></h1>
+            <span class="book-author hidden" id="bookAuthorHdr"></span>
+        </header>
+
+        <div class="reader" id="reader">
+            <article class="page" id="page"></article>
+        </div>
+
+        <!-- Bottom controls, styled after the original reader -->
+        <div class="controls">
+            <!-- Seek / progress -->
+            <div class="seek-row">
+                <span class="time" id="curTime">0:00</span>
+                <div class="seek" id="seek" title="Seek">
+                    <div class="seek-fill" id="seekFill"></div>
+                    <div class="seek-head" id="seekHead"></div>
+                </div>
+                <span class="time" id="durTime">0:00</span>
+            </div>
+
+            <!-- Collapsible options row -->
+            <div class="options-bar" id="optionsBar">
+                <label class="ctl" title="Playback speed">
+                    <span class="ctl-ic">⏩</span>
+                    <input type="range" id="speed" min="0.5" max="3" step="0.25" value="1">
+                    <span class="ctl-val" id="speedVal">1.0×</span>
+                </label>
+                <label class="ctl" title="Volume">
+                    <span class="ctl-ic" id="volIc"><svg class="ico" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6.5 8.5H3v7h3.5L11 19z"/><path d="M15 9.2a4 4 0 0 1 0 5.6"/><path d="M17.8 6.4a8 8 0 0 1 0 11.2"/></svg></span>
+                    <input type="range" id="vol" min="0" max="100" step="1" value="100">
+                </label>
+                <button id="ulQuotes" class="opt-toggle" title="Underline quoted dialogue">
+                    <span style="text-decoration:underline;text-decoration-color:#c56a1a;text-decoration-thickness:2px">&#8220;&#8221;</span> Underline quotes
+                </button>
+                <button id="widthToggle" class="opt-toggle" title="Toggle reading width (narrow column / full width)">
+                    &#8596; Full width
+                </button>
+            </div>
+
+            <!-- Transport bar -->
+            <div class="transport-bar">
+                <button id="tocBtn" class="round-btn" title="Contents">&#9776;</button>
+                <div class="transport-controls">
+                    <button id="prevCh" class="transport-btn jump" title="Previous section">&#8249;</button>
+                    <button id="prev" class="transport-btn" title="Back one sentence">&#171;</button>
+                    <button id="play" class="transport-btn play-btn" title="Play / pause (Space)">&#9654;</button>
+                    <button id="next" class="transport-btn" title="Forward one sentence">&#187;</button>
+                    <button id="nextCh" class="transport-btn jump" title="Next section">&#8250;</button>
+                </div>
+                <div class="transport-info">
+                    <span class="chapter-name" id="bookTitle"></span>
+                    <span class="status" id="status"></span>
+                </div>
+                <button id="optionsToggle" class="options-toggle" title="Show / hide options">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div id="speaker" class="speaker hidden">
+    <img id="speakerImg" alt="">
+    <span id="speakerName"></span>
+</div>
+
+<script>
+// Injected at export time.
+window.BOOK_ENCRYPTED = __ENCRYPTED__;
+window.BOOK_SALT = "__SALT__";
+window.BOOK_ITERATIONS = __ITERATIONS__;
+window.BOOK_PAYLOAD = __PAYLOAD__;
+</script>
+<script src="standalone.js"></script>
+</body>
+</html>

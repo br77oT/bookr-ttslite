@@ -1,0 +1,24 @@
+name: ttslite
+services:
+  app:
+    build:
+      context: ".."
+      dockerfile: Dockerfile
+    container_name: ttslite_app
+    restart: always
+    ports:
+      - "4005:4005"
+    environment:
+      NODE_ENV: production
+      APP_PORT: "4005"
+      APP_NAME: "TTSLite"
+    volumes:
+      - "/home/root/apps/_shared/NodeUtils:/home/user1/Dropbox/projects/NewApps/Mini/NodeUtils:ro"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    networks:
+      - ttslite_network
+
+networks:
+  ttslite_network:
+    driver: bridge

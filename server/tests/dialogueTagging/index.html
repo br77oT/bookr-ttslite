@@ -1,0 +1,1566 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dialogue Tagging Test</title>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        html, body {
+            height: 100%;
+            overflow: hidden;
+        }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: #f5f5f5;
+            display: flex;
+            flex-direction: column;
+        }
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 1rem 2rem;
+            display: flex;
+            flex-direction: column;
+            height: 100%;
+            overflow: hidden;
+        }
+        h1 { margin-bottom: 0.25rem; color: #1e293b; flex-shrink: 0; }
+        .subtitle { color: #64748b; margin-bottom: 0.5rem; flex-shrink: 0; }
+
+        .controls {
+            background: white;
+            padding: 0.75rem 1rem;
+            border-radius: 8px;
+            margin-bottom: 0.5rem;
+            display: flex;
+            gap: 1rem;
+            align-items: center;
+            flex-wrap: wrap;
+            flex-shrink: 0;
+        }
+        select, button, input {
+            padding: 0.5rem 1rem;
+            font-size: 1rem;
+            border-radius: 4px;
+            border: 1px solid #ccc;
+        }
+        button {
+            background: #2563eb;
+            color: white;
+            border: none;
+            cursor: pointer;
+        }
+        button:hover { background: #1d4ed8; }
+        button.secondary {
+            background: #64748b;
+        }
+        button.secondary:hover {
+            background: #475569;
+        }
+
+        .stats {
+            background: #e0f2fe;
+            padding: 0.5rem 1rem;
+            border-radius: 4px;
+            font-size: 0.9rem;
+        }
+
+        /* Main layout */
+        .main-content {
+            display: grid;
+            grid-template-columns: 1fr 350px;
+            gap: 1rem;
+            flex: 1;
+            min-height: 0; /* Important for flex child to shrink */
+            overflow: hidden;
+        }
+
+        /* Content panel */
+        .content-panel {
+            background: white;
+            border-radius: 8px;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            min-height: 0;
+        }
+        .panel-header {
+            padding: 0.75rem 1rem;
+            background: #f8fafc;
+            border-bottom: 1px solid #e2e8f0;
+            font-weight: 600;
+            flex-shrink: 0;
+        }
+        .content-area {
+            padding: 1.5rem;
+            overflow-y: auto;
+            line-height: 1.8;
+            flex: 1;
+            min-height: 0;
+        }
+        .content-area p,
+        .content-area div.paragraph,
+        .content-area .content > div {
+            margin-bottom: 1rem;
+            padding-left: 0.75rem;
+            border-left: 3px solid #94a3b8;
+        }
+        .content-area br {
+            display: block;
+            margin: 0.5rem 0;
+        }
+
+        /* Sentence styling */
+        .sentence {
+            transition: all 0.2s;
+            cursor: pointer;
+            border-radius: 2px;
+        }
+        .sentence:hover {
+            background: #fef3c7;
+        }
+        .sentence.selected {
+            background: #fef08a;
+        }
+
+        /* Dialogue styling */
+        .sentence[data-dialogue="true"] {
+            padding: 2px 8px;
+            margin: 2px 0;
+            display: inline;
+        }
+
+        /* Speaker colors - applied via JS */
+        .speaker-tag {
+            font-size: 0.7rem;
+            padding: 1px 4px;
+            border-radius: 3px;
+            margin-left: 4px;
+            vertical-align: middle;
+            font-weight: 500;
+        }
+
+        /* Sidebar */
+        .sidebar {
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+            min-height: 0;
+            overflow: hidden;
+        }
+
+        .sidebar-panel {
+            background: white;
+            border-radius: 8px;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            min-height: 0;
+            flex: 1;
+        }
+
+        /* Characters panel */
+        .character-list {
+            padding: 0.5rem;
+            overflow-y: auto;
+            flex: 1;
+            min-height: 0;
+        }
+        .character-item {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            padding: 0.5rem;
+            border-radius: 4px;
+            cursor: pointer;
+        }
+        .character-item:hover {
+            background: #f1f5f9;
+        }
+        .character-item.active {
+            background: #e0f2fe;
+        }
+        .character-color {
+            width: 16px;
+            height: 16px;
+            border-radius: 50%;
+            flex-shrink: 0;
+        }
+        .character-name {
+            flex: 1;
+            font-weight: 500;
+        }
+        .character-count {
+            color: #64748b;
+            font-size: 0.85rem;
+        }
+
+        /* Quotes panel */
+        .quotes-list {
+            padding: 0.5rem;
+            overflow-y: auto;
+            flex: 1;
+            min-height: 0;
+        }
+        .quote-item {
+            padding: 0.75rem;
+            border-bottom: 1px solid #e2e8f0;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+        .quote-item:hover {
+            background: #f8fafc;
+        }
+        .quote-item:last-child {
+            border-bottom: none;
+        }
+        .quote-text {
+            font-style: italic;
+            color: #475569;
+            margin-bottom: 0.25rem;
+        }
+        .quote-meta {
+            font-size: 0.8rem;
+            color: #94a3b8;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+        .quote-speaker {
+            font-weight: 500;
+        }
+        .confidence-badge {
+            padding: 1px 6px;
+            border-radius: 10px;
+            font-size: 0.7rem;
+            text-transform: uppercase;
+        }
+        .confidence-high { background: #dcfce7; color: #166534; }
+        .confidence-medium { background: #fef3c7; color: #92400e; }
+        .confidence-inferred { background: #e0f2fe; color: #0369a1; }
+        .confidence-none { background: #f1f5f9; color: #64748b; }
+
+        /* Input area for testing */
+        .test-input {
+            width: 100%;
+            min-height: 100px;
+            padding: 0.75rem;
+            font-family: inherit;
+            font-size: 1rem;
+            border: 1px solid #e2e8f0;
+            border-radius: 4px;
+            resize: vertical;
+        }
+
+        /* Player controls */
+        .player-panel {
+            background: white;
+            padding: 0.5rem 1rem;
+            border-radius: 8px;
+            flex-shrink: 0;
+            margin-top: 0.5rem;
+        }
+        .player-controls {
+            display: flex;
+            gap: 0.5rem;
+            align-items: center;
+            margin-bottom: 0.5rem;
+        }
+        .player-controls button {
+            width: 40px;
+            height: 40px;
+            padding: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.2rem;
+        }
+        .player-controls button.play-btn {
+            width: 50px;
+            height: 50px;
+            border-radius: 50%;
+            background: #22c55e;
+        }
+        .player-controls button.play-btn:hover {
+            background: #16a34a;
+        }
+        .player-controls button.play-btn.playing {
+            background: #f59e0b;
+        }
+        .player-progress {
+            flex: 1;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            margin-left: 1rem;
+        }
+        .progress-bar {
+            flex: 1;
+            height: 6px;
+            background: #e2e8f0;
+            border-radius: 3px;
+            overflow: hidden;
+            cursor: pointer;
+        }
+        .progress-fill {
+            height: 100%;
+            background: #3b82f6;
+            width: 0%;
+            transition: width 0.1s;
+        }
+        .progress-text {
+            font-size: 0.85rem;
+            color: #64748b;
+            min-width: 80px;
+            text-align: right;
+        }
+        .speed-control {
+            display: flex;
+            align-items: center;
+            gap: 0.3rem;
+            margin-left: 0.5rem;
+        }
+        .speed-control label {
+            font-size: 0.75rem;
+            color: #64748b;
+        }
+        .speed-control select {
+            padding: 0.2rem 0.3rem;
+            font-size: 0.75rem;
+        }
+
+        /* Voice assignments */
+        .voice-assignments {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.5rem;
+            margin-top: 0.5rem;
+            padding-top: 0.5rem;
+            border-top: 1px solid #e2e8f0;
+            max-height: 70px;
+            overflow-y: auto;
+        }
+        .voice-assignment {
+            display: flex;
+            align-items: center;
+            gap: 0.35rem;
+            padding: 0.2rem 0.4rem;
+            border-radius: 4px;
+            background: #f8fafc;
+            font-size: 0.8rem;
+        }
+        .voice-assignment .speaker-dot {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            flex-shrink: 0;
+        }
+        .voice-assignment label {
+            font-size: 0.8rem;
+            font-weight: 500;
+        }
+        .voice-assignment select {
+            padding: 0.15rem;
+            font-size: 0.75rem;
+            max-width: 120px;
+        }
+        .voice-assignment .preview-btn {
+            width: 24px;
+            height: 24px;
+            padding: 0;
+            font-size: 0.7rem;
+            border-radius: 50%;
+            background: #3b82f6;
+            color: white;
+            border: none;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+        }
+        .voice-assignment .preview-btn:hover {
+            background: #2563eb;
+        }
+        .voice-assignment .preview-btn.playing {
+            background: #f59e0b;
+        }
+
+        /* Currently playing highlight */
+        .sentence.playing {
+            background: #bfdbfe !important;
+            box-shadow: 0 0 0 2px #3b82f6;
+        }
+
+        /* File list */
+        .file-list {
+            padding: 0.5rem;
+            overflow-y: auto;
+            flex: 1;
+            min-height: 0;
+        }
+        .file-item {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0.5rem;
+            border-radius: 4px;
+            cursor: pointer;
+        }
+        .file-item:hover {
+            background: #f1f5f9;
+        }
+        .file-item.active {
+            background: #e0f2fe;
+        }
+
+        @media (max-width: 1000px) {
+            .main-content {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Include TTS Player component -->
+    <script src="../../js/tts-player.js"></script>
+    <div class="container">
+        <h1>Dialogue Tagging Test</h1>
+        <p class="subtitle">Identify speakers in dialogue using contextual analysis</p>
+
+        <div class="controls">
+            <select id="fileSelect">
+                <option value="">-- Select a file --</option>
+            </select>
+            <button id="processBtn">Process</button>
+            <button id="clearBtn" class="secondary">Clear</button>
+            <div class="stats" id="stats">Ready</div>
+        </div>
+
+        <div class="main-content">
+            <div class="content-panel">
+                <div class="panel-header">
+                    <span id="contentTitle">Content</span>
+                </div>
+                <div class="content-area" id="contentArea">
+                    <p style="color: #94a3b8;">Select a processed file or paste text to analyze.</p>
+
+                    <div style="margin-top: 1rem;">
+                        <label style="font-weight: 500; display: block; margin-bottom: 0.5rem;">Or paste text to test:</label>
+                        <textarea class="test-input" id="testInput" placeholder='Paste dialogue text here, e.g.:
+
+"Hello there," said John.
+"Hi!" Mary replied with a smile.
+"How are you doing?" he asked.
+"I am doing well," she answered.'></textarea>
+                        <button id="analyzeBtn" style="margin-top: 0.5rem;">Analyze Text</button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="sidebar">
+                <div class="sidebar-panel">
+                    <div class="panel-header">Characters Detected</div>
+                    <div class="character-list" id="characterList">
+                        <p style="color: #94a3b8; padding: 0.5rem;">No characters detected yet.</p>
+                    </div>
+                </div>
+
+                <div class="sidebar-panel">
+                    <div class="panel-header">Quotes (<span id="quoteCount">0</span>)</div>
+                    <div class="quotes-list" id="quotesList">
+                        <p style="color: #94a3b8; padding: 0.5rem;">No quotes found yet.</p>
+                    </div>
+                </div>
+
+                <div class="sidebar-panel">
+                    <div class="panel-header">Processed Files</div>
+                    <div class="file-list" id="fileList">
+                        <p style="color: #94a3b8; padding: 0.5rem;">Loading files...</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="player-panel" id="playerPanel">
+            <div class="player-controls">
+                <button id="playBtn" class="play-btn" title="Play/Pause">&#9658;</button>
+                <button id="stopBtn" class="secondary" title="Stop">&#9632;</button>
+                <button id="prevBtn" class="secondary" title="Previous">&#9664;</button>
+                <button id="nextBtn" class="secondary" title="Next">&#9654;</button>
+                <div class="player-progress">
+                    <div class="progress-bar" id="progressBar">
+                        <div class="progress-fill" id="progressFill"></div>
+                    </div>
+                    <span class="progress-text" id="progressText">0 / 0</span>
+                </div>
+                <div class="speed-control" title="TTS server generation speed">
+                    <label>Server:</label>
+                    <select id="serverSpeedSelect">
+                        <option value="0.5">0.5x</option>
+                        <option value="0.75">0.75x</option>
+                        <option value="1" selected>1x</option>
+                        <option value="1.25">1.25x</option>
+                        <option value="1.5">1.5x</option>
+                        <option value="2">2x</option>
+                    </select>
+                </div>
+                <div class="speed-control" title="Local audio playback speed">
+                    <label>Playback:</label>
+                    <select id="playbackSpeedSelect">
+                        <option value="0.5">0.5x</option>
+                        <option value="0.75">0.75x</option>
+                        <option value="1" selected>1x</option>
+                        <option value="1.25">1.25x</option>
+                        <option value="1.5">1.5x</option>
+                        <option value="2">2x</option>
+                        <option value="2.5">2.5x</option>
+                        <option value="3">3x</option>
+                    </select>
+                </div>
+            </div>
+            <div class="voice-assignments" id="voiceAssignments">
+                <p style="color: #94a3b8;">Load a file to see speakers</p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Speaker colors
+        const SPEAKER_COLORS = [
+            '#3b82f6', '#22c55e', '#f59e0b', '#ef4444', '#8b5cf6',
+            '#ec4899', '#06b6d4', '#84cc16', '#f97316', '#6366f1'
+        ];
+
+        let currentData = null;
+        let speakerColors = {};
+
+        // TTS Player instance
+        let ttsPlayer = null;
+        let playerSentences = [];
+        let playerElements = [];
+
+        // Available voices from server
+        let availableVoices = [];
+        let voiceAssignments = {}; // speaker -> voiceId
+        let currentFileName = null; // Current file name for saving settings
+
+        // Initialize the TTS Player
+        function initPlayer() {
+            ttsPlayer = new TTSPlayer({
+                ttsServerUrl: 'http://localhost:4006',
+                onSentenceChange: (index, sentence) => {
+                    // Highlight current sentence
+                    document.querySelectorAll('.sentence.playing').forEach(el => el.classList.remove('playing'));
+                    if (playerElements[index]) {
+                        playerElements[index].classList.add('playing');
+                        playerElements[index].scrollIntoView({ behavior: 'smooth', block: 'center' });
+                    }
+                },
+                onPlayStateChange: (isPlaying) => {
+                    const playBtn = document.getElementById('playBtn');
+                    if (isPlaying) {
+                        playBtn.classList.add('playing');
+                        playBtn.innerHTML = '&#10074;&#10074;';
+                    } else {
+                        playBtn.classList.remove('playing');
+                        playBtn.innerHTML = '&#9658;';
+                        document.querySelectorAll('.sentence.playing').forEach(el => el.classList.remove('playing'));
+                    }
+                },
+                onProgressUpdate: (current, total) => {
+                    document.getElementById('progressText').textContent = `${current + 1} / ${total}`;
+                    const percent = total > 0 ? ((current + 1) / total) * 100 : 0;
+                    document.getElementById('progressFill').style.width = `${percent}%`;
+                },
+                onError: (err) => {
+                    console.error('TTS error:', err);
+                },
+                onServerError: (msg) => {
+                    document.getElementById('voiceAssignments').innerHTML =
+                        `<p style="color: #ef4444; grid-column: 1/-1;">${msg}</p>`;
+                }
+            });
+
+            // Sync speed dropdowns with saved settings
+            const settings = ttsPlayer.getSettings();
+            document.getElementById('serverSpeedSelect').value = settings.serverSpeed;
+            document.getElementById('playbackSpeedSelect').value = settings.playbackSpeed;
+
+            // Check server availability and fetch voices
+            ttsPlayer.checkTTSServer().then(async available => {
+                if (available) {
+                    document.getElementById('voiceAssignments').innerHTML =
+                        '<p style="color: #22c55e; grid-column: 1/-1;">TTS Server connected - loading voices...</p>';
+                    await fetchAvailableVoices();
+                } else {
+                    document.getElementById('voiceAssignments').innerHTML =
+                        '<p style="color: #ef4444; grid-column: 1/-1;">TTS Server not available. Start it with: node tts-server.js</p>';
+                }
+            });
+        }
+
+        // Fetch available voices from TTS server
+        async function fetchAvailableVoices() {
+            try {
+                const response = await fetch('http://localhost:4006/api/voices');
+                if (!response.ok) throw new Error('Failed to fetch voices');
+                availableVoices = await response.json();
+                console.log('Available voices:', availableVoices);
+
+                if (availableVoices.length === 0) {
+                    document.getElementById('voiceAssignments').innerHTML =
+                        '<p style="color: #f59e0b; grid-column: 1/-1;">No voices installed. Run install-piper.sh</p>';
+                } else {
+                    document.getElementById('voiceAssignments').innerHTML =
+                        `<p style="color: #22c55e; grid-column: 1/-1;">${availableVoices.length} voices available</p>`;
+                }
+            } catch (err) {
+                console.error('Error fetching voices:', err);
+                document.getElementById('voiceAssignments').innerHTML =
+                    '<p style="color: #ef4444; grid-column: 1/-1;">Error loading voices</p>';
+            }
+        }
+
+        // Auto-assign voices to characters based on gender
+        function autoAssignVoices() {
+            if (!currentData || !availableVoices.length) return;
+
+            const maleVoices = availableVoices.filter(v => v.gender === 'male');
+            const femaleVoices = availableVoices.filter(v => v.gender === 'female');
+
+            // Shuffle function
+            const shuffle = (arr) => {
+                const shuffled = [...arr];
+                for (let i = shuffled.length - 1; i > 0; i--) {
+                    const j = Math.floor(Math.random() * (i + 1));
+                    [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+                }
+                return shuffled;
+            };
+
+            // Create shuffled pools
+            const shuffledMale = shuffle(maleVoices);
+            const shuffledFemale = shuffle(femaleVoices);
+            const shuffledAll = shuffle(availableVoices);
+
+            let maleIdx = 0;
+            let femaleIdx = 0;
+            let allIdx = 0;
+
+            voiceAssignments = {};
+
+            const speakers = Object.keys(currentData.characters || {});
+            if (currentData.stats?.unknownSpeakers > 0) {
+                speakers.push('Unknown');
+            }
+            // Add Narrator for non-dialogue sentences
+            speakers.push('Narrator');
+
+            speakers.forEach(speaker => {
+                const gender = currentData.characterGenders?.[speaker] || 'unknown';
+
+                if (gender === 'female' && shuffledFemale.length > 0) {
+                    voiceAssignments[speaker] = shuffledFemale[femaleIdx % shuffledFemale.length].id;
+                    femaleIdx++;
+                } else if (gender === 'male' && shuffledMale.length > 0) {
+                    voiceAssignments[speaker] = shuffledMale[maleIdx % shuffledMale.length].id;
+                    maleIdx++;
+                } else {
+                    // Unknown gender - randomly assign from all voices
+                    voiceAssignments[speaker] = shuffledAll[allIdx % shuffledAll.length].id;
+                    allIdx++;
+                }
+            });
+
+            // Update the TTS player with voice assignments
+            if (ttsPlayer) {
+                ttsPlayer.setVoiceAssignments(voiceAssignments);
+            }
+
+            console.log('Voice assignments:', voiceAssignments);
+        }
+
+        // Base path for voice settings files
+        const VOICE_SETTINGS_BASE_PATH = '/home/user1/Dropbox/projects/NewApps/Mini/TTSLite/pojo/public/tests/dialogueTagging/output/';
+
+        // Save voice settings to file
+        async function saveVoiceSettings() {
+            if (!currentFileName || Object.keys(voiceAssignments).length === 0) return;
+
+            const baseName = currentFileName.replace('_dialogue.json', '');
+            const settingsPath = VOICE_SETTINGS_BASE_PATH + baseName + '.voice-settings.json';
+
+            const settings = {
+                fileName: currentFileName,
+                savedAt: new Date().toISOString(),
+                voiceAssignments: {}
+            };
+
+            // Save voice assignments with voice details
+            Object.entries(voiceAssignments).forEach(([speaker, voiceId]) => {
+                const voice = availableVoices.find(v => v.id === voiceId);
+                settings.voiceAssignments[speaker] = {
+                    voiceId: voiceId,
+                    voiceGender: voice?.gender || 'unknown',
+                    voiceSpeaker: voice?.speaker || voiceId
+                };
+            });
+
+            try {
+                const response = await fetch('/api/voice-settings', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ path: settingsPath, settings })
+                });
+
+                if (response.ok) {
+                    console.log('Voice settings saved to:', settingsPath);
+                } else {
+                    console.error('Failed to save voice settings:', await response.text());
+                }
+            } catch (err) {
+                console.error('Error saving voice settings:', err);
+            }
+        }
+
+        // Load voice settings from file
+        async function loadVoiceSettings(jsonFile) {
+            const baseName = jsonFile.replace('_dialogue.json', '');
+            const settingsPath = VOICE_SETTINGS_BASE_PATH + baseName + '.voice-settings.json';
+
+            try {
+                const response = await fetch(`/api/voice-settings?path=${encodeURIComponent(settingsPath)}`);
+
+                if (response.ok) {
+                    const settings = await response.json();
+                    console.log('Loaded voice settings:', settings);
+
+                    // Apply saved voice assignments
+                    if (settings.voiceAssignments) {
+                        voiceAssignments = {};
+                        Object.entries(settings.voiceAssignments).forEach(([speaker, info]) => {
+                            // Check if the saved voice still exists
+                            const voiceExists = availableVoices.some(v => v.id === info.voiceId);
+                            if (voiceExists) {
+                                voiceAssignments[speaker] = info.voiceId;
+                            } else {
+                                // Try to find a voice with the same gender
+                                const fallback = availableVoices.find(v => v.gender === info.voiceGender);
+                                if (fallback) {
+                                    voiceAssignments[speaker] = fallback.id;
+                                    console.log(`Voice ${info.voiceId} not found, using ${fallback.id} for ${speaker}`);
+                                }
+                            }
+                        });
+
+                        // Update the TTS player
+                        if (ttsPlayer) {
+                            ttsPlayer.setVoiceAssignments(voiceAssignments);
+                        }
+
+                        return true; // Settings were loaded
+                    }
+                } else if (response.status === 404) {
+                    console.log('No saved voice settings for:', baseName);
+                }
+            } catch (err) {
+                console.error('Error loading voice settings:', err);
+            }
+
+            return false; // No settings loaded
+        }
+
+        // Collect sentences for the player
+        function collectSentencesForPlayer() {
+            playerSentences = [];
+            playerElements = [];
+
+            document.querySelectorAll('[data-sentence]').forEach(el => {
+                const idx = parseInt(el.getAttribute('data-sentence'));
+                const speaker = el.getAttribute('data-speaker') || 'Narrator';
+
+                // Get text without the index prefix and speaker tag
+                let text = el.textContent;
+                // Remove the sentence index from the beginning
+                text = text.replace(/^\d+\s*/, '').trim();
+                // Remove speaker tag at the end
+                const speakerTag = el.querySelector('.speaker-tag');
+                if (speakerTag) {
+                    text = text.replace(speakerTag.textContent, '').trim();
+                }
+
+                playerSentences.push({
+                    index: idx,
+                    text: text,
+                    speaker: speaker
+                });
+                playerElements.push(el);
+            });
+
+            // Sort by index
+            const sorted = playerSentences.map((s, i) => ({ s, el: playerElements[i] }))
+                .sort((a, b) => a.s.index - b.s.index);
+            playerSentences = sorted.map(x => x.s);
+            playerElements = sorted.map(x => x.el);
+
+            if (ttsPlayer) {
+                ttsPlayer.setSentences(playerSentences, playerElements);
+            }
+        }
+
+        // Update speaker info display with voice dropdowns
+        function updateSpeakerInfo(shouldAutoAssign = true) {
+            const container = document.getElementById('voiceAssignments');
+
+            if (!currentData || !currentData.characters) {
+                return;
+            }
+
+            // Auto-assign voices only if requested (not when settings were loaded)
+            if (shouldAutoAssign) {
+                autoAssignVoices();
+            } else {
+                // For speakers without saved assignments, assign voices
+                const speakers = Object.keys(currentData.characters || {});
+                if (currentData.stats?.unknownSpeakers > 0) {
+                    speakers.push('Unknown');
+                }
+                speakers.push('Narrator');
+
+                // Assign missing speakers
+                speakers.forEach(speaker => {
+                    if (!voiceAssignments[speaker] && availableVoices.length > 0) {
+                        const gender = currentData.characterGenders?.[speaker] || 'unknown';
+                        const genderVoices = availableVoices.filter(v => v.gender === gender);
+                        if (genderVoices.length > 0) {
+                            voiceAssignments[speaker] = genderVoices[Math.floor(Math.random() * genderVoices.length)].id;
+                        } else {
+                            voiceAssignments[speaker] = availableVoices[Math.floor(Math.random() * availableVoices.length)].id;
+                        }
+                    }
+                });
+
+                // Update the TTS player with loaded assignments
+                if (ttsPlayer) {
+                    ttsPlayer.setVoiceAssignments(voiceAssignments);
+                }
+            }
+
+            const speakers = Object.keys(currentData.characters);
+            if (currentData.stats?.unknownSpeakers > 0) {
+                speakers.push('Unknown');
+            }
+            // Add Narrator for non-dialogue sentences
+            speakers.push('Narrator');
+
+            container.innerHTML = '';
+
+            speakers.forEach((speaker) => {
+                const color = speakerColors[speaker] || '#94a3b8';
+                const gender = currentData.characterGenders?.[speaker] || 'unknown';
+                const count = currentData.characters[speaker] || 0;
+                const currentVoice = voiceAssignments[speaker] || '';
+
+                const div = document.createElement('div');
+                div.className = 'voice-assignment';
+
+                // Build voice options - group by gender
+                let voiceOptions = '<option value="">Default</option>';
+
+                // Female voices first
+                const femaleVoices = availableVoices.filter(v => v.gender === 'female');
+                if (femaleVoices.length > 0) {
+                    voiceOptions += '<optgroup label="Female">';
+                    femaleVoices.forEach(v => {
+                        const selected = v.id === currentVoice ? 'selected' : '';
+                        voiceOptions += `<option value="${v.id}" ${selected}>${v.speaker || v.id}</option>`;
+                    });
+                    voiceOptions += '</optgroup>';
+                }
+
+                // Male voices
+                const maleVoices = availableVoices.filter(v => v.gender === 'male');
+                if (maleVoices.length > 0) {
+                    voiceOptions += '<optgroup label="Male">';
+                    maleVoices.forEach(v => {
+                        const selected = v.id === currentVoice ? 'selected' : '';
+                        voiceOptions += `<option value="${v.id}" ${selected}>${v.speaker || v.id}</option>`;
+                    });
+                    voiceOptions += '</optgroup>';
+                }
+
+                // Unknown gender voices
+                const unknownVoices = availableVoices.filter(v => v.gender === 'unknown');
+                if (unknownVoices.length > 0) {
+                    voiceOptions += '<optgroup label="Other">';
+                    unknownVoices.forEach(v => {
+                        const selected = v.id === currentVoice ? 'selected' : '';
+                        voiceOptions += `<option value="${v.id}" ${selected}>${v.speaker || v.id}</option>`;
+                    });
+                    voiceOptions += '</optgroup>';
+                }
+
+                const genderBadge = gender !== 'unknown'
+                    ? `<span style="font-size: 0.7rem; padding: 1px 4px; border-radius: 3px; background: ${gender === 'female' ? '#fce7f3' : '#dbeafe'}; color: ${gender === 'female' ? '#be185d' : '#1e40af'};">${gender}</span>`
+                    : '';
+
+                div.innerHTML = `
+                    <span class="speaker-dot" style="background: ${color}"></span>
+                    <label>${speaker}</label>
+                    ${genderBadge}
+                    <select data-speaker="${speaker}" onchange="onVoiceChange(this)">
+                        ${voiceOptions}
+                    </select>
+                    <button class="preview-btn" data-speaker="${speaker}" onclick="previewVoice('${speaker}')" title="Preview voice">&#9658;</button>
+                `;
+                container.appendChild(div);
+            });
+        }
+
+        // Handle voice selection change
+        function onVoiceChange(select) {
+            const speaker = select.dataset.speaker;
+            const voiceId = select.value;
+
+            if (voiceId) {
+                voiceAssignments[speaker] = voiceId;
+            } else {
+                delete voiceAssignments[speaker];
+            }
+
+            // Update TTS player
+            if (ttsPlayer) {
+                ttsPlayer.setVoiceAssignments(voiceAssignments);
+            }
+
+            console.log(`Voice for ${speaker} changed to: ${voiceId || 'default'}`);
+
+            // Save voice settings to file
+            saveVoiceSettings();
+        }
+
+        // Preview audio element
+        let previewAudio = null;
+
+        // Preview a character's voice with a sample line
+        async function previewVoice(speaker) {
+            const voiceId = voiceAssignments[speaker];
+            if (!voiceId) {
+                console.log('No voice assigned for', speaker);
+                return;
+            }
+
+            // Find a sample quote from this speaker, or use a test sentence
+            let testText = `Hello, my name is ${speaker}.`;
+            if (currentData?.quotes) {
+                const speakerQuote = currentData.quotes.find(q => q.speaker === speaker);
+                if (speakerQuote) {
+                    testText = speakerQuote.quote;
+                }
+            }
+
+            // Update button state
+            const btn = document.querySelector(`.preview-btn[data-speaker="${speaker}"]`);
+            if (btn) {
+                btn.classList.add('playing');
+            }
+
+            // Stop any currently playing preview
+            if (previewAudio) {
+                previewAudio.pause();
+                if (previewAudio.src && previewAudio.src.startsWith('blob:')) {
+                    URL.revokeObjectURL(previewAudio.src);
+                }
+            }
+
+            try {
+                const params = new URLSearchParams({
+                    text: testText,
+                    voice: voiceId,
+                    speed: 1,
+                    format: 'mp3',
+                    useCache: 'true'
+                });
+
+                const response = await fetch(`http://localhost:4006/api/tts?${params}`);
+                if (!response.ok) {
+                    throw new Error('TTS request failed');
+                }
+
+                const blob = await response.blob();
+                const url = URL.createObjectURL(blob);
+
+                previewAudio = new Audio(url);
+                previewAudio.onended = () => {
+                    URL.revokeObjectURL(url);
+                    if (btn) btn.classList.remove('playing');
+                };
+                previewAudio.onerror = () => {
+                    URL.revokeObjectURL(url);
+                    if (btn) btn.classList.remove('playing');
+                };
+                previewAudio.play();
+
+            } catch (err) {
+                console.error('Preview error:', err);
+                if (btn) btn.classList.remove('playing');
+            }
+        }
+
+        // Reset player state
+        function resetPlayer() {
+            if (ttsPlayer) {
+                ttsPlayer.stop();
+            }
+            playerSentences = [];
+            playerElements = [];
+            document.getElementById('progressText').textContent = '0 / 0';
+            document.getElementById('progressFill').style.width = '0%';
+        }
+
+        // Load available files from manifest
+        async function loadFileList() {
+            try {
+                // Load manifest created by process-all.js
+                const response = await fetch('output/manifest.json');
+                if (!response.ok) {
+                    throw new Error('Manifest not found');
+                }
+                const manifest = await response.json();
+
+                const fileSelect = document.getElementById('fileSelect');
+                const fileList = document.getElementById('fileList');
+
+                if (!manifest.files || manifest.files.length === 0) {
+                    fileList.innerHTML = '<p style="color: #94a3b8; padding: 0.5rem;">No processed files yet. Run process-all.js first.</p>';
+                    return;
+                }
+
+                fileList.innerHTML = '';
+                manifest.files.forEach(baseName => {
+                    const jsonFile = `${baseName}_dialogue.json`;
+
+                    // Add to select
+                    const option = document.createElement('option');
+                    option.value = jsonFile;
+                    option.textContent = baseName;
+                    fileSelect.appendChild(option);
+
+                    // Add to file list
+                    const item = document.createElement('div');
+                    item.className = 'file-item';
+                    item.textContent = baseName;
+                    item.onclick = () => {
+                        fileSelect.value = jsonFile;
+                        loadFile(jsonFile);
+                    };
+                    fileList.appendChild(item);
+                });
+
+                // Show stats from manifest
+                document.getElementById('stats').textContent =
+                    `${manifest.stats.totalFiles} file(s) | ${manifest.stats.totalQuotes} quotes | ${manifest.stats.identifyRate}% identified`;
+
+            } catch (err) {
+                document.getElementById('fileList').innerHTML =
+                    '<p style="color: #ef4444; padding: 0.5rem;">No manifest found. Run <code>node process-all.js</code> first.</p>';
+                return [];
+            }
+        }
+
+        // Load a processed file
+        async function loadFile(jsonFile, updateUrl = true) {
+            try {
+                document.getElementById('stats').textContent = 'Loading...';
+
+                const response = await fetch(`output/${jsonFile}`);
+                const data = await response.json();
+
+                currentData = data;
+                currentFileName = jsonFile;
+                speakerColors = data.speakerColors || {};
+                // Add Narrator color
+                speakerColors['Narrator'] = '#64748b';
+
+                // Try to load saved voice settings
+                const settingsLoaded = await loadVoiceSettings(jsonFile);
+
+                // Load the HTML file
+                const htmlFile = jsonFile.replace('_dialogue.json', '_processed.html');
+                const htmlResponse = await fetch(`output/${htmlFile}`);
+                const html = await htmlResponse.text();
+
+                displayContent(html, data);
+                displayCharacters(data.characters);
+                displayQuotes(data.quotes);
+
+                // Reset and update player
+                resetPlayer();
+                collectSentencesForPlayer();
+                updateSpeakerInfo(!settingsLoaded); // Only auto-assign if no settings loaded
+
+                document.getElementById('stats').textContent =
+                    `${data.stats.totalQuotes} quotes | ${data.stats.identifiedSpeakers} identified | ${data.stats.unknownSpeakers} unknown`;
+                document.getElementById('contentTitle').textContent = jsonFile.replace('_dialogue.json', '');
+
+                // Update URL with current file
+                if (updateUrl) {
+                    const baseName = jsonFile.replace('_dialogue.json', '');
+                    window.location.hash = baseName;
+                }
+
+                // Update file select dropdown
+                document.getElementById('fileSelect').value = jsonFile;
+
+                // Highlight in file list
+                document.querySelectorAll('.file-item').forEach(item => {
+                    item.classList.remove('active');
+                    if (item.textContent === jsonFile.replace('_dialogue.json', '')) {
+                        item.classList.add('active');
+                    }
+                });
+
+            } catch (err) {
+                document.getElementById('stats').textContent = 'Error: ' + err.message;
+            }
+        }
+
+        // Display content with dialogue highlighting
+        function displayContent(html, data) {
+            const container = document.getElementById('contentArea');
+
+            // Parse HTML and add speaker tags
+            const parser = new DOMParser();
+            const doc = parser.parseFromString(html, 'text/html');
+
+            // Add sentence indices to all sentences
+            doc.querySelectorAll('[data-sentence]').forEach(el => {
+                const idx = el.getAttribute('data-sentence');
+                const idxTag = document.createElement('span');
+                idxTag.className = 'sentence-index';
+                idxTag.style.cssText = 'font-size: 0.7rem; color: #64748b; background: #f1f5f9; padding: 1px 4px; border-radius: 3px; margin-right: 4px; font-family: monospace; vertical-align: middle;';
+                idxTag.textContent = idx;
+                el.insertBefore(idxTag, el.firstChild);
+            });
+
+            // Add speaker tags to dialogue
+            doc.querySelectorAll('[data-dialogue="true"]').forEach(el => {
+                const speaker = el.getAttribute('data-speaker');
+                const confidence = el.getAttribute('data-speaker-confidence');
+                const color = speakerColors[speaker] || '#94a3b8';
+
+                // Add colored border
+                el.style.borderLeft = `3px solid ${color}`;
+                el.style.paddingLeft = '8px';
+                el.style.marginLeft = '4px';
+                el.style.display = 'inline-block';
+
+                if (confidence === 'inferred' || confidence === 'medium') {
+                    el.style.borderLeftStyle = 'dashed';
+                }
+
+                // Add speaker tag
+                const tag = document.createElement('span');
+                tag.className = 'speaker-tag';
+                tag.style.background = color;
+                tag.style.color = 'white';
+                tag.textContent = speaker;
+                el.appendChild(tag);
+            });
+
+            container.innerHTML = doc.body.innerHTML;
+
+            // Add double-click to play from sentence
+            container.querySelectorAll('[data-sentence]').forEach(el => {
+                el.title = 'Double-click to play from here';
+                el.addEventListener('dblclick', (e) => {
+                    e.preventDefault();
+                    const idx = parseInt(el.getAttribute('data-sentence'));
+                    // Find the index in playerSentences array
+                    const playerIdx = playerSentences.findIndex(s => s.index === idx);
+                    if (playerIdx >= 0 && ttsPlayer) {
+                        ttsPlayer.goTo(playerIdx);
+                        ttsPlayer.play();
+                    }
+                });
+            });
+        }
+
+        // Display detected characters
+        function displayCharacters(characters) {
+            const container = document.getElementById('characterList');
+
+            if (!characters || Object.keys(characters).length === 0) {
+                container.innerHTML = '<p style="color: #94a3b8; padding: 0.5rem;">No characters detected.</p>';
+                return;
+            }
+
+            container.innerHTML = '';
+            let colorIndex = 0;
+
+            // Sort by frequency
+            const sorted = Object.entries(characters).sort((a, b) => b[1] - a[1]);
+
+            sorted.forEach(([name, count]) => {
+                const color = speakerColors[name] || SPEAKER_COLORS[colorIndex % SPEAKER_COLORS.length];
+                colorIndex++;
+
+                const item = document.createElement('div');
+                item.className = 'character-item';
+                item.innerHTML = `
+                    <span class="character-color" style="background: ${color}"></span>
+                    <span class="character-name">${name}</span>
+                    <span class="character-count">${count} mentions</span>
+                `;
+                item.onclick = () => highlightCharacter(name);
+                container.appendChild(item);
+            });
+
+            // Add Unknown if there are unknown quotes
+            if (currentData?.stats?.unknownSpeakers > 0) {
+                const item = document.createElement('div');
+                item.className = 'character-item';
+                item.innerHTML = `
+                    <span class="character-color" style="background: #94a3b8"></span>
+                    <span class="character-name">Unknown</span>
+                    <span class="character-count">${currentData.stats.unknownSpeakers} quotes</span>
+                `;
+                item.onclick = () => highlightCharacter('Unknown');
+                container.appendChild(item);
+            }
+        }
+
+        // Display quotes
+        function displayQuotes(quotes) {
+            const container = document.getElementById('quotesList');
+            document.getElementById('quoteCount').textContent = quotes?.length || 0;
+
+            if (!quotes || quotes.length === 0) {
+                container.innerHTML = '<p style="color: #94a3b8; padding: 0.5rem;">No quotes found.</p>';
+                return;
+            }
+
+            container.innerHTML = '';
+
+            quotes.forEach((quote, i) => {
+                const color = speakerColors[quote.speaker] || '#94a3b8';
+
+                const item = document.createElement('div');
+                item.className = 'quote-item';
+                item.innerHTML = `
+                    <div class="quote-text"><span style="font-family: monospace; font-size: 0.75rem; color: #94a3b8; margin-right: 4px;">[${quote.sentenceIndex}]</span>"${truncate(quote.quote, 50)}"</div>
+                    <div class="quote-meta">
+                        <span class="quote-speaker" style="color: ${color}">${quote.speaker}</span>
+                        <span class="confidence-badge confidence-${quote.confidence}">${quote.confidence}</span>
+                    </div>
+                `;
+                item.onclick = () => scrollToSentence(quote.sentenceIndex);
+                container.appendChild(item);
+            });
+        }
+
+        // Highlight all quotes by a character
+        function highlightCharacter(name) {
+            document.querySelectorAll('[data-dialogue="true"]').forEach(el => {
+                el.classList.remove('selected');
+                if (el.getAttribute('data-speaker') === name) {
+                    el.classList.add('selected');
+                }
+            });
+
+            // Highlight in character list
+            document.querySelectorAll('.character-item').forEach(item => {
+                item.classList.remove('active');
+                if (item.querySelector('.character-name')?.textContent === name) {
+                    item.classList.add('active');
+                }
+            });
+        }
+
+        // Scroll to a specific sentence
+        function scrollToSentence(index) {
+            const el = document.querySelector(`[data-sentence="${index}"]`);
+            if (el) {
+                el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                document.querySelectorAll('.sentence').forEach(s => s.classList.remove('selected'));
+                el.classList.add('selected');
+            }
+        }
+
+        // Truncate text
+        function truncate(text, maxLen) {
+            return text.length > maxLen ? text.substring(0, maxLen) + '...' : text;
+        }
+
+        // Analyze pasted text
+        async function analyzeText() {
+            const text = document.getElementById('testInput').value.trim();
+            if (!text) return;
+
+            document.getElementById('stats').textContent = 'Analyzing...';
+
+            // Simple sentence splitting
+            const sentences = text.split(/(?<=[.!?])\s+/).map((s, i) => ({
+                index: i,
+                text: s.trim()
+            })).filter(s => s.text);
+
+            // Use the dialogue processor (simulated client-side)
+            const results = analyzeDialogueClientSide(sentences, text);
+
+            currentData = results;
+            speakerColors = results.speakerColors;
+            // Add Narrator color
+            speakerColors['Narrator'] = '#64748b';
+
+            // Build simple HTML
+            let html = '<div class="content">';
+            results.sentences.forEach(s => {
+                const attrs = s.dialogue.isDialogue
+                    ? ` data-dialogue="true" data-speaker="${s.dialogue.speaker}" data-speaker-confidence="${s.dialogue.confidence}"`
+                    : '';
+                html += `<span class="sentence" data-sentence="${s.index}"${attrs}>${s.text}</span> `;
+            });
+            html += '</div>';
+
+            displayContent(html, results);
+            displayCharacters(results.characters);
+            displayQuotes(results.quotes);
+
+            // Reset and update player
+            resetPlayer();
+            collectSentencesForPlayer();
+            updateSpeakerInfo();
+
+            document.getElementById('stats').textContent =
+                `${results.stats.totalQuotes} quotes | ${results.stats.identifiedSpeakers} identified | ${results.stats.unknownSpeakers} unknown`;
+            document.getElementById('contentTitle').textContent = 'Pasted Text';
+        }
+
+        // Client-side dialogue analysis (simplified version)
+        function analyzeDialogueClientSide(sentences, fullText) {
+            const speechVerbs = ['said', 'says', 'asked', 'asks', 'replied', 'replies', 'answered', 'whispered', 'shouted', 'yelled', 'muttered', 'murmured', 'called', 'cried', 'exclaimed', 'declared', 'continued', 'added', 'responded', 'remarked', 'noted', 'observed', 'stated', 'mentioned', 'explained', 'insisted', 'demanded', 'suggested', 'admitted', 'agreed', 'wondered', 'thought', 'began', 'finished', 'interrupted', 'snapped', 'growled', 'sighed', 'laughed', 'chuckled'];
+            const verbPattern = speechVerbs.join('|');
+
+            // Extract characters
+            const characters = {};
+            const namePattern = new RegExp(`\\b([A-Z][a-z]+)\\s+(?:${verbPattern})`, 'g');
+            let match;
+            while ((match = namePattern.exec(fullText)) !== null) {
+                characters[match[1]] = (characters[match[1]] || 0) + 1;
+            }
+
+            // Infer genders from pronouns
+            const characterGenders = {};
+            Object.keys(characters).forEach(name => {
+                // Check for pronoun references near the name
+                const hePattern = new RegExp(`${name}[^.]*\\b(he|him|his)\\b`, 'gi');
+                const shePattern = new RegExp(`${name}[^.]*\\b(she|her|hers)\\b`, 'gi');
+                const heMatches = (fullText.match(hePattern) || []).length;
+                const sheMatches = (fullText.match(shePattern) || []).length;
+
+                if (sheMatches > heMatches) {
+                    characterGenders[name] = 'female';
+                } else if (heMatches > sheMatches) {
+                    characterGenders[name] = 'male';
+                } else {
+                    characterGenders[name] = 'unknown';
+                }
+            });
+
+            // Assign colors
+            const speakerColors = {};
+            let colorIdx = 0;
+            Object.keys(characters).forEach(name => {
+                speakerColors[name] = SPEAKER_COLORS[colorIdx % SPEAKER_COLORS.length];
+                colorIdx++;
+            });
+            speakerColors['Unknown'] = '#94a3b8';
+
+            // Process sentences
+            const quotes = [];
+            let lastSpeaker = null;
+            let lastSpeakerIdx = -1;
+
+            const processed = sentences.map((s, i) => {
+                const text = s.text;
+                const quoteMatch = text.match(/[""\u201C\u201D]([^""\u201C\u201D]+)[""\u201C\u201D]/);
+
+                if (quoteMatch) {
+                    const quote = quoteMatch[1];
+
+                    // Try to find speaker
+                    let speaker = null;
+                    let confidence = 'none';
+
+                    // Pattern: "quote," said Name / "quote," Name said
+                    const afterPattern = new RegExp(`[""\u201C\u201D][^""\u201C\u201D]+[""\u201C\u201D]\\s*,?\\s*(?:(\\w+)\\s+)?(?:${verbPattern})(?:\\s+(\\w+))?`, 'i');
+                    const afterMatch = text.match(afterPattern);
+                    if (afterMatch) {
+                        speaker = afterMatch[1] || afterMatch[2];
+                        if (speaker && /^[A-Z]/.test(speaker)) {
+                            confidence = 'high';
+                        }
+                    }
+
+                    // Pattern: Name said, "quote"
+                    if (!speaker) {
+                        const beforePattern = new RegExp(`(\\b[A-Z][a-z]+)\\s+(?:${verbPattern})\\s*,?\\s*[""\u201C\u201D]`, 'i');
+                        const beforeMatch = text.match(beforePattern);
+                        if (beforeMatch) {
+                            speaker = beforeMatch[1];
+                            confidence = 'high';
+                        }
+                    }
+
+                    // Continuation from last speaker
+                    if (!speaker && lastSpeaker && (i - lastSpeakerIdx) <= 2) {
+                        speaker = lastSpeaker;
+                        confidence = 'inferred';
+                    }
+
+                    if (!speaker) {
+                        speaker = 'Unknown';
+                        confidence = 'none';
+                    }
+
+                    if (speaker !== 'Unknown') {
+                        lastSpeaker = speaker;
+                        lastSpeakerIdx = i;
+                    }
+
+                    quotes.push({
+                        sentenceIndex: i,
+                        quote,
+                        speaker,
+                        confidence
+                    });
+
+                    return {
+                        ...s,
+                        dialogue: {
+                            isDialogue: true,
+                            quote,
+                            speaker,
+                            confidence
+                        }
+                    };
+                }
+
+                return {
+                    ...s,
+                    dialogue: { isDialogue: false }
+                };
+            });
+
+            const identifiedSpeakers = quotes.filter(q => q.speaker !== 'Unknown').length;
+
+            return {
+                sentences: processed,
+                characters,
+                characterGenders,
+                speakerColors,
+                quotes,
+                stats: {
+                    totalQuotes: quotes.length,
+                    identifiedSpeakers,
+                    unknownSpeakers: quotes.length - identifiedSpeakers
+                }
+            };
+        }
+
+        // Event listeners
+        document.getElementById('fileSelect').addEventListener('change', (e) => {
+            if (e.target.value) {
+                loadFile(e.target.value);
+            }
+        });
+
+        document.getElementById('processBtn').addEventListener('click', () => {
+            const file = document.getElementById('fileSelect').value;
+            if (file) loadFile(file);
+        });
+
+        document.getElementById('clearBtn').addEventListener('click', () => {
+            document.getElementById('contentArea').innerHTML = '<p style="color: #94a3b8;">Select a file or paste text to analyze.</p>';
+            document.getElementById('characterList').innerHTML = '<p style="color: #94a3b8; padding: 0.5rem;">No characters detected yet.</p>';
+            document.getElementById('quotesList').innerHTML = '<p style="color: #94a3b8; padding: 0.5rem;">No quotes found yet.</p>';
+            document.getElementById('quoteCount').textContent = '0';
+            document.getElementById('stats').textContent = 'Ready';
+            document.getElementById('testInput').value = '';
+            currentData = null;
+
+            // Reset player
+            resetPlayer();
+            document.getElementById('voiceAssignments').innerHTML = '<p style="color: #94a3b8; grid-column: 1/-1;">Load a file to see speakers</p>';
+        });
+
+        document.getElementById('analyzeBtn').addEventListener('click', analyzeText);
+
+        // Player event listeners
+        document.getElementById('playBtn').addEventListener('click', () => {
+            if (playerSentences.length === 0) {
+                collectSentencesForPlayer();
+            }
+            if (ttsPlayer) {
+                ttsPlayer.togglePlay();
+            }
+        });
+        document.getElementById('stopBtn').addEventListener('click', () => {
+            if (ttsPlayer) {
+                ttsPlayer.stop();
+            }
+        });
+        document.getElementById('prevBtn').addEventListener('click', () => {
+            if (ttsPlayer) {
+                ttsPlayer.prev();
+            }
+        });
+        document.getElementById('nextBtn').addEventListener('click', () => {
+            if (ttsPlayer) {
+                ttsPlayer.next();
+            }
+        });
+        document.getElementById('progressBar').addEventListener('click', (e) => {
+            if (!ttsPlayer || playerSentences.length === 0) return;
+            const bar = document.getElementById('progressBar');
+            const rect = bar.getBoundingClientRect();
+            const percent = (e.clientX - rect.left) / rect.width;
+            const newIndex = Math.floor(percent * playerSentences.length);
+            if (newIndex >= 0 && newIndex < playerSentences.length) {
+                ttsPlayer.goTo(newIndex);
+            }
+        });
+        document.getElementById('serverSpeedSelect').addEventListener('change', (e) => {
+            if (ttsPlayer) {
+                ttsPlayer.setServerSpeed(parseFloat(e.target.value));
+            }
+        });
+        document.getElementById('playbackSpeedSelect').addEventListener('change', (e) => {
+            if (ttsPlayer) {
+                ttsPlayer.setPlaybackSpeed(parseFloat(e.target.value));
+            }
+        });
+
+        // Handle URL hash changes
+        window.addEventListener('hashchange', () => {
+            const hash = window.location.hash.slice(1);
+            if (hash) {
+                loadFile(`${hash}_dialogue.json`, false);
+            }
+        });
+
+        // Initialize
+        initPlayer();
+        loadFileList().then(() => {
+            // Check for file in URL hash
+            const hash = window.location.hash.slice(1);
+            if (hash) {
+                loadFile(`${hash}_dialogue.json`, false);
+            }
+        });
+    </script>
+</body>
+</html>

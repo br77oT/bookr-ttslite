@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<style>
+  @font-face { font-family: "Read Aloud Inter"; src: url("fonts/inter-latin-wght.woff2") format("woff2"); font-weight: 100 900; font-display: swap; }
+  body { width: 280px; margin: 0; font: 13px/1.45 "Read Aloud Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; color: #18181b; background: #fff; }
+  .wrap { padding: 14px 16px; }
+  h1 { font-size: 14px; margin: 0 0 8px; }
+  p { margin: 0 0 10px; color: #3f3f46; }
+  ol { list-style: none; counter-reset: row; margin: 0 0 12px; padding: 0; color: #3f3f46; }
+  ol li { counter-increment: row; position: relative; padding: 0.4em 0.6em 0.4em 2.6em; }
+  ol li::before { content: counter(row) "."; position: absolute; left: 0.6em; width: 1.5em; text-align: right; opacity: 0.6; font-variant-numeric: tabular-nums; }
+  ol li:nth-child(odd) { background: rgba(128, 128, 128, 0.10); }
+  ol li:nth-child(even) { background: transparent; }
+  * { scrollbar-width: thin; scrollbar-color: rgba(128, 128, 128, 0.45) transparent; }
+  *::-webkit-scrollbar { width: 8px; height: 8px; background: transparent; }
+  *::-webkit-scrollbar-track, *::-webkit-scrollbar-track-piece, *::-webkit-scrollbar-corner { background: transparent; border: none; box-shadow: none; }
+  *::-webkit-scrollbar-thumb { background: rgba(128, 128, 128, 0.45); border-radius: 4px; }
+  button { width: 100%; padding: 5px 8px; border: none; border-radius: 0; background: #2563eb; color: #fff; font: inherit; font-size: 12px; font-weight: 600; cursor: pointer; }
+  button:hover { background: #1d4ed8; }
+  button.secondary { background: #27272a; }
+  button.secondary:hover { background: #3f3f46; }
+  .field { margin: 0 0 10px; }
+  .field label { display: block; font-size: 11px; font-weight: 600; color: #71717a; margin-bottom: 4px; text-transform: uppercase; letter-spacing: .04em; }
+  .field input { width: 100%; box-sizing: border-box; padding: 7px 8px; border: 1px solid #d4d4d8; border-radius: 0; font: 12px/1.3 ui-monospace, Menlo, monospace; color: #18181b; background: #fafafa; }
+  .row { display: flex; gap: 8px; }
+  .row button { width: auto; flex: 1; }
+  .status { font-size: 11px; margin-top: 8px; min-height: 15px; color: #71717a; }
+  .status.ok { color: #16a34a; }
+  .status.err { color: #dc2626; }
+  .kbd { font: 11px/1 ui-monospace, Menlo, monospace; background: #f4f4f5; border: 1px solid #e4e4e7; border-radius: 4px; padding: 1px 5px; }
+  .note { font-size: 11px; color: #71717a; margin-top: 10px; }
+  hr { border: none; border-top: 1px solid #e4e4e7; margin: 12px 0; }
+  @media (prefers-color-scheme: dark) {
+    body { color: #f4f4f5; background: #18181b; }
+    p, ol { color: #a1a1aa; }
+    .field input { color: #f4f4f5; background: #27272a; border-color: #3f3f46; }
+    .kbd { background: #27272a; border-color: #3f3f46; }
+    hr { border-color: #3f3f46; }
+  }
+</style>
+</head>
+<body>
+  <div class="wrap">
+    <h1>Read Aloud</h1>
+    <p>Reads selected text aloud, sentence by sentence, via your TTS server.</p>
+
+    <div class="field">
+      <label for="server">TTS server URL</label>
+      <input id="server" type="text" spellcheck="false" placeholder="http://localhost:4006" />
+    </div>
+    <div class="row">
+      <button id="save" class="secondary">Save</button>
+      <button id="test" class="secondary">Test</button>
+    </div>
+    <div id="status" class="status"></div>
+
+    <hr />
+
+    <ol>
+      <li>Select text on the page.</li>
+      <li>Click below, right-click &rarr; <em>Read selection aloud</em>, or press <span class="kbd">Ctrl+Shift+S</span>.</li>
+      <li>Or skip selecting: right-click &rarr; <em>Read whole page aloud</em> / <em>Start reading from here</em>, or press <span class="kbd">Ctrl+Shift+D</span>.</li>
+    </ol>
+    <button id="read">Read selection aloud</button>
+    <button id="read-page" class="secondary" style="margin-top:6px">Read whole page</button>
+    <button id="voices" class="secondary" style="margin-top:6px">Voices…</button>
+    <div class="row" style="margin-top:6px">
+      <button id="ext-page" class="secondary" title="Open this extension on chrome://extensions">Extension page</button>
+      <button id="reload" class="secondary" title="Reload the extension (picks up edited files)">Reload</button>
+    </div>
+    <p class="note">A mini transport appears at the top of the page: play/pause, prev/next, speed, a separate quote voice, highlighting, and debug tools (highlight all sentences / console logging). <span class="kbd">Space</span> play, <span class="kbd">←</span>/<span class="kbd">→</span> sentence, <span class="kbd">+</span>/<span class="kbd">−</span> speed, <span class="kbd">Esc</span> close.</p>
+  </div>
+  <script src="popup.js"></script>
+</body>
+</html>

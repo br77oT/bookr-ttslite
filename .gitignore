@@ -1,0 +1,25 @@
+node_modules/
+*.log
+*.pid
+.DS_Store
+.idea/
+
+# Runtime data: symlinks into Dropbox (library, cache, user data). Never commit.
+/server/library
+/server/cache
+/server/data
+/server/store/data
+/tts-server/cache/
+
+# Binaries and build output
+/server/pdf2htmlEX
+/server/mobile/apk/
+/extensions/chrome-builds/
+web/dist/
+
+# Copyrighted book text used as local test input/output
+/server/tests/*/examples/
+/server/tests/*/output/
+/server/utils/converters/tests/output/
+/readlater/articles/
+/server/utils/*.AppImage
